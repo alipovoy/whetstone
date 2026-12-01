@@ -35,7 +35,7 @@ export interface Kind<T> {
   // How an item is checked, beyond the content rules when `check` is given.
   rules: string
   check?: (runner: Check, item: T) => Promise<string[]>
-  // A short look while adding, and the whole item while editing.
+  // A short look while adding, and the whole item in the library and while editing.
   preview: (topic: Topic, item: T) => ReactNode
   view: (topic: Topic, item: T) => ReactNode
 }
