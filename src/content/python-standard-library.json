@@ -49,6 +49,11 @@
         "group": "Numbers and time"
       },
       {
+        "id": "decimal-and-fractions",
+        "name": "decimal and fractions",
+        "group": "Numbers and time"
+      },
+      {
         "id": "copy",
         "name": "copy",
         "group": "Objects"
@@ -62,6 +67,11 @@
         "id": "pathlib-and-io",
         "name": "pathlib and io",
         "group": "Files"
+      },
+      {
+        "id": "logging",
+        "name": "logging",
+        "group": "Diagnostics"
       }
     ]
   },
@@ -302,6 +312,130 @@
         "operator.itemgetter('age') is a key function that reads record['age']. functools.cmp_to_key is another way: one comparison function over all keys."
       ],
       "summary": "Multi-key sorts with itemgetter and stable sorting",
+      "source": "built-in"
+    },
+    {
+      "id": "sizes-by-suffix",
+      "concepts": [
+        "pathlib-and-io"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Disk use by file type",
+          "statement": "Write `sizes_by_suffix(folder)`. `folder` is the path of a folder, as a string. Return\na dict that maps each file suffix, in lowercase and with its dot, like `\".txt\"`, to the\ntotal size in bytes of the files with that suffix in the folder and all its\nsubfolders. Files without a suffix count under `\"\"`. Folders themselves are not\ncounted.",
+          "examples": [
+            {
+              "input": "a folder with notes.txt (5 bytes), logs/a.TXT (3 bytes) and logs/run (2 bytes)",
+              "output": "{\".txt\": 8, \"\": 2}"
+            },
+            {
+              "input": "an empty folder",
+              "output": "{}"
+            }
+          ],
+          "constraints": [
+            "Up to 1,000 files"
+          ]
+        }
+      ],
+      "starter_code": "def sizes_by_suffix(folder):\n    \"\"\"Return the total size of the files under folder, by lowercase suffix.\"\"\"\n    pass",
+      "reference_solution": "from pathlib import Path\n\n\ndef sizes_by_suffix(folder):\n    \"\"\"Return the total size of the files under folder, by lowercase suffix.\"\"\"\n    totals = {}\n    for path in Path(folder).rglob('*'):\n        if path.is_file():\n            suffix = path.suffix.lower()\n            totals[suffix] = totals.get(suffix, 0) + path.stat().st_size\n    return totals",
+      "tests": "import tempfile\nfrom pathlib import Path\n\nfrom solution import *\n\n\ndef make(files):\n    \"\"\"Create the files, a dict of relative path to text, in a new temporary folder.\"\"\"\n    folder = tempfile.TemporaryDirectory()\n    for name, text in files.items():\n        path = Path(folder.name, name)\n        path.parent.mkdir(parents=True, exist_ok=True)\n        path.write_text(text)\n    return folder\n\n\ndef test_example_1():\n    \"\"\"Suffixes in any case count together; a file without a suffix counts under ''.\"\"\"\n    with make({'notes.txt': 'hello', 'logs/a.TXT': 'abc', 'logs/run': 'ok'}) as folder:\n        assert sizes_by_suffix(folder) == {'.txt': 8, '': 2}\n\n\ndef test_example_2():\n    \"\"\"An empty folder.\"\"\"\n    with make({}) as folder:\n        assert sizes_by_suffix(folder) == {}\n\n\ndef test_last_suffix():\n    \"\"\"Only the last suffix counts.\"\"\"\n    with make({'backup.tar.gz': '1234'}) as folder:\n        assert sizes_by_suffix(folder) == {'.gz': 4}\n\n\ndef test_empty_folders_and_files():\n    \"\"\"Empty files count with size 0; folders do not count.\"\"\"\n    with make({'a/b/c/empty.md': ''}) as folder:\n        Path(folder, 'd.json').mkdir()\n        assert sizes_by_suffix(folder) == {'.md': 0}\n\n\ndef test_hidden_file():\n    \"\"\"A name that starts with a dot has no suffix.\"\"\"\n    with make({'.env': 'xy'}) as folder:\n        assert sizes_by_suffix(folder) == {'': 2}\n\n\ndef test_many_files():\n    \"\"\"1,000 files in 10 folders.\"\"\"\n    files = {f'part{i % 10}/file{i}.csv': 'x' * i for i in range(1000)}\n    with make(files) as folder:\n        assert sizes_by_suffix(folder) == {'.csv': sum(range(1000))}",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "How do you visit every file under a folder, at any depth?",
+        "pathlib.Path(folder).rglob('*') yields every path below the folder; path.is_file() leaves out the folders. os.walk does the same with strings.",
+        "path.suffix is the last suffix with its dot, or \"\" when there is none; path.stat().st_size is the size in bytes. Add each size to a dict entry with dict.get(suffix, 0)."
+      ],
+      "summary": "Total file sizes by suffix with pathlib",
+      "source": "built-in"
+    },
+    {
+      "id": "redact-emails",
+      "concepts": [
+        "re"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Hide email addresses",
+          "statement": "Write `redact(text)` that returns `text` with every email address shortened to its\nfirst character, `***`, and its domain: `ann.lee@example.com` becomes\n`a***@example.com`. Everything else stays as it is.\n\nHere an email address is:\n\n- a local part of one or more letters, digits and the characters `.`, `_`, `+` and\n  `-`\n- `@`\n- a domain: two or more labels of letters, digits and `-`, joined by dots, the last\n  label of two or more letters only",
+          "examples": [
+            {
+              "input": "text = \"Write to ann.lee@example.com or bob@mail.example.org.\"",
+              "output": "\"Write to a***@example.com or b***@mail.example.org.\""
+            },
+            {
+              "input": "text = \"Not an address: x@y or @example.com\"",
+              "output": "\"Not an address: x@y or @example.com\""
+            }
+          ],
+          "constraints": [
+            "0 <= length of text <= 100,000"
+          ]
+        }
+      ],
+      "starter_code": "def redact(text):\n    \"\"\"Return text with each email address shortened to its first character and domain.\"\"\"\n    pass",
+      "reference_solution": "import re\n\nEMAIL = re.compile(\n    r'(?P<first>[A-Za-z0-9._+-])[A-Za-z0-9._+-]*'\n    r'@(?P<domain>(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,})'\n)\n\n\ndef redact(text):\n    \"\"\"Return text with each email address shortened to its first character and domain.\"\"\"\n    return EMAIL.sub(r'\\g<first>***@\\g<domain>', text)",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"Two addresses; the full stop after the second is kept.\"\"\"\n    text = 'Write to ann.lee@example.com or bob@mail.example.org.'\n    assert redact(text) == 'Write to a***@example.com or b***@mail.example.org.'\n\n\ndef test_example_2():\n    \"\"\"Text that only looks like addresses.\"\"\"\n    text = 'Not an address: x@y or @example.com'\n    assert redact(text) == text\n\n\ndef test_no_text():\n    \"\"\"Empty text.\"\"\"\n    assert redact('') == ''\n\n\ndef test_one_character_local_part():\n    \"\"\"A local part of one character.\"\"\"\n    assert redact('z@example.io') == 'z***@example.io'\n\n\ndef test_special_characters():\n    \"\"\"Plus, underscore and hyphen in the local part, hyphen in the domain.\"\"\"\n    assert redact('<first_last+tag-1@my-site.co.uk>') == '<f***@my-site.co.uk>'\n\n\ndef test_last_label_letters_only():\n    \"\"\"The last label needs two letters.\"\"\"\n    assert redact('a@example.c1 b@example.c') == 'a@example.c1 b@example.c'\n\n\ndef test_many_addresses():\n    \"\"\"10,000 addresses in one text.\"\"\"\n    text = ' '.join(f'user{i}@example.com' for i in range(10000))\n    assert redact(text) == ' '.join(['u***@example.com'] * 10000)",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Which function replaces every match of a pattern, and how does the replacement refer to parts of the match?",
+        "re.sub(pattern, replacement, text) replaces all matches. Groups capture parts of the match: (?P<name>...) names one, and \\g<name> in the replacement inserts it. The replacement can also be a function that gets the match object.",
+        "Capture the first character, skip the rest of the local part, then capture the domain: (?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}. Compile the pattern once with re.compile. Use a raw string, r\"...\", so backslashes reach the pattern."
+      ],
+      "summary": "Replace matches with named groups and re.sub",
+      "source": "built-in"
+    },
+    {
+      "id": "split-bill",
+      "concepts": [
+        "decimal-and-fractions"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Split a bill",
+          "statement": "Write `split_bill(total, people)`. `total` is an amount of money as a string with two\ndecimals, like `\"100.00\"`. Split it among `people` people so that the shares add up\nto the total exactly and differ by at most one cent, the larger shares first. Return\nthe shares as strings with two decimals.",
+          "examples": [
+            {
+              "input": "total = \"100.00\", people = 3",
+              "output": "[\"33.34\", \"33.33\", \"33.33\"]"
+            },
+            {
+              "input": "total = \"1.15\", people = 1",
+              "output": "[\"1.15\"]"
+            }
+          ],
+          "constraints": [
+            "\"0.00\" <= total <= \"1000000.00\"",
+            "1 <= people <= 1,000"
+          ]
+        }
+      ],
+      "starter_code": "def split_bill(total, people):\n    \"\"\"Return the shares of total, as two-decimal strings, larger ones first.\"\"\"\n    pass",
+      "reference_solution": "from decimal import Decimal\n\n\ndef split_bill(total, people):\n    \"\"\"Return the shares of total, as two-decimal strings, larger ones first.\"\"\"\n    cents = int(Decimal(total) * 100)\n    share, extra = divmod(cents, people)\n    return [f'{Decimal(share + (i < extra)) / 100:.2f}' for i in range(people)]",
+      "tests": "from decimal import Decimal\n\nfrom solution import *\n\n\ndef test_example_1():\n    \"\"\"The extra cent goes to the first person.\"\"\"\n    assert split_bill('100.00', 3) == ['33.34', '33.33', '33.33']\n\n\ndef test_example_2():\n    \"\"\"1.15 is not exact as a float, but must stay exact here.\"\"\"\n    assert split_bill('1.15', 1) == ['1.15']\n\n\ndef test_inexact_floats():\n    \"\"\"Amounts whose float form is slightly below them.\"\"\"\n    for total in ('0.29', '4.35', '8.20', '1000000.00', '0.57'):\n        assert split_bill(total, 1) == [total]\n\n\ndef test_zero():\n    \"\"\"Nothing to share.\"\"\"\n    assert split_bill('0.00', 2) == ['0.00', '0.00']\n\n\ndef test_fewer_cents_than_people():\n    \"\"\"Some people pay nothing.\"\"\"\n    assert split_bill('0.02', 4) == ['0.01', '0.01', '0.00', '0.00']\n\n\ndef test_sums_exactly():\n    \"\"\"Shares always add up to the total.\"\"\"\n    for total in ('10.00', '999.99', '0.07', '123456.78'):\n        for people in (1, 3, 7, 1000):\n            shares = split_bill(total, people)\n            assert len(shares) == people\n            assert sum(Decimal(s) for s in shares) == Decimal(total)\n            assert shares == sorted(shares, key=Decimal, reverse=True)",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "What goes wrong with float(\"1.15\") * 100?",
+        "Floats are binary fractions: 1.15 * 100 is 114.99999999999999, and int() makes it 114. decimal.Decimal(\"1.15\") keeps the decimal value exactly; so do integer cents parsed from the string.",
+        "Work in whole cents: divmod(cents, people) gives the share and the cents left over; the first \"left over\" people get one cent more. Format with f\"{value:.2f}\", or build the string from cents // 100 and cents % 100."
+      ],
+      "summary": "Split money exactly with Decimal and integer cents",
       "source": "built-in"
     }
   ],
@@ -911,6 +1045,335 @@
       ],
       "explanation": "A StringIO works like an open file with one position: after writing, the position is at\nthe end, so read() returns nothing. buffer.seek(0) moves back to the start. getvalue()\nreturns the whole contents wherever the position is.",
       "summary": "Reading a StringIO after writing to it",
+      "source": "built-in"
+    },
+    {
+      "id": "q-namedtuple",
+      "type": "multiple",
+      "difficulty": "Medium",
+      "concepts": [
+        "collections"
+      ],
+      "wordings": [
+        {
+          "text": "For `Point = namedtuple('Point', 'x y')` and `p = Point(1, 2)`, which are true? Choose all that apply.",
+          "options": [
+            "`p.x == p[0]`",
+            "`p == (1, 2)`",
+            "`p._replace(x=5)` returns a new point and leaves `p` as it is",
+            "`p.x = 5` changes the point"
+          ]
+        }
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "A named tuple is a tuple with names for its positions: it indexes, unpacks and compares\nlike a tuple and can not change. `_replace` makes a changed copy. `dataclasses` suit\nrecords that change or need methods.",
+      "summary": "Named tuples behave as tuples",
+      "source": "built-in"
+    },
+    {
+      "id": "q-accumulate",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "itertools"
+      ],
+      "wordings": [
+        {
+          "text": "What is `list(itertools.accumulate([1, 2, 3, 4]))`?",
+          "options": [
+            "`[1, 3, 6, 10]`",
+            "`[10]`",
+            "`[1, 2, 6, 24]`",
+            "`[4, 3, 2, 1]`"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`accumulate` yields running totals: prefix sums. With a function as second argument, it\nyields running results of that function, such as `operator.mul` for running products.",
+      "summary": "Running totals with itertools.accumulate",
+      "source": "built-in"
+    },
+    {
+      "id": "q-product-chain",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "itertools"
+      ],
+      "wordings": [
+        {
+          "text": "How many items do `itertools.product('ab', range(3))` and `itertools.chain('ab', range(3))` give?",
+          "options": [
+            "6 and 5",
+            "5 and 6",
+            "6 and 6",
+            "9 and 5"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`product` gives every pair: 2 × 3 = 6, like nested loops. `chain` gives the items of\none iterable after the other: 2 + 3 = 5.",
+      "summary": "itertools.product and itertools.chain",
+      "source": "built-in"
+    },
+    {
+      "id": "q-partial",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "functools-and-operator"
+      ],
+      "wordings": [
+        {
+          "text": "After `from_binary = functools.partial(int, base=2)`, what is `from_binary(\"101\")`?",
+          "options": [
+            "5",
+            "101",
+            "TypeError: base can't be preset",
+            "`\"101\"`"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`partial` fixes some arguments of a function and returns a new callable that takes the\nrest. Here every call becomes `int(text, base=2)`.",
+      "summary": "Fixing arguments with functools.partial",
+      "source": "built-in"
+    },
+    {
+      "id": "q-cache-recursion",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "functools-and-operator"
+      ],
+      "wordings": [
+        {
+          "text": "What changes when `@functools.cache` is put on a recursive `fib(n)` that returns `fib(n - 1) + fib(n - 2)`?",
+          "options": [
+            "Each n is computed once, so fib(n) takes O(n) calls instead of exponentially many",
+            "Nothing until fib is called a second time with the same n",
+            "Recursion is replaced by a loop, so deep calls no longer fail",
+            "Results are kept only for the last call"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "The cache keys on the arguments, and the recursive calls go through the decorated name,\nso the inner calls hit the cache too. Recursion depth stays the same, so a very large n\ncan still exceed the recursion limit.",
+      "summary": "Memoizing a recursive function with functools.cache",
+      "source": "built-in"
+    },
+    {
+      "id": "q-regex-groups",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "re"
+      ],
+      "wordings": [
+        {
+          "text": "What is `re.match(r'(\\w+)@(\\w+)', 'ann@site and more').groups()`?",
+          "options": [
+            "`('ann', 'site')`",
+            "`'ann@site'`",
+            "`('ann@site',)`",
+            "`None`"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`groups()` returns what each pair of parentheses captured. `group(0)` or `group()` is\nthe whole match, `'ann@site'`.",
+      "summary": "Captured groups of a match",
+      "source": "built-in"
+    },
+    {
+      "id": "q-strptime",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "datetime"
+      ],
+      "wordings": [
+        {
+          "text": "What is `datetime.strptime('03/04/2024', '%d/%m/%Y').month`?",
+          "options": [
+            "4",
+            "3",
+            "2024",
+            "ValueError"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`strptime` reads a string by the format you give, here day, month, year. `strftime`\nwrites a date with such a format. ISO dates read more simply with `fromisoformat`.",
+      "summary": "Reading dates with strptime",
+      "source": "built-in"
+    },
+    {
+      "id": "q-random-seed",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "math-and-random"
+      ],
+      "wordings": [
+        {
+          "text": "Why do tests often call `random.seed(42)`, or use `random.Random(42)`?",
+          "options": [
+            "The same seed gives the same sequence of numbers, so a failure can be repeated",
+            "It makes the numbers more random",
+            "It makes random fast enough for tests",
+            "Without a seed, random raises an error"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A pseudo-random generator is fully determined by its seed. A separate `random.Random`\nobject keeps the test's sequence apart from other code that uses `random`. For secrets,\nuse the `secrets` module instead.",
+      "summary": "Seeding random numbers for repeatable tests",
+      "source": "built-in"
+    },
+    {
+      "id": "q-isqrt",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "math-and-random"
+      ],
+      "wordings": [
+        {
+          "text": "For a very large integer `n`, why use `math.isqrt(n)` rather than `int(math.sqrt(n))`?",
+          "options": [
+            "`math.sqrt` converts to a float first, which can be off for integers above 2⁵³",
+            "`math.sqrt` raises an error for integers",
+            "`math.isqrt` rounds up, which is what is usually wanted",
+            "There is no difference besides speed"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A float holds 53 significant bits, so a large integer and its square root lose digits.\n`isqrt` works on integers exactly and returns the largest integer whose square is at\nmost n.",
+      "summary": "Exact integer square roots",
+      "source": "built-in"
+    },
+    {
+      "id": "q-logging-default-level",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "logging"
+      ],
+      "wordings": [
+        {
+          "text": "A script calls `logging.info(\"started\")` and `logging.warning(\"low disk\")` without configuring logging. What is shown?",
+          "options": [
+            "Only the warning",
+            "Both messages",
+            "Nothing until a handler is added",
+            "Only the info message"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "The root logger's default level is WARNING, so INFO and DEBUG are dropped.\n`logging.basicConfig(level=logging.INFO)` shows them.",
+      "summary": "The default logging level",
+      "source": "built-in"
+    },
+    {
+      "id": "q-logging-module-logger",
+      "type": "multiple",
+      "difficulty": "Medium",
+      "concepts": [
+        "logging"
+      ],
+      "wordings": [
+        {
+          "text": "Why do libraries write `log = logging.getLogger(__name__)` instead of calling `logging.info(...)` directly? Choose all that apply.",
+          "options": [
+            "Each module gets its own named logger, whose level and handlers can be set apart",
+            "Messages show which module they came from",
+            "The application decides where messages go; the library does not configure logging",
+            "getLogger makes logging faster"
+          ]
+        }
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "Loggers form a tree by dotted name, so `mylib.db` can be quieted or sent elsewhere on\nits own. Libraries only emit messages; handlers and formats belong to the application.",
+      "summary": "Named loggers per module",
+      "source": "built-in"
+    },
+    {
+      "id": "q-decimal-from-float",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "decimal-and-fractions"
+      ],
+      "wordings": [
+        {
+          "text": "What are `Decimal('0.1') + Decimal('0.2') == Decimal('0.3')` and `Decimal(0.1) == Decimal(\"0.1\")`?",
+          "options": [
+            "True and False",
+            "True and True",
+            "False and False",
+            "False and True"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A Decimal made from a string is exact. `Decimal(0.1)` starts from the float 0.1, which\nis already slightly off, and copies its exact binary value with all its digits.",
+      "summary": "Make Decimals from strings, not floats",
+      "source": "built-in"
+    },
+    {
+      "id": "q-fraction",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "decimal-and-fractions"
+      ],
+      "wordings": [
+        {
+          "text": "What is `Fraction(1, 3) * 3 == 1`?",
+          "options": [
+            "True",
+            "False",
+            "TypeError: a Fraction can not be compared with an int",
+            "0.9999999999999999"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`fractions.Fraction` keeps a numerator and a denominator as integers, so arithmetic on\nrational numbers stays exact. `1 / 3 * 3` happens to give 1.0 with floats, but such\nluck does not last over many operations.",
+      "summary": "Exact rational numbers with Fraction",
       "source": "built-in"
     }
   ]
