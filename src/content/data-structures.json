@@ -293,8 +293,7 @@
           ],
           "constraints": [
             "2 <= length of nums <= 100,000",
-            "-30 <= nums[i] <= 30",
-            "Every product fits in a 32-bit integer"
+            "-30 <= nums[i] <= 30"
           ]
         }
       ],
