@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button } from 'react-bootstrap'
+import { errorText } from '@/core/errors'
 import { readItems } from '@/core/bridge'
 import type { LibraryEntry } from '@/core/library'
 import { itemText, readDrafts, type ItemList, type TopicRecord } from '@/core/topics'
 import { capital } from './format'
 import { CodeEditor } from './CodeEditor'
-import { KINDS, type Check, type Kind } from './kinds'
+import type { Check } from './check'
+import { KINDS, type Kind } from './kinds'
 import { Link } from './Link'
 import { guardLeaving, type Route } from './route'
 import { SplitView } from './SplitView'
@@ -92,7 +94,7 @@ function EditItem<T>({
       setOutcome({ ok: true })
       return added.record
     } catch (e) {
-      return fail([e instanceof Error ? e.message : String(e)])
+      return fail([errorText(e)])
     } finally {
       setChecking(false)
     }

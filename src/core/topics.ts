@@ -3,6 +3,7 @@ import {
   answerErrors,
   DraftProblemSchema,
   DraftQuestionSchema,
+  issueTexts,
   ProblemSchema,
   QuestionSchema,
   testErrors,
@@ -62,7 +63,7 @@ function reader<T extends { concepts: string[] }>(
 ): ItemReader<T> {
   return (raw, concepts) => {
     const parsed = schema.safeParse(raw)
-    if (!parsed.success) return { ok: false, errors: issues(parsed.error) }
+    if (!parsed.success) return { ok: false, errors: issueTexts(parsed.error, 'item') }
     const errors = [
       ...parsed.data.concepts
         .filter((c) => !concepts.has(c))
@@ -125,7 +126,7 @@ export function addProblems(
 ): Adding<Problem> {
   return addItems(record, 'problems', items, newId, replaces, (raw, concepts, id, source) => {
     const parsed = DraftProblemSchema.safeParse(raw)
-    if (!parsed.success) return { ok: false, errors: issues(parsed.error) }
+    if (!parsed.success) return { ok: false, errors: issueTexts(parsed.error, 'item') }
     const errors = testErrors(parsed.data)
     if (errors.length) return { ok: false, errors }
     return finish(ProblemSchema, parsed.data, concepts, id, source)
@@ -168,7 +169,7 @@ export function addQuestions(
 ): Adding<Question> {
   return addItems(record, 'questions', items, newId, replaces, (raw, concepts, id, source) => {
     const parsed = DraftQuestionSchema.safeParse(raw)
-    if (!parsed.success) return { ok: false, errors: issues(parsed.error) }
+    if (!parsed.success) return { ok: false, errors: issueTexts(parsed.error, 'item') }
     const errors = answerErrors(parsed.data)
     if (errors.length) return { ok: false, errors }
     return finish(QuestionSchema, parsed.data, concepts, id, source)
@@ -229,7 +230,9 @@ function finish<T>(
     concepts: ids,
     source: SourceSchema.safeParse(source).data ?? 'user',
   })
-  return item.success ? { ok: true, item: item.data } : { ok: false, errors: issues(item.error) }
+  return item.success
+    ? { ok: true, item: item.data }
+    : { ok: false, errors: issueTexts(item.error, 'item') }
 }
 
 const SourceSchema = ProblemSchema.shape.source
@@ -239,10 +242,6 @@ export function titleOf(raw: unknown): string | undefined {
   const item = raw as { wordings?: { title?: unknown }[]; summary?: unknown } | null
   const title = item?.wordings?.[0]?.title ?? item?.summary
   return typeof title === 'string' && title.trim() ? title : undefined
-}
-
-function issues(error: z.ZodError): string[] {
-  return error.issues.map((issue) => `${issue.path.join('.') || 'item'}: ${issue.message}`)
 }
 
 function conceptId(name: string, concepts: Concept[]): string {

@@ -4,7 +4,9 @@ import { Button, Form, Modal } from 'react-bootstrap'
 import {
   choose,
   answerGrade,
+  answeredCount,
   quizReport,
+  quizTopics,
   submitQuiz,
   timeLeft,
   toggleFlag,
@@ -16,7 +18,7 @@ import { Countdown } from './Countdown'
 import { formatWhen, plural } from './format'
 import { Icon } from './icons'
 import { Link } from './Link'
-import { ConceptTags } from './progress'
+import { ConceptTags, DifficultyTag } from './progress'
 
 // The clock turns to a warning in the last minute.
 const LOW_MS = 60_000
@@ -53,7 +55,7 @@ function Taking({ quiz, onChange }: Props) {
   const shown = quiz.questions[index]
   const picks = quiz.picks[index]
   const flagged = quiz.flagged[index]
-  const unanswered = quiz.picks.filter((p) => p.length === 0).length
+  const unanswered = quiz.questions.length - answeredCount(quiz)
   const flags = quiz.flagged.filter(Boolean).length
   const submit = () => onChange((q) => submitQuiz(q, Date.now()))
 
@@ -69,11 +71,7 @@ function Taking({ quiz, onChange }: Props) {
             Question {index + 1} of {total}
           </h1>
           <span className="text-body-secondary">{shown.topic_name}</span>
-          {shown.difficulty && (
-            <span className="ws-difficulty" data-level={shown.difficulty}>
-              {shown.difficulty}
-            </span>
-          )}
+          {shown.difficulty && <DifficultyTag level={shown.difficulty} />}
           {flagged && (
             <span className="ws-flagged">
               <Icon name="flag" />
@@ -257,7 +255,7 @@ function Results({ quiz }: { quiz: Quiz }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [])
   const switchId = useId()
-  const topics = [...new Set(quiz.questions.map((q) => q.topic_name))].join(', ')
+  const topics = quizTopics(quiz)
   const shown = quiz.questions.flatMap((q, i) =>
     onlyMissed && result.scores[i] === 100 ? [] : [{ q, i }],
   )

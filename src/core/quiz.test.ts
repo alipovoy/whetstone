@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Difficulty, Question, TopicFile } from '@/content/schema'
+import { makeQuestion } from '@/test-fixtures'
 import {
   candidates,
   choose,
@@ -21,20 +22,19 @@ const question = (
   answers: number[],
   difficulty: Difficulty = 'Easy',
   concepts = ['c'],
-): Question => ({
-  id,
-  type,
-  difficulty,
-  concepts,
-  wordings: [
-    { text: `${id} first`, options: ['a', 'b', 'c', 'd'] },
-    { text: `${id} second`, options: ['A', 'B', 'C', 'D'] },
-  ],
-  answers,
-  explanation: 'Because',
-  summary: id,
-  source: 'user',
-})
+): Question =>
+  makeQuestion({
+    id,
+    type,
+    difficulty,
+    concepts,
+    wordings: [
+      { text: `${id} first`, options: ['a', 'b', 'c', 'd'] },
+      { text: `${id} second`, options: ['A', 'B', 'C', 'D'] },
+    ],
+    answers,
+    summary: id,
+  })
 
 const topic = (id: string, questions: Question[]): TopicFile => ({
   topic: {

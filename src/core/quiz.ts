@@ -65,6 +65,11 @@ export const QuizSchema = z
 export type Quiz = z.infer<typeof QuizSchema>
 export type Shown = z.infer<typeof ShownSchema>
 
+export const quizTopics = (quiz: Quiz): string =>
+  [...new Set(quiz.questions.map((q) => q.topic_name))].join(', ')
+
+export const answeredCount = (quiz: Quiz): number => quiz.picks.filter((p) => p.length).length
+
 export const QUESTION_MINUTES: Record<Difficulty, number> = { Easy: 1, Medium: 2, Hard: 3 }
 
 export interface QuizFilter {

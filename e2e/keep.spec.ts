@@ -1,24 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
-import { readFileSync } from 'node:fs'
+import { algorithms, stored } from './content.ts'
 
-const topic = JSON.parse(readFileSync('src/content/algorithms.json', 'utf8'))
-const problem = topic.problems[1]
+const problem = algorithms.problems[1]
 const title = problem.wordings[0].title
 
-function savedCode(page: Page): Promise<string[]> {
-  return page.evaluate(
-    () =>
-      new Promise<string[]>((resolve, reject) => {
-        const open = indexedDB.open('whetstone')
-        open.onerror = () => reject(open.error)
-        open.onsuccess = () => {
-          const all = open.result.transaction('attempts').objectStore('attempts').getAll()
-          all.onsuccess = () => resolve(all.result.map((a: { code: string }) => a.code))
-          all.onerror = () => reject(all.error)
-        }
-      }),
-  )
-}
+const savedCode = async (page: Page) =>
+  (await stored<{ code: string }[]>(page, 'attempts')).map((a) => a.code)
 
 test('start a problem, reload, continue, grade, find it in the list', async ({ page }) => {
   await page.goto('./#/coding')

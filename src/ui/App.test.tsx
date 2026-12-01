@@ -2,12 +2,14 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EditorView } from 'codemirror'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { TopicFile } from '@/content/schema'
+import type { Question, TopicFile } from '@/content/schema'
+import { makeProblem, makeQuestion } from '@/test-fixtures'
 import type { RunnerStatus, RunResult, TestResult } from '@/runner/types'
 import { AttemptSchema, gradeAttempt, startAttempt, type Attempt } from '@/core/attempt'
 import { candidates, startQuiz, submitQuiz, type Quiz } from '@/core/quiz'
 import { itemText, topicFromFile, type TopicRecord } from '@/core/topics'
-import { App, type AppRunner, type AppStorage } from './App'
+import type { Runner } from '@/runner/pyodide'
+import { App, type AppStorage } from './App'
 import { href, navigate, type Route } from './route'
 import { applyTheme, setScheme, setThemeChoice } from './theme'
 
@@ -15,27 +17,22 @@ import { applyTheme, setScheme, setThemeChoice } from './theme'
 const mainLink = (name: string) =>
   within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name })
 
-const problem = (id: string, title: string): TopicFile['problems'][number] => ({
-  id,
-  concepts: ['c'],
-  difficulty: 'Easy',
-  language: 'python',
-  wordings: [
-    {
-      title,
-      statement: 'Return **x**.<img src=x onerror="alert(1)">',
-      examples: [{ input: 'x = 1', output: '1' }],
-      constraints: [],
-    },
-  ],
-  starter_code: 'def f(x):\n    pass',
-  reference_solution: 'def f(x):\n    return x',
-  tests: 'def test_a():\n    pass\ndef test_b():\n    pass\n',
-  visible_tests: ['test_a'],
-  hints: ['1', '2', '3'],
-  summary: 's',
-  source: 'built-in',
-})
+const problem = (id: string, title: string) =>
+  makeProblem({
+    id,
+    wordings: [
+      {
+        title,
+        statement: 'Return **x**.<img src=x onerror="alert(1)">',
+        examples: [{ input: 'x = 1', output: '1' }],
+        constraints: [],
+      },
+    ],
+    starter_code: 'def f(x):\n    pass',
+    reference_solution: 'def f(x):\n    return x',
+    tests: 'def test_a():\n    pass\ndef test_b():\n    pass\n',
+    hints: ['1', '2', '3'],
+  })
 
 const conceptsToggle = () => screen.getByRole('button', { name: /^Concepts / })
 
@@ -51,17 +48,16 @@ const choiceQuestion = (
   options: string[],
   answers: number[],
   difficulty: 'Easy' | 'Medium' | 'Hard' = 'Easy',
-): TopicFile['questions'][number] => ({
-  id,
-  type,
-  difficulty,
-  concepts: ['c'],
-  wordings: [{ text: `Text of ${id}`, options }],
-  answers,
-  explanation: `Why ${id}`,
-  summary: id,
-  source: 'user',
-})
+): Question =>
+  makeQuestion({
+    id,
+    type,
+    difficulty,
+    wordings: [{ text: `Text of ${id}`, options }],
+    answers,
+    explanation: `Why ${id}`,
+    summary: id,
+  })
 const quizTopic: TopicFile = {
   ...topic,
   questions: [
@@ -95,7 +91,7 @@ const graded: TestResult = {
 
 const ready: RunnerStatus = { state: 'ready' }
 
-function fakeRunner(): AppRunner & { test: ReturnType<typeof vi.fn> } {
+function fakeRunner(): Runner & { test: ReturnType<typeof vi.fn> } {
   return {
     warmUp: vi.fn(),
     status: () => ready,
@@ -106,7 +102,7 @@ function fakeRunner(): AppRunner & { test: ReturnType<typeof vi.fn> } {
 }
 
 function renderApp(
-  runner: AppRunner,
+  runner: Runner,
   storage: Partial<AppStorage> = {},
   at: Route = { page: 'problems' },
 ) {
@@ -137,7 +133,7 @@ function renderApp(
   return Object.assign(put, { topics, quizzes, deleteAttempt })
 }
 
-async function startFirst(runner: AppRunner = fakeRunner()) {
+async function startFirst(runner: Runner = fakeRunner()) {
   const put = renderApp(runner)
   await userEvent.click(screen.getByRole('button', { name: 'Start First problem' }))
   return put

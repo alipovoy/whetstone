@@ -9,12 +9,9 @@ import {
   type PromptRequest,
 } from '@/core/bridge'
 import { addProblems, addQuestions, type Adder, type ItemList } from '@/core/topics'
-import { checkProblem } from './check'
+import { checkProblem, type Check } from './check'
 import { ProblemView, QuestionView } from './LibraryPages'
-import type { Runner } from './ProblemPage'
 import { Statement } from './Statement'
-
-export type Check = Pick<Runner, 'test'>
 
 // What sets problems apart from questions where both are added and edited.
 export interface Kind<T> {

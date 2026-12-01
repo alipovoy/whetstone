@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { Alert, Button, Form, Stack } from 'react-bootstrap'
 import { DIFFICULTIES, QUESTION_TYPES, type TopicFile } from '@/content/schema'
 import {
+  answeredCount,
   candidates,
   drawQuestions,
   QUESTION_MINUTES,
@@ -11,7 +12,8 @@ import {
   type QuizFilter,
   type QuizSetup,
 } from '@/core/quiz'
-import { plural } from './format'
+import { plural, toggled } from './format'
+import { EmptyState } from './EmptyState'
 import { Link } from './Link'
 import { TYPE_LABEL } from './progress'
 
@@ -34,8 +36,7 @@ export function QuizzesPage({ topics, quizzes, onStart, onOpen, onDiscard }: Pro
         <Alert variant="info">
           <Stack direction="horizontal" gap={2} className="flex-wrap">
             <span>
-              Quiz in progress: {running.picks.filter((p) => p.length).length} of{' '}
-              {running.questions.length} answered.
+              Quiz in progress: {answeredCount(running)} of {running.questions.length} answered.
             </span>
             <Button size="sm" className="ms-auto" onClick={() => onOpen(running.id)}>
               Resume
@@ -102,18 +103,14 @@ function NewQuiz({ topics, onStart }: Pick<Props, 'topics' | 'onStart'>) {
 
   if (offered.length === 0)
     return (
-      <div className="ws-panel ws-empty">
-        <h2 className="h5 mb-0">No questions to quiz on</h2>
-        <p className="text-body-secondary">Add questions to a topic, or enable one.</p>
-        <div className="d-flex flex-wrap justify-content-center gap-2">
-          <Link className="btn btn-primary" to={{ page: 'add-items', list: 'questions' }}>
-            Add questions
-          </Link>
-          <Link className="btn btn-outline-secondary" to={{ page: 'topics' }}>
-            Open Settings, Topics
-          </Link>
-        </div>
-      </div>
+      <EmptyState title="No questions to quiz on" text="Add questions to a topic, or enable one.">
+        <Link className="btn btn-primary" to={{ page: 'add-items', list: 'questions' }}>
+          Add questions
+        </Link>
+        <Link className="btn btn-outline-secondary" to={{ page: 'topics' }}>
+          Open Settings, Topics
+        </Link>
+      </EmptyState>
     )
 
   return (
@@ -291,8 +288,4 @@ function Chip({
       {children}
     </button>
   )
-}
-
-function toggled<T>(list: T[], item: T): T[] {
-  return list.includes(item) ? list.filter((i) => i !== item) : [...list, item]
 }

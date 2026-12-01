@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { readFileSync } from 'node:fs'
+import { algorithms } from './content.ts'
 
-const { topic, problems } = JSON.parse(readFileSync('src/content/algorithms.json', 'utf8'))
+const { topic, problems } = algorithms
 const address = `./#/coding/${topic.id}/${problems[0].id}`
 
 test('resize the panes, collapse one, keep the layout after reload', async ({ page }) => {

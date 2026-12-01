@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Alert, Button, Form, Tab, Tabs } from 'react-bootstrap'
+import { errorText } from '@/core/errors'
 import type { Difficulty } from '@/content/schema'
 import { readItems } from '@/core/bridge'
 import { readDrafts, served, type Draft, type ItemList, type TopicRecord } from '@/core/topics'
@@ -7,7 +8,9 @@ import { CodeBlock } from './CodeBlock'
 import { CodeEditor } from './CodeEditor'
 import { capital, plural } from './format'
 import { ItemOrderForm, type Order } from './ItemOrderForm'
-import { KINDS, type Check, type Kind } from './kinds'
+import type { Check } from './check'
+import { KINDS, type Kind } from './kinds'
+import { EmptyState } from './EmptyState'
 import { Link } from './Link'
 import type { Route } from './route'
 
@@ -75,13 +78,15 @@ function AddItems<T>({
   const record = ordered.find((t) => t.id === order.topic)
   if (!record)
     return (
-      <div className="ws-panel ws-empty">
-        <h1 className="h4">Add {noun}s</h1>
-        <p className="text-body-secondary">{capital(noun)}s go into a topic. Create one first.</p>
+      <EmptyState
+        page
+        title={`Add ${noun}s`}
+        text={`${capital(noun)}s go into a topic. Create one first.`}
+      >
         <Link className="btn btn-primary" to={{ page: 'topics' }}>
           Open Topics
         </Link>
-      </div>
+      </EmptyState>
     )
 
   const text = texts[source]
@@ -110,7 +115,7 @@ function AddItems<T>({
       }
       setChecked(results)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     } finally {
       setChecking(false)
     }

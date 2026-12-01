@@ -1,21 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { builtInTopics } from './content.ts'
+import { builtInTopics, stored } from './content.ts'
 
-function savedAnswers(page: Page): Promise<number> {
-  return page.evaluate(
-    () =>
-      new Promise<number>((resolve, reject) => {
-        const open = indexedDB.open('whetstone')
-        open.onsuccess = () => {
-          const all = open.result.transaction('quizzes').objectStore('quizzes').getAll()
-          all.onsuccess = () =>
-            resolve(all.result[0].picks.filter((p: number[]) => p.length).length)
-          all.onerror = () => reject(all.error)
-        }
-        open.onerror = () => reject(open.error)
-      }),
-  )
-}
+const savedAnswers = async (page: Page) =>
+  (await stored<{ picks: number[][] }[]>(page, 'quizzes'))[0].picks.filter((p) => p.length).length
 
 // Five single-choice questions: the first option is the right one.
 const questions = (topic: string) =>

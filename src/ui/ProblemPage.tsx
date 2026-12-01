@@ -12,7 +12,7 @@ import {
 import { problemStatus } from '@/core/problems'
 import { failureText, hintCap, MAX_HINTS } from '@/core/scoring'
 import type { Problem, Topic } from '@/content/schema'
-import type { PyodideRunner } from '@/runner/pyodide'
+import type { Runner } from '@/runner/pyodide'
 import { RUN_LIMIT_MS, type RunnerStatus, type RunResult, type TestResult } from '@/runner/types'
 import { CodeEditor } from './CodeEditor'
 import { Countdown } from './Countdown'
@@ -22,8 +22,6 @@ import { StatusPill, TestMarks } from './progress'
 import type { Route } from './route'
 import { SplitView } from './SplitView'
 import { Statement } from './Statement'
-
-export type Runner = Pick<PyodideRunner, 'run' | 'test' | 'status' | 'subscribe'>
 
 type Outcome =
   | { kind: 'run'; result: RunResult }

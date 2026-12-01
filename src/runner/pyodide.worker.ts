@@ -1,5 +1,6 @@
 import { loadPyodide, version, type PyodideInterface } from 'pyodide'
 import type { FromWorker, ToWorker } from './protocol'
+import { errorText } from '@/core/errors'
 
 const scope = self as unknown as {
   postMessage(message: FromWorker): void
@@ -33,7 +34,7 @@ scope.onmessage = async (event) => {
       await ready
       scope.postMessage({ type: 'ready' })
     } catch (error) {
-      scope.postMessage({ type: 'fatal', error: describe(error) })
+      scope.postMessage({ type: 'fatal', error: errorText(error) })
     }
     return
   }
@@ -50,7 +51,7 @@ scope.onmessage = async (event) => {
         : runTests(message.code, message.tests, JSON.stringify(message.only))
     scope.postMessage({ type: 'result', id: message.id, json })
   } catch (error) {
-    scope.postMessage({ type: 'result', id: message.id, error: describe(error) })
+    scope.postMessage({ type: 'result', id: message.id, error: errorText(error) })
   }
 }
 
@@ -89,8 +90,4 @@ function remove(target: object, name: string) {
   for (let o: object | null = target; o; o = Object.getPrototypeOf(o)) {
     if (Object.hasOwn(o, name)) delete (o as Record<string, unknown>)[name]
   }
-}
-
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }

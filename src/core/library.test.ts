@@ -1,35 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { Problem, Question } from '@/content/schema'
+import { makeProblem, makeQuestion } from '@/test-fixtures'
 import { problemLibrary, questionLibrary } from './library'
 import { applicableFilter, filterEntries } from './problems'
 import { newTopic, type TopicRecord } from './topics'
 
-const problem: Problem = {
-  id: 'p',
-  concepts: ['stacks'],
-  difficulty: 'Easy',
-  language: 'python',
-  wordings: [{ title: 'Brackets', statement: 'S', examples: [], constraints: [] }],
-  starter_code: 'def f(): pass',
-  reference_solution: 'def f(): return 1',
-  tests: 'def test_a(): pass\ndef test_b(): pass',
-  visible_tests: ['test_a'],
-  hints: ['h1', 'h2', 'h3'],
-  summary: 's',
-  source: 'built-in',
-}
+const problem = makeProblem({ concepts: ['stacks'], title: 'Brackets' })
 
-const question: Question = {
-  id: 'q',
-  type: 'single',
+const question = makeQuestion({
   difficulty: 'Medium',
   concepts: ['stacks'],
-  wordings: [{ text: 'Which?', options: ['a', 'b'] }],
-  answers: [1],
-  explanation: 'Because',
   summary: 'Stack order',
-  source: 'user',
-}
+})
 
 const record = (id: string, created: number, change: Partial<TopicRecord>): TopicRecord => ({
   ...newTopic(id, id.toUpperCase(), created),

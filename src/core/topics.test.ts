@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Problem, Question } from '@/content/schema'
+import { makeProblem, makeQuestion } from '@/test-fixtures'
 import {
   addProblems,
   addQuestions,
@@ -15,32 +15,15 @@ import {
   type TopicRecord,
 } from './topics'
 
-const problem: Problem = {
-  id: 'p',
-  concepts: ['two-pointers'],
-  difficulty: 'Easy',
-  language: 'python',
-  wordings: [{ title: 'T', statement: 'S', examples: [], constraints: [] }],
-  starter_code: 'def f(): pass',
-  reference_solution: 'def f(): return 1',
-  tests: 'def test_a(): pass\ndef test_b(): pass',
-  visible_tests: ['test_a'],
-  hints: ['h1', 'h2', 'h3'],
-  summary: 's',
-  source: 'built-in',
-}
+const problem = makeProblem({ concepts: ['two-pointers'] })
 
-const question: Question = {
+const question = makeQuestion({
   id: 'q1',
-  type: 'single',
-  difficulty: 'Easy',
   concepts: ['two-pointers'],
-  wordings: [{ text: 'Which?', options: ['a', 'b'] }],
-  answers: [1],
   explanation: 'e',
   summary: 'Which one',
   source: 'built-in',
-}
+})
 
 const topic: TopicRecord = {
   ...newTopic('t', 'Topic', 0),
