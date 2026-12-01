@@ -4,6 +4,7 @@ import {
   conceptRefs,
   DIFFICULTIES,
   DifficultySchema,
+  QUESTION_TYPES,
   type Difficulty,
   type Question,
   type QuestionType,
@@ -72,50 +73,87 @@ export const answeredCount = (quiz: Quiz): number => quiz.picks.filter((p) => p.
 
 export const QUESTION_MINUTES: Record<Difficulty, number> = { Easy: 1, Medium: 2, Hard: 3 }
 
-export interface QuizFilter {
-  topics: string[]
-  // Areas left out; a new area is in until it is switched off. A question stays in while any of
-  // its areas is in.
-  offAreas: string[]
-  types: QuestionType[]
-  difficulties: Difficulty[]
-}
+// The chosen topics: a whole topic, which takes in the areas it gains later, or some of its areas.
+const ScopeSchema = z.record(z.string(), z.union([z.literal(true), z.array(z.string())]))
+export type Scope = z.infer<typeof ScopeSchema>
+
+const QuizFilterSchema = z.object({
+  scope: ScopeSchema,
+  types: z.array(z.enum(QUESTION_TYPES)),
+  difficulties: z.array(DifficultySchema),
+})
+export type QuizFilter = z.infer<typeof QuizFilterSchema>
+
+// What the quiz builder remembers for the next quiz.
+export const QuizChoicesSchema = QuizFilterSchema.extend({
+  size: z.number().int().min(1),
+  timed: z.boolean(),
+})
+export type QuizChoices = z.infer<typeof QuizChoicesSchema>
 
 export interface Candidate {
   topic: TopicFile['topic']
   question: Question
-  areas: string[]
 }
 
-function all(topics: TopicFile[], chosen: string[]): Candidate[] {
-  return topics
-    .filter((t) => chosen.includes(t.topic.id))
-    .flatMap(({ topic, questions }) =>
-      questions.map((question) => ({
-        topic,
-        question,
-        areas: conceptAreas(topic, question.concepts),
-      })),
-    )
-}
+const kept = (question: Question, { types, difficulties }: Omit<QuizFilter, 'scope'>) =>
+  types.includes(question.type) && difficulties.includes(question.difficulty)
 
+// A question is in while any of its areas is chosen.
 export function candidates(topics: TopicFile[], filter: QuizFilter): Candidate[] {
-  return all(topics, filter.topics).filter(
-    ({ question, areas }) =>
-      areas.some((a) => !filter.offAreas.includes(a)) &&
-      filter.types.includes(question.type) &&
-      filter.difficulties.includes(question.difficulty),
-  )
+  return topics.flatMap(({ topic, questions }) => {
+    const chosen = filter.scope[topic.id]
+    if (!chosen) return []
+    return questions
+      .filter(
+        (question) =>
+          kept(question, filter) &&
+          (chosen === true ||
+            conceptAreas(topic, question.concepts).some((a) => chosen.includes(a))),
+      )
+      .map((question) => ({ topic, question }))
+  })
 }
 
-// The areas that have questions, in the topics' order as on a topic page. The same area name in
-// two topics is one area.
-export function quizAreas(topics: TopicFile[], chosen: string[]): string[] {
-  const used = new Set(all(topics, chosen).flatMap((c) => c.areas))
-  const ordered = topics
-    .filter((t) => chosen.includes(t.topic.id))
-    .flatMap((t) => t.topic.concepts.map((c) => c.group))
-  return [...new Set(ordered)].filter((area) => used.has(area))
+export interface ScopeTopic {
+  id: string
+  name: string
+  // Questions of the chosen types and difficulties, in the topic and in each area.
+  count: number
+  areas: { name: string; count: number }[]
+}
+
+// The areas that have questions, in the topic's order. An area belongs to its topic: the same
+// name in two topics is two areas.
+export function scopeTree(topics: TopicFile[], filter: Omit<QuizFilter, 'scope'>): ScopeTopic[] {
+  return topics.map(({ topic, questions }) => {
+    const areasOf = (list: Question[]) => list.flatMap((q) => conceptAreas(topic, q.concepts))
+    const used = new Set(areasOf(questions))
+    const shown = questions.filter((q) => kept(q, filter))
+    const counted = areasOf(shown)
+    return {
+      id: topic.id,
+      name: topic.name,
+      count: shown.length,
+      areas: [...new Set(topic.concepts.map((c) => c.group))]
+        .filter((area) => used.has(area))
+        .map((name) => ({ name, count: counted.filter((a) => a === name).length })),
+    }
+  })
+}
+
+export function chosenAreas(scope: Scope, topic: ScopeTopic): string[] {
+  const chosen = scope[topic.id]
+  const names = topic.areas.map((a) => a.name)
+  return chosen === true ? names : names.filter((a) => chosen?.includes(a))
+}
+
+// No areas leave the topic out; all of them take the whole topic.
+export function withAreas(scope: Scope, topic: ScopeTopic, areas: string[]): Scope {
+  const { [topic.id]: _left, ...rest } = scope
+  const names = topic.areas.map((a) => a.name).filter((a) => areas.includes(a))
+  if (names.length === 0) return rest
+  return { ...rest, [topic.id]: names.length === topic.areas.length ? true : names }
 }
 
 // Each question has a fixed rank for a given seed, so the draw holds still while the count or

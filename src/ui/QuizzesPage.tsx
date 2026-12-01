@@ -4,16 +4,22 @@ import { DIFFICULTIES, QUESTION_TYPES, type TopicFile } from '@/content/schema'
 import {
   answeredCount,
   candidates,
+  chosenAreas,
   drawQuestions,
   QUESTION_MINUTES,
-  quizAreas,
+  QuizChoicesSchema,
+  scopeTree,
   timeLimit,
+  withAreas,
   type Quiz,
-  type QuizFilter,
+  type QuizChoices,
   type QuizSetup,
+  type Scope,
+  type ScopeTopic,
 } from '@/core/quiz'
 import { plural, toggled } from './format'
 import { EmptyState } from './EmptyState'
+import { Icon } from './icons'
 import { Link } from './Link'
 import { TYPE_LABEL } from './progress'
 
@@ -70,35 +76,52 @@ export function QuizzesPage({ topics, quizzes, onStart, onOpen, onDiscard }: Pro
   )
 }
 
+const CHOICES_KEY = 'whetstone.quiz-choices'
+
+// The choices of the last quiz started: a preference of this browser, like the theme.
+function loadChoices(): QuizChoices | undefined {
+  try {
+    return QuizChoicesSchema.safeParse(JSON.parse(localStorage.getItem(CHOICES_KEY) ?? 'null')).data
+  } catch {
+    return undefined
+  }
+}
+
+function saveChoices(choices: QuizChoices) {
+  try {
+    localStorage.setItem(CHOICES_KEY, JSON.stringify(choices))
+  } catch {
+    // Without storage the next quiz starts from everything.
+  }
+}
+
 function NewQuiz({ topics, onStart }: Pick<Props, 'topics' | 'onStart'>) {
   const id = useId()
   const offered = topics.filter((t) => t.questions.length > 0)
-  const [filter, setFilter] = useState<QuizFilter>(() => ({
-    topics: offered.map((t) => t.topic.id),
-    offAreas: [],
-    types: [...QUESTION_TYPES],
-    difficulties: [...DIFFICULTIES],
-  }))
-  const [size, setSize] = useState(DEFAULT_SIZE)
-  const [timed, setTimed] = useState(true)
+  const [choices, setChoices] = useState<QuizChoices>(
+    () =>
+      loadChoices() ?? {
+        scope: Object.fromEntries(offered.map((t) => [t.topic.id, true])),
+        types: [...QUESTION_TYPES],
+        difficulties: [...DIFFICULTIES],
+        size: DEFAULT_SIZE,
+        timed: true,
+      },
+  )
   const [seed] = useState(() => Math.random())
 
-  const shown = {
-    ...filter,
-    topics: filter.topics.filter((t) => offered.some((o) => o.topic.id === t)),
-  }
-  const matching = candidates(offered, shown)
-  const count = Math.max(1, Math.min(size, matching.length))
+  const tree = scopeTree(offered, choices)
+  const matching = candidates(offered, choices)
+  const count = Math.max(1, Math.min(choices.size, matching.length))
   const questions = drawQuestions(matching, count, seed)
   const limit = timeLimit(questions.map((c) => c.question))
-  const change = (update: (f: QuizFilter) => Partial<QuizFilter>) =>
-    setFilter((f) => ({ ...f, ...update(f) }))
+  const change = (update: Partial<QuizChoices>) => setChoices((c) => ({ ...c, ...update }))
   // While the count is typed it may be empty or out of range; it settles on blur.
   const [typed, setTyped] = useState<string | null>(null)
   const typeCount = (text: string) => {
     setTyped(text)
     const n = Math.trunc(Number(text))
-    if (text.trim() !== '' && n >= 1) setSize(Math.min(n, matching.length))
+    if (text.trim() !== '' && n >= 1) change({ size: Math.min(n, matching.length) })
   }
 
   if (offered.length === 0)
@@ -120,47 +143,19 @@ function NewQuiz({ topics, onStart }: Pick<Props, 'topics' | 'onStart'>) {
       aria-label="New quiz"
       onSubmit={(event) => {
         event.preventDefault()
-        onStart({ questions, timed })
+        saveChoices(choices)
+        onStart({ questions, timed: choices.timed })
       }}
     >
       <h2 className="h4">New quiz</h2>
-      <Choices label="Topics">
-        <div className="ws-tiles">
-          {offered.map(({ topic, questions: inTopic }) => (
-            <button
-              key={topic.id}
-              type="button"
-              className="ws-tile"
-              aria-pressed={filter.topics.includes(topic.id)}
-              onClick={() => change((f) => ({ topics: toggled(f.topics, topic.id) }))}
-            >
-              <span className="ws-tile-name">{topic.name}</span>
-              <span className="ws-tile-count">{plural(inTopic.length, 'question')}</span>
-            </button>
-          ))}
-        </div>
-      </Choices>
-      <Choices label="Areas">
-        {quizAreas(offered, shown.topics).map((area) => (
-          <Chip
-            key={area}
-            on={!filter.offAreas.includes(area)}
-            onClick={() => change((f) => ({ offAreas: toggled(f.offAreas, area) }))}
-          >
-            {area}
-          </Chip>
-        ))}
-        {shown.topics.length === 0 && (
-          <span className="text-body-secondary">Choose a topic to see its areas.</span>
-        )}
-      </Choices>
+      <ScopeList tree={tree} scope={choices.scope} onChange={(scope) => change({ scope })} />
       <div className="ws-builder-row">
         <Choices label="Question types">
           {QUESTION_TYPES.map((type) => (
             <Chip
               key={type}
-              on={filter.types.includes(type)}
-              onClick={() => change((f) => ({ types: toggled(f.types, type) }))}
+              on={choices.types.includes(type)}
+              onClick={() => change({ types: toggled(choices.types, type) })}
             >
               {TYPE_LABEL[type]}
             </Chip>
@@ -170,16 +165,21 @@ function NewQuiz({ topics, onStart }: Pick<Props, 'topics' | 'onStart'>) {
           {DIFFICULTIES.map((d) => (
             <Chip
               key={d}
-              on={filter.difficulties.includes(d)}
-              onClick={() => change((f) => ({ difficulties: toggled(f.difficulties, d) }))}
+              on={choices.difficulties.includes(d)}
+              onClick={() => change({ difficulties: toggled(choices.difficulties, d) })}
             >
               {d}
             </Chip>
           ))}
         </Choices>
       </div>
-      <div className="ws-builder-row">
-        <Form.Group controlId={`${id}-count`}>
+      <div className="ws-builder-foot">
+        <strong>
+          {matching.length === 0
+            ? 'No questions match. Choose more topics, areas, types or difficulties.'
+            : `${plural(matching.length, 'question')} match`}
+        </strong>
+        <Form.Group controlId={`${id}-count`} className="ws-builder-count">
           <Form.Label>Number of questions</Form.Label>
           <div className="ws-stepper">
             <Button
@@ -188,7 +188,7 @@ function NewQuiz({ topics, onStart }: Pick<Props, 'topics' | 'onStart'>) {
               disabled={matching.length === 0 || count <= 1}
               onClick={() => {
                 setTyped(null)
-                setSize(count - 1)
+                change({ size: count - 1 })
               }}
             >
               −
@@ -210,13 +210,12 @@ function NewQuiz({ topics, onStart }: Pick<Props, 'topics' | 'onStart'>) {
               disabled={count >= matching.length}
               onClick={() => {
                 setTyped(null)
-                setSize(count + 1)
+                change({ size: count + 1 })
               }}
             >
               +
             </Button>
           </div>
-          <Form.Text>{plural(matching.length, 'question')} match</Form.Text>
         </Form.Group>
         <div className="ws-limit">
           <Form.Check
@@ -224,12 +223,12 @@ function NewQuiz({ topics, onStart }: Pick<Props, 'topics' | 'onStart'>) {
             role="switch"
             id={`${id}-timed`}
             label="Time limit"
-            checked={timed}
-            onChange={() => setTimed((t) => !t)}
+            checked={choices.timed}
+            onChange={() => change({ timed: !choices.timed })}
           />
           {matching.length > 0 && (
             <output className="d-block" aria-label="Time limit breakdown">
-              {timed ? (
+              {choices.timed ? (
                 <>
                   <strong>{limit.minutes} min</strong>:{' '}
                   {DIFFICULTIES.filter((d) => limit.counts[d] > 0)
@@ -247,18 +246,146 @@ function NewQuiz({ topics, onStart }: Pick<Props, 'topics' | 'onStart'>) {
             </output>
           )}
         </div>
-      </div>
-      <div className="ws-builder-foot">
-        {matching.length === 0 && (
-          <span className="text-body-secondary">
-            No questions match. Choose more topics, areas, types or difficulties.
-          </span>
-        )}
         <Button type="submit" size="lg" className="ms-auto" disabled={matching.length === 0}>
           Start quiz
         </Button>
       </div>
     </Form>
+  )
+}
+
+interface ScopeListProps {
+  tree: ScopeTopic[]
+  scope: Scope
+  onChange: (scope: Scope) => void
+}
+
+function ScopeList({ tree, scope, onChange }: ScopeListProps) {
+  const id = useId()
+  const names = (topic: ScopeTopic) => topic.areas.map((a) => a.name)
+  // A topic with only some of its areas chosen starts open, to show which.
+  const [open, setOpen] = useState(() =>
+    tree
+      .filter((t) => {
+        const chosen = chosenAreas(scope, t).length
+        return chosen > 0 && chosen < t.areas.length
+      })
+      .map((t) => t.id),
+  )
+  return (
+    <div role="group" aria-labelledby={`${id}-label`}>
+      <div className="ws-scope-head">
+        <span className="form-label" id={`${id}-label`}>
+          Topics and areas
+        </span>
+        <Button
+          variant="link"
+          size="sm"
+          onClick={() => onChange(tree.reduce((s, t) => withAreas(s, t, names(t)), {}))}
+        >
+          All
+        </Button>
+        <Button variant="link" size="sm" onClick={() => onChange({})}>
+          None
+        </Button>
+      </div>
+      <ul className="ws-scope">
+        {tree.map((topic, t) => {
+          const chosen = chosenAreas(scope, topic)
+          const all = chosen.length === topic.areas.length
+          const expanded = open.includes(topic.id)
+          return (
+            <li key={topic.id}>
+              <div className="ws-scope-row">
+                <button
+                  type="button"
+                  className="ws-scope-open"
+                  aria-expanded={expanded}
+                  aria-label={`Areas of ${topic.name}`}
+                  onClick={() => setOpen(toggled(open, topic.id))}
+                >
+                  <Icon name={expanded ? 'chevron-down' : 'chevron-right'} />
+                </button>
+                <ScopeCheck
+                  id={`${id}-${t}`}
+                  label={topic.name}
+                  count={topic.count}
+                  checked={all}
+                  mixed={chosen.length > 0 && !all}
+                  onChange={() => onChange(withAreas(scope, topic, all ? [] : names(topic)))}
+                />
+                <Only
+                  label={`Only ${topic.name}`}
+                  onClick={() => onChange(withAreas({}, topic, names(topic)))}
+                />
+              </div>
+              {expanded && (
+                <ul className="ws-scope-areas" aria-label={`Areas of ${topic.name}`}>
+                  {topic.areas.map((area, a) => (
+                    <li key={area.name} className="ws-scope-row">
+                      <ScopeCheck
+                        id={`${id}-${t}-${a}`}
+                        label={area.name}
+                        count={area.count}
+                        checked={chosen.includes(area.name)}
+                        onChange={() =>
+                          onChange(withAreas(scope, topic, toggled(chosen, area.name)))
+                        }
+                      />
+                      <Only
+                        label={`Only ${area.name} in ${topic.name}`}
+                        onClick={() => onChange(withAreas({}, topic, [area.name]))}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+interface ScopeCheckProps {
+  id: string
+  label: string
+  count: number
+  checked: boolean
+  mixed?: boolean
+  onChange: () => void
+}
+
+function ScopeCheck({ id, label, count, checked, mixed = false, onChange }: ScopeCheckProps) {
+  return (
+    <Form.Check
+      id={id}
+      className="ws-scope-check"
+      checked={checked}
+      // Only a property makes a checkbox show "some".
+      ref={(input: HTMLInputElement | null) => {
+        if (input) input.indeterminate = mixed
+      }}
+      onChange={onChange}
+      label={
+        <>
+          {label}{' '}
+          <span className="ws-scope-count" aria-hidden="true">
+            {count}
+          </span>
+          <span className="visually-hidden">{plural(count, 'question')}</span>
+        </>
+      }
+    />
+  )
+}
+
+function Only({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="ws-scope-only" aria-label={label} onClick={onClick}>
+      only
+    </button>
   )
 }
 
