@@ -8,16 +8,26 @@ import {
   type ItemOrder,
   type PromptRequest,
 } from '@/core/bridge'
-import { addProblems, addQuestions, type Adder, type ItemList } from '@/core/topics'
+import { problemLibrary, questionLibrary, type LibraryEntry } from '@/core/library'
+import {
+  addProblems,
+  addQuestions,
+  ITEM_NOUN,
+  type Adder,
+  type ItemList,
+  type TopicRecord,
+} from '@/core/topics'
 import { checkProblem, type Check } from './check'
-import { ProblemView, QuestionView } from './LibraryPages'
+import { ProblemView, QuestionView } from './ItemViews'
 import { Statement } from './Statement'
 
-// What sets problems apart from questions where both are added and edited.
+// What sets problems apart from questions where both are listed, added and edited.
 export interface Kind<T> {
   list: ItemList
   noun: string
-  back: string
+  title: string
+  // Every stored item, served or not.
+  library: (records: TopicRecord[]) => LibraryEntry<T>[]
   template: string
   request: (request: PromptRequest, order: ItemOrder) => string
   existing: (file: TopicFile) => string[]
@@ -32,8 +42,9 @@ export interface Kind<T> {
 
 const PROBLEMS: Kind<Problem> = {
   list: 'problems',
-  noun: 'problem',
-  back: 'Back to coding problems',
+  noun: ITEM_NOUN.problems,
+  title: 'Coding problems',
+  library: problemLibrary,
   template: PROBLEM_TEMPLATE,
   request: problemRequest,
   existing: (file) => file.problems.map((p) => p.wordings[0].title),
@@ -49,8 +60,9 @@ const PROBLEMS: Kind<Problem> = {
 
 const QUESTIONS: Kind<Question> = {
   list: 'questions',
-  noun: 'question',
-  back: 'Back to quiz questions',
+  noun: ITEM_NOUN.questions,
+  title: 'Quiz questions',
+  library: questionLibrary,
   template: QUESTION_TEMPLATE,
   request: questionRequest,
   existing: (file) => file.questions.map((q) => q.summary),

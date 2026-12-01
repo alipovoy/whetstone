@@ -140,7 +140,7 @@ function AddItems<T>({
           Add {noun}s
         </h1>
         <Link className="btn btn-outline-secondary" to={back} held={checking}>
-          {kind.back}
+          Back to {kind.title.toLowerCase()}
         </Link>
       </div>
       <div className="ws-panel p-4">

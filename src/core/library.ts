@@ -8,6 +8,7 @@ import {
 } from '@/content/schema'
 import { entryConcepts, type Filterable } from './problems'
 import {
+  ITEM_NOUN,
   readProblem,
   readQuestion,
   titleOf,
@@ -50,7 +51,7 @@ function libraryEntries<T extends Problem | Question>(
           raw,
           item: reading.ok ? reading.item : undefined,
           errors: reading.ok ? [] : reading.errors,
-          title: titleOf(raw) ?? (list === 'problems' ? 'Untitled problem' : 'Untitled question'),
+          title: titleOf(raw) ?? `Untitled ${ITEM_NOUN[list]}`,
           concepts: entryConcepts(topic, ids, conceptNames(topic, ids)),
           difficulty: typeof raw.difficulty === 'string' ? raw.difficulty : '',
           type: list === 'questions' ? QUESTION_TYPES.find((t) => t === raw.type) : undefined,

@@ -3,7 +3,7 @@ import { Alert } from 'react-bootstrap'
 import { errorText } from '@/core/errors'
 import { latestAttempt, startAttempt, type Attempt, type Grade } from '@/core/attempt'
 import { startQuiz, submitQuiz, type Quiz, type QuizSetup } from '@/core/quiz'
-import { problemLibrary, questionLibrary, type LibraryEntry } from '@/core/library'
+import type { LibraryEntry } from '@/core/library'
 import { deleteItem, newTopic, served, type ItemList, type TopicRecord } from '@/core/topics'
 import type { Problem, Topic } from '@/content/schema'
 import type { Runner } from '@/runner/pyodide'
@@ -16,7 +16,8 @@ import { QuizPage } from './QuizPage'
 import { QuizzesPage } from './QuizzesPage'
 import { TopicPage } from './TopicPage'
 import { TopicsPage } from './TopicsPage'
-import { LibraryPage, LibraryProblem, LibraryQuestion, NOUN } from './LibraryPages'
+import { KINDS } from './kinds'
+import { LibraryPage, LibraryProblem, LibraryQuestion } from './LibraryPages'
 import { plural } from './format'
 import { Link } from './Link'
 import { href, navigate, replaceRoute, sectionOf, useRoute, type Route } from './route'
@@ -185,8 +186,8 @@ export function App({ runner, storage }: Props) {
   })
   if (route.page === 'library' && href(route) !== href(libraries[route.list]))
     setLibraries({ ...libraries, [route.list]: route })
-  const storedProblems = useMemo(() => problemLibrary(topics), [topics])
-  const storedQuestions = useMemo(() => questionLibrary(topics), [topics])
+  const storedProblems = useMemo(() => KINDS.problems.library(topics), [topics])
+  const storedQuestions = useMemo(() => KINDS.questions.library(topics), [topics])
   // Said on the library page it was left for, until that page changes.
   const [notice, setNotice] = useState<{ at: string; text: string } | null>(null)
   if (notice && href(route) !== notice.at) setNotice(null)
@@ -198,7 +199,7 @@ export function App({ runner, storage }: Props) {
       filter: { topic: record.id },
       disabled: !record.enabled || undefined,
     }
-    setNotice({ at: href(to), text: `Added ${plural(count, NOUN[into])} to ${record.name}.` })
+    setNotice({ at: href(to), text: `Added ${plural(count, KINDS[into].noun)} to ${record.name}.` })
     navigate(to)
   }
 
@@ -456,7 +457,7 @@ export function App({ runner, storage }: Props) {
           ) : (
             <div className="ws-page">
               <Missing
-                what={`This ${NOUN[route.list]}`}
+                what={`This ${KINDS[route.list].noun}`}
                 back={libraries[route.list]}
                 why="It was deleted."
               />

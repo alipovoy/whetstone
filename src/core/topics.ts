@@ -109,6 +109,8 @@ export function itemText(item: Record<string, unknown>, concepts: Concept[]): st
 
 export type ItemList = 'problems' | 'questions'
 
+export const ITEM_NOUN: Record<ItemList, string> = { problems: 'problem', questions: 'question' }
+
 export function deleteItem(record: TopicRecord, list: ItemList, id: string): TopicRecord {
   return withoutUnused({ ...record, [list]: record[list].filter((item) => item.id !== id) })
 }
@@ -186,9 +188,8 @@ function addItems<T extends { id: string }>(
   replaces: string | undefined,
   read: Reader<T>,
 ): Adding<T> {
-  const noun = list === 'problems' ? 'problem' : 'question'
   if (replaces && items.length !== 1) {
-    return { ok: false, errors: [`an edit holds exactly one ${noun}`] }
+    return { ok: false, errors: [`an edit holds exactly one ${ITEM_NOUN[list]}`] }
   }
   const current = record[list]
   const replaced = current.find((item) => item.id === replaces)

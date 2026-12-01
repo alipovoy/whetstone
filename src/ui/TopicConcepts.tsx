@@ -1,8 +1,8 @@
 import { ListGroup, Stack } from 'react-bootstrap'
 import { conceptMap, conceptUsage, type ItemList, type TopicRecord } from '@/core/topics'
 import { conceptGroups } from '@/core/problems'
-import { problemLibrary, questionLibrary } from '@/core/library'
 import { plural } from './format'
+import { KINDS } from './kinds'
 import { Link } from './Link'
 import type { Route } from './route'
 
@@ -11,8 +11,8 @@ export function TopicConcepts({ topic }: { topic: TopicRecord }) {
   // A library lists every stored item, served or not, and filters by the concepts left
   // unchecked, including an id a broken item names that the topic lacks.
   const named: Record<ItemList, string[]> = {
-    problems: conceptGroups(problemLibrary([topic])).flatMap((g) => g.names),
-    questions: conceptGroups(questionLibrary([topic])).flatMap((g) => g.names),
+    problems: conceptGroups(KINDS.problems.library([topic])).flatMap((g) => g.names),
+    questions: conceptGroups(KINDS.questions.library([topic])).flatMap((g) => g.names),
   }
   const itemsOf = (list: ItemList, name: string): Route => ({
     page: 'library',
@@ -44,14 +44,14 @@ export function TopicConcepts({ topic }: { topic: TopicRecord }) {
                       <span className="text-body-secondary small ms-auto">
                         <Count
                           count={used.problems}
-                          noun="problem"
+                          noun={KINDS.problems.noun}
                           name={c.name}
                           to={itemsOf('problems', c.name)}
                         />
                         ,{' '}
                         <Count
                           count={used.questions}
-                          noun="question"
+                          noun={KINDS.questions.noun}
                           name={c.name}
                           to={itemsOf('questions', c.name)}
                         />
