@@ -60,8 +60,6 @@ export function App({ runner, storage }: Props) {
   const [quizzes, quizRecords] = useRecords(storage.quizzes, store?.quizzes, setSaveError)
   const route = useRoute()
 
-  useEffect(() => runner.warmUp(), [runner])
-
   const updateTopic = (id: string, change: (topic: TopicRecord) => TopicRecord) =>
     topicRecords.update(id, (t) => ({ ...change(t), updated_at: Date.now() }))
   const createTopic = (name: string) => {
@@ -163,6 +161,13 @@ export function App({ runner, storage }: Props) {
   }
 
   const section = sectionOf(route)
+  // Python is fetched only where problems are solved or checked, not for quizzes or settings.
+  const python =
+    section === 'coding' ||
+    ((route.page === 'add-items' || route.page === 'edit-item') && route.list === 'problems')
+  useEffect(() => {
+    if (python) runner.warmUp()
+  }, [python, runner])
   // Collapsed while moving between Settings pages; open again on coming back.
   const [settingsMenu, setSettingsMenu] = useState(true)
   if (!settingsMenu && section !== 'settings') setSettingsMenu(true)

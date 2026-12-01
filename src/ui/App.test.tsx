@@ -685,6 +685,20 @@ describe('Layout', () => {
     expect(screen.getByText('Question 1 of 2')).toBeInTheDocument()
   })
 
+  it('loads Python only for the pages that run it', async () => {
+    const runner = fakeRunner()
+    renderApp(runner, {}, { page: 'home' })
+    await userEvent.click(mainLink('Quizzes'))
+    await userEvent.click(mainLink('Settings'))
+    expect(runner.warmUp).not.toHaveBeenCalled()
+    act(() => navigate({ page: 'add-items', list: 'questions' }))
+    expect(runner.warmUp).not.toHaveBeenCalled()
+    act(() => navigate({ page: 'add-items', list: 'problems' }))
+    expect(runner.warmUp).toHaveBeenCalledTimes(1)
+    await userEvent.click(mainLink('Coding problems'))
+    expect(runner.warmUp).toHaveBeenCalledTimes(1)
+  })
+
   it('starts a random problem from Home', async () => {
     const put = renderApp(fakeRunner(), {}, { page: 'home' })
     expect(within(screen.getByRole('region', { name: 'Recent' })).getByText(/Nothing yet/))
