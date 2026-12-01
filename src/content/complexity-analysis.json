@@ -495,6 +495,85 @@
       "explanation": "Both walk one path of a tree of height O(log n). A hash lookup on average, an array read\nand a head insert are O(1).",
       "summary": "Operations that cost logarithmic time",
       "source": "built-in"
+    },
+    {
+      "id": "q-list-or-set-lookup",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "operation-costs"
+      ],
+      "wordings": [
+        {
+          "text": "In Python, what does `x in items` cost when `items` is a list of n values, and when it is a set?",
+          "options": [
+            "O(n) for the list, O(1) on average for the set",
+            "O(1) for both",
+            "O(log n) for both",
+            "O(n) for both"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A list is searched element by element. A set is a hash table and goes straight to the\nslot for x. Turning a list into a set once, for many lookups, is a common fix for slow\ncode.",
+      "summary": "Membership in a Python list and set",
+      "source": "built-in"
+    },
+    {
+      "id": "q-list-linear-operations",
+      "type": "multiple",
+      "difficulty": "Medium",
+      "concepts": [
+        "operation-costs"
+      ],
+      "wordings": [
+        {
+          "text": "Which of these take O(n) time on a Python list of n items? Choose all that apply.",
+          "options": [
+            "`items.pop(0)`",
+            "`items.insert(0, x)`",
+            "`items.index(x)`",
+            "`items.append(x)`",
+            "`items[-1]`"
+          ]
+        }
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "A list is a dynamic array: removing or inserting at the front shifts every other item,\nand `index` searches. Appending is amortized O(1), and reading by index is O(1). For a\nqueue, `collections.deque` removes from the front in O(1).",
+      "summary": "Python list operations that take linear time",
+      "source": "built-in"
+    },
+    {
+      "id": "q-slicing-recursion",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "operation-costs",
+        "recursive-runtimes"
+      ],
+      "wordings": [
+        {
+          "text": "`total(items)` returns 0 for an empty list, else `items[0] + total(items[1:])`. What is its runtime for a list of n items?",
+          "options": [
+            "O(n²)",
+            "O(n)",
+            "O(n log n)",
+            "O(2ⁿ)"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Each call is O(1) work plus a slice, and a slice copies its items: n - 1, n - 2, and so\non, about n² / 2 in all. Passing an index instead of a slice makes it O(n).",
+      "summary": "Slices copy, so recursion on slices is quadratic",
+      "source": "built-in"
     }
   ]
 }

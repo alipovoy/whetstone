@@ -49,56 +49,23 @@
         "group": "Trees"
       },
       {
+        "id": "tries",
+        "name": "Tries",
+        "group": "Trees"
+      },
+      {
         "id": "graph-representations",
         "name": "Graph representations",
+        "group": "Graphs"
+      },
+      {
+        "id": "union-find",
+        "name": "Union-find",
         "group": "Graphs"
       }
     ]
   },
   "problems": [
-    {
-      "id": "compress-runs",
-      "concepts": [
-        "strings"
-      ],
-      "difficulty": "Easy",
-      "language": "python",
-      "wordings": [
-        {
-          "title": "Compress repeated letters",
-          "statement": "Write `compress(text)`.\n\nReplace every run of the same letter with the letter followed by the length of the run:\n`\"aabcccccaaa\"` becomes `\"a2b1c5a3\"`. If the result is not shorter than `text`, return\n`text` unchanged.\n\nUpper and lower case letters are different letters. Aim for linear time.",
-          "examples": [
-            {
-              "input": "text = \"aabcccccaaa\"",
-              "output": "\"a2b1c5a3\""
-            },
-            {
-              "input": "text = \"abc\"",
-              "output": "\"abc\"",
-              "explanation": "\"a1b1c1\" is longer, so the text stays as it is."
-            }
-          ],
-          "constraints": [
-            "0 <= length of text <= 200,000",
-            "text holds only letters a-z and A-Z"
-          ]
-        }
-      ],
-      "starter_code": "def compress(text):\n    \"\"\"Return text with runs of a letter replaced by the letter and the run length.\"\"\"\n    pass",
-      "reference_solution": "def compress(text):\n    \"\"\"Return text with runs of a letter replaced by the letter and the run length.\"\"\"\n    parts = []\n    start = 0\n    for i in range(1, len(text) + 1):\n        if i == len(text) or text[i] != text[start]:\n            parts.append(text[start] + str(i - start))\n            start = i\n    compressed = ''.join(parts)\n    return compressed if len(compressed) < len(text) else text",
-      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"Runs of two, one, five and three letters.\"\"\"\n    assert compress('aabcccccaaa') == 'a2b1c5a3'\n\n\ndef test_example_2():\n    \"\"\"No letter repeats, so the text stays.\"\"\"\n    assert compress('abc') == 'abc'\n\n\ndef test_empty_text():\n    \"\"\"An empty text stays empty.\"\"\"\n    assert compress('') == ''\n\n\ndef test_equal_length_stays():\n    \"\"\"A result of the same length is not shorter.\"\"\"\n    assert compress('aa') == 'aa'\n    assert compress('aabb') == 'aabb'\n\n\ndef test_one_long_run():\n    \"\"\"A run longer than nine letters needs a count of several digits.\"\"\"\n    assert compress('a' * 12) == 'a12'\n    assert compress('z' * 100000) == 'z100000'\n\n\ndef test_case_matters():\n    \"\"\"Upper and lower case letters form separate runs.\"\"\"\n    assert compress('aaAAA') == 'a2A3'\n    assert compress('aAaA') == 'aAaA'\n\n\ndef test_long_text():\n    \"\"\"200,000 letters in runs of four.\"\"\"\n    text = ''.join(letter * 4 for letter in 'abcd' * 12500)\n    assert compress(text) == 'a4b4c4d4' * 12500",
-      "visible_tests": [
-        "test_example_1",
-        "test_example_2"
-      ],
-      "hints": [
-        "How do you know where a run ends while you walk through the text once?",
-        "Remember where the current run started. When the next letter differs, or the text ends, the run is complete: write its letter and length.",
-        "Collect the pieces in a list and join them once at the end: adding to a string piece by piece can copy it every time. Compare the lengths before returning."
-      ],
-      "summary": "Run-length encode a string, keeping the original when encoding does not shorten it",
-      "source": "built-in"
-    },
     {
       "id": "reverse-linked-list",
       "concepts": [
@@ -304,46 +271,418 @@
       "source": "built-in"
     },
     {
-      "id": "merge-sorted-lists",
+      "id": "product-except-self",
       "concepts": [
-        "heaps"
+        "arrays"
       ],
       "difficulty": "Medium",
       "language": "python",
       "wordings": [
         {
-          "title": "Merge sorted lists",
-          "statement": "Write `merge_sorted(lists)`. `lists` holds k lists of integers, each sorted in ascending\norder. Return one ascending list with every value from all of them, repeats included.\n\nWith n values in total, aim for O(n log k) time.",
+          "title": "Products of all other values",
+          "statement": "Write `products_except_self(nums)`. Return a list whose value at index `i` is the\nproduct of every value of `nums` except `nums[i]`.\n\nUse no division, and aim for linear time.",
           "examples": [
             {
-              "input": "lists = [[1, 4, 7], [2, 5], [3, 6, 9]]",
-              "output": "[1, 2, 3, 4, 5, 6, 7, 9]"
+              "input": "nums = [1, 2, 3, 4]",
+              "output": "[24, 12, 8, 6]"
             },
             {
-              "input": "lists = [[], [1]]",
-              "output": "[1]"
+              "input": "nums = [2, 0, 3]",
+              "output": "[0, 6, 0]"
             }
           ],
           "constraints": [
-            "0 <= k <= 2,000",
-            "0 <= n <= 200,000",
-            "Any of the lists may be empty"
+            "2 <= length of nums <= 100,000",
+            "-30 <= nums[i] <= 30",
+            "Every product fits in a 32-bit integer"
           ]
         }
       ],
-      "starter_code": "def merge_sorted(lists):\n    \"\"\"Return one ascending list with all values of the ascending lists.\"\"\"\n    pass",
-      "reference_solution": "import heapq\n\n\ndef merge_sorted(lists):\n    \"\"\"Return one ascending list with all values of the ascending lists.\"\"\"\n    heap = [(values[0], i, 0) for i, values in enumerate(lists) if values]\n    heapq.heapify(heap)\n    merged = []\n    while heap:\n        value, i, j = heapq.heappop(heap)\n        merged.append(value)\n        if j + 1 < len(lists[i]):\n            heapq.heappush(heap, (lists[i][j + 1], i, j + 1))\n    return merged",
-      "tests": "import random\n\nfrom solution import *\n\n\ndef test_example_1():\n    \"\"\"Three lists woven together.\"\"\"\n    assert merge_sorted([[1, 4, 7], [2, 5], [3, 6, 9]]) == [1, 2, 3, 4, 5, 6, 7, 9]\n\n\ndef test_example_2():\n    \"\"\"An empty list next to a list of one.\"\"\"\n    assert merge_sorted([[], [1]]) == [1]\n\n\ndef test_no_lists():\n    \"\"\"Nothing to merge.\"\"\"\n    assert merge_sorted([]) == []\n    assert merge_sorted([[], []]) == []\n\n\ndef test_repeats_are_kept():\n    \"\"\"Equal values from different lists all appear.\"\"\"\n    assert merge_sorted([[1, 1, 2], [1, 2]]) == [1, 1, 1, 2, 2]\n\n\ndef test_negative_values():\n    \"\"\"Negative values come first.\"\"\"\n    assert merge_sorted([[-5, 0], [-7, 3]]) == [-7, -5, 0, 3]\n\n\ndef test_inputs_unchanged():\n    \"\"\"The given lists are not changed.\"\"\"\n    lists = [[1, 3], [2]]\n    merge_sorted(lists)\n    assert lists == [[1, 3], [2]]\n\n\ndef test_many_lists():\n    \"\"\"2,000 lists with 200,000 values in total.\"\"\"\n    rng = random.Random(7)\n    lists = [sorted(rng.randrange(-10**6, 10**6) for _ in range(100)) for _ in range(2000)]\n    expected = sorted(value for values in lists for value in values)\n    assert merge_sorted(lists) == expected",
+      "starter_code": "def products_except_self(nums):\n    \"\"\"Return, for each index, the product of all other values of nums.\"\"\"\n    pass",
+      "reference_solution": "def products_except_self(nums):\n    \"\"\"Return, for each index, the product of all other values of nums.\"\"\"\n    result = [1] * len(nums)\n    before = 1\n    for i in range(len(nums)):\n        result[i] = before\n        before *= nums[i]\n    after = 1\n    for i in range(len(nums) - 1, -1, -1):\n        result[i] *= after\n        after *= nums[i]\n    return result",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"Four values.\"\"\"\n    assert products_except_self([1, 2, 3, 4]) == [24, 12, 8, 6]\n\n\ndef test_example_2():\n    \"\"\"One zero leaves one non-zero product.\"\"\"\n    assert products_except_self([2, 0, 3]) == [0, 6, 0]\n\n\ndef test_two_zeros():\n    \"\"\"With two zeros every product is zero.\"\"\"\n    assert products_except_self([0, 4, 0]) == [0, 0, 0]\n\n\ndef test_two_values():\n    \"\"\"Each gets the other.\"\"\"\n    assert products_except_self([5, -2]) == [-2, 5]\n\n\ndef test_negative_values():\n    \"\"\"Signs are kept.\"\"\"\n    assert products_except_self([-1, 2, -3]) == [-6, 3, -2]\n\n\ndef test_long_list():\n    \"\"\"100,000 values, mostly ones.\"\"\"\n    nums = [1] * 100000\n    nums[0], nums[-1] = 2, 3\n    result = products_except_self(nums)\n    assert result[0] == 3 and result[-1] == 2 and result[1] == 6",
       "visible_tests": [
         "test_example_1",
         "test_example_2"
       ],
       "hints": [
-        "The next value of the result is the smallest among the first remaining values of the lists. How can you find that quickly when there are many lists?",
-        "Keep one entry per list in a min-heap: its current value and where it came from. The top of the heap is always the next value.",
-        "Pop the smallest entry, append its value, and push the next value of the same list if it has one. Each of the n values is pushed and popped once, at O(log k) each."
+        "The product of all values except one is the product of everything before it times the product of everything after it.",
+        "Walk from the left keeping the product of the values seen so far, then from the right the same way. Each index combines the two.",
+        "First pass: result[i] = product before i. Second pass, from the end: result[i] *= product after i. O(n) time, and no memory besides the result."
       ],
-      "summary": "Merge k sorted lists with a min-heap holding the front of each list",
+      "summary": "Compute products of all other values with prefix and suffix products",
+      "source": "built-in"
+    },
+    {
+      "id": "longest-palindrome",
+      "concepts": [
+        "strings"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Longest palindrome inside a text",
+          "statement": "Write `longest_palindrome(text)` that returns the longest contiguous part of `text`\nthat reads the same backwards. When several are equally long, return the one that\nstarts first.\n\nAim for O(n²) time.",
+          "examples": [
+            {
+              "input": "text = \"babad\"",
+              "output": "\"bab\"",
+              "explanation": "\"aba\" is as long but starts later."
+            },
+            {
+              "input": "text = \"cbbd\"",
+              "output": "\"bb\""
+            }
+          ],
+          "constraints": [
+            "0 <= length of text <= 2,000"
+          ]
+        }
+      ],
+      "starter_code": "def longest_palindrome(text):\n    \"\"\"Return the first longest part of text that reads the same backwards.\"\"\"\n    pass",
+      "reference_solution": "def longest_palindrome(text):\n    \"\"\"Return the first longest part of text that reads the same backwards.\"\"\"\n    start, length = 0, 0\n    # 2n - 1 centres: each character, and each gap between two characters.\n    for centre in range(2 * len(text) - 1):\n        left = centre // 2\n        right = left + centre % 2\n        while left >= 0 and right < len(text) and text[left] == text[right]:\n            left -= 1\n            right += 1\n        if right - left - 1 > length:\n            start, length = left + 1, right - left - 1\n    return text[start : start + length]",
+      "tests": "import random\n\nfrom solution import *\n\n\ndef test_example_1():\n    \"\"\"Two palindromes of three letters: the first wins.\"\"\"\n    assert longest_palindrome('babad') == 'bab'\n\n\ndef test_example_2():\n    \"\"\"A palindrome of even length.\"\"\"\n    assert longest_palindrome('cbbd') == 'bb'\n\n\ndef test_empty():\n    \"\"\"An empty text gives an empty answer.\"\"\"\n    assert longest_palindrome('') == ''\n\n\ndef test_one_letter():\n    \"\"\"One letter reads the same backwards.\"\"\"\n    assert longest_palindrome('x') == 'x'\n\n\ndef test_no_repeats():\n    \"\"\"Without repeats, the first letter.\"\"\"\n    assert longest_palindrome('abcd') == 'a'\n\n\ndef test_whole_text():\n    \"\"\"The whole text is a palindrome.\"\"\"\n    assert longest_palindrome('racecar') == 'racecar'\n\n\ndef test_same_letters():\n    \"\"\"2,000 equal letters.\"\"\"\n    assert longest_palindrome('a' * 2000) == 'a' * 2000\n\n\ndef test_long_text():\n    \"\"\"A palindrome of 101 letters hidden in 2,000.\"\"\"\n    rng = random.Random(7)\n    half = ''.join(rng.choice('xyz') for _ in range(50))\n    hidden = half + 'q' + half[::-1]\n    text = ''.join(rng.choice('abcdefghij') for _ in range(1000)) + hidden\n    text += ''.join(rng.choice('abcdefghij') for _ in range(899))\n    assert longest_palindrome(text) == hidden",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Every palindrome has a centre. What happens if you grow outwards from it?",
+        "Try every centre: each character for odd lengths, and each gap between two characters for even lengths. Expand while the characters on both sides match.",
+        "There are 2n - 1 centres and each expansion takes up to n steps: O(n²) time, O(1) memory. Keep the start and length of the best one; replace it only when a longer one is found, so the first wins ties."
+      ],
+      "summary": "Find the longest palindrome by expanding around each centre",
+      "source": "built-in"
+    },
+    {
+      "id": "pair-with-sum",
+      "concepts": [
+        "hash-maps"
+      ],
+      "difficulty": "Easy",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Two values with a given sum",
+          "statement": "Write `pair_with_sum(nums, target)`. Exactly one pair of values at different indices of\n`nums` adds up to `target`. Return their indices as `[i, j]` with `i < j`.\n\nAim for linear time.",
+          "examples": [
+            {
+              "input": "nums = [2, 7, 11, 15], target = 9",
+              "output": "[0, 1]"
+            },
+            {
+              "input": "nums = [3, 3], target = 6",
+              "output": "[0, 1]"
+            }
+          ],
+          "constraints": [
+            "2 <= length of nums <= 100,000",
+            "-10⁹ <= nums[i], target <= 10⁹"
+          ]
+        }
+      ],
+      "starter_code": "def pair_with_sum(nums, target):\n    \"\"\"Return the indices [i, j], i < j, of the two values of nums that sum to target.\"\"\"\n    pass",
+      "reference_solution": "def pair_with_sum(nums, target):\n    \"\"\"Return the indices [i, j], i < j, of the two values of nums that sum to target.\"\"\"\n    seen = {}\n    for j, value in enumerate(nums):\n        if target - value in seen:\n            return [seen[target - value], j]\n        seen[value] = j\n    return None",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"The first two values.\"\"\"\n    assert list(pair_with_sum([2, 7, 11, 15], 9)) == [0, 1]\n\n\ndef test_example_2():\n    \"\"\"Two equal values.\"\"\"\n    assert list(pair_with_sum([3, 3], 6)) == [0, 1]\n\n\ndef test_value_not_used_twice():\n    \"\"\"3 + 3 would be 6, but there is only one 3.\"\"\"\n    assert list(pair_with_sum([3, 2, 4], 6)) == [1, 2]\n\n\ndef test_negative_values():\n    \"\"\"Negative values and a negative target.\"\"\"\n    assert list(pair_with_sum([-3, 4, -5, 9], -8)) == [0, 2]\n\n\ndef test_long_list():\n    \"\"\"The pair is at the very end of 100,000 values.\"\"\"\n    nums = list(range(0, 200000, 2)) + [1]\n    assert list(pair_with_sum(nums, 199999)) == [99999, 100000]",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "For each value, which other value would complete the pair?",
+        "The partner of value is target - value. Remember the values you have passed and where they were, in a hash map.",
+        "Walk the list once: if target - value is in the map, return [its index, current index]; else store value -> index. Checking before storing keeps a value from pairing with itself. O(n) time and memory."
+      ],
+      "summary": "Find two values with a given sum with a hash map",
+      "source": "built-in"
+    },
+    {
+      "id": "balanced-brackets",
+      "concepts": [
+        "stacks"
+      ],
+      "difficulty": "Easy",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Balanced brackets",
+          "statement": "Write `balanced(text)`. `text` holds only the characters `()[]{}`. Return `true` when\nevery bracket is closed by a bracket of the same kind, in the right order.",
+          "examples": [
+            {
+              "input": "text = \"([]{})\"",
+              "output": "true"
+            },
+            {
+              "input": "text = \"([)]\"",
+              "output": "false",
+              "explanation": "The square bracket closes after the round one."
+            },
+            {
+              "input": "text = \"((\"",
+              "output": "false"
+            }
+          ],
+          "constraints": [
+            "0 <= length of text <= 100,000"
+          ]
+        }
+      ],
+      "starter_code": "def balanced(text):\n    \"\"\"Return True when the brackets in text are correctly nested.\"\"\"\n    pass",
+      "reference_solution": "PAIRS = {')': '(', ']': '[', '}': '{'}\n\n\ndef balanced(text):\n    \"\"\"Return True when the brackets in text are correctly nested.\"\"\"\n    open_brackets = []\n    for char in text:\n        if char in PAIRS:\n            if not open_brackets or open_brackets.pop() != PAIRS[char]:\n                return False\n        else:\n            open_brackets.append(char)\n    return not open_brackets",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"Nested and side by side.\"\"\"\n    assert balanced('([]{})') is True\n\n\ndef test_example_2():\n    \"\"\"Crossed brackets.\"\"\"\n    assert balanced('([)]') is False\n\n\ndef test_example_3():\n    \"\"\"Brackets left open.\"\"\"\n    assert balanced('((') is False\n\n\ndef test_empty():\n    \"\"\"No brackets are balanced.\"\"\"\n    assert balanced('') is True\n\n\ndef test_close_first():\n    \"\"\"A closing bracket with nothing open.\"\"\"\n    assert balanced(')(') is False\n\n\ndef test_wrong_kind():\n    \"\"\"A round bracket closed by a curly one.\"\"\"\n    assert balanced('(}') is False\n\n\ndef test_deep_nesting():\n    \"\"\"50,000 levels deep.\"\"\"\n    assert balanced('(' * 50000 + ')' * 50000) is True\n    assert balanced('(' * 50000 + ')' * 49999) is False",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2",
+        "test_example_3"
+      ],
+      "hints": [
+        "Which open bracket must the next closing bracket match?",
+        "It must match the most recently opened bracket that is still open: last in, first out, so keep the open brackets on a stack.",
+        "Push each opening bracket. For a closing one, the stack must not be empty and its popped top must be the matching opener. At the end, the stack must be empty."
+      ],
+      "summary": "Check nested brackets with a stack",
+      "source": "built-in"
+    },
+    {
+      "id": "tree-levels",
+      "concepts": [
+        "binary-trees"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Values of a tree, level by level",
+          "statement": "A tree node has a `value`, a `left` child and a `right` child; a missing child is\n`null`.\n\nWrite `levels(root)` that returns the values of the tree level by level, from the root\ndown: a list with a list per level, each from left to right. An empty tree, given as\n`null`, has no levels.\n\nSome trees are deep: avoid recursion as deep as the tree.",
+          "examples": [
+            {
+              "input": "root = [3, 9, 20, null, null, 15, 7] in level order",
+              "output": "[[3], [9, 20], [15, 7]]"
+            },
+            {
+              "input": "root = null",
+              "output": "[]"
+            }
+          ],
+          "constraints": [
+            "0 <= number of nodes <= 2,000"
+          ]
+        }
+      ],
+      "starter_code": "class TreeNode:\n    def __init__(self, value, left=None, right=None):\n        self.value = value\n        self.left = left\n        self.right = right\n\n\ndef levels(root):\n    \"\"\"Return the values of the tree under root, a list per level, left to right.\"\"\"\n    pass",
+      "reference_solution": "class TreeNode:\n    def __init__(self, value, left=None, right=None):\n        self.value = value\n        self.left = left\n        self.right = right\n\n\ndef levels(root):\n    \"\"\"Return the values of the tree under root, a list per level, left to right.\"\"\"\n    result = []\n    level = [root] if root else []\n    while level:\n        result.append([node.value for node in level])\n        level = [child for node in level for child in (node.left, node.right) if child]\n    return result",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"Three levels.\"\"\"\n    root = TreeNode(3, TreeNode(9), TreeNode(20, TreeNode(15), TreeNode(7)))\n    assert levels(root) == [[3], [9, 20], [15, 7]]\n\n\ndef test_example_2():\n    \"\"\"An empty tree.\"\"\"\n    assert levels(None) == []\n\n\ndef test_one_node():\n    \"\"\"Only the root.\"\"\"\n    assert levels(TreeNode(1)) == [[1]]\n\n\ndef test_gaps():\n    \"\"\"Missing children leave no holes in a level.\"\"\"\n    root = TreeNode(1, TreeNode(2, None, TreeNode(4)), TreeNode(3, TreeNode(5)))\n    assert levels(root) == [[1], [2, 3], [4, 5]]\n\n\ndef test_deep_tree():\n    \"\"\"A chain of 2,000 nodes, each a left child.\"\"\"\n    root = None\n    for value in range(2000):\n        root = TreeNode(value, root)\n    result = levels(root)\n    assert len(result) == 2000 and result[0] == [1999] and result[-1] == [0]",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Which nodes make up the next level?",
+        "The children of the nodes of one level, taken in order, are the next level. A queue, or one list per level, visits the tree breadth-first.",
+        "Start with [root]. While the level is not empty: record its values, then build the next level from the left and right children that exist. O(n) time."
+      ],
+      "summary": "List a binary tree's values level by level with breadth-first search",
+      "source": "built-in"
+    },
+    {
+      "id": "running-median",
+      "concepts": [
+        "heaps"
+      ],
+      "difficulty": "Hard",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Median of a stream",
+          "statement": "Write a class `RunningMedian`:\n\n- `add(value)` adds a number\n- `median()` returns the median of all numbers added so far: the middle value, or the\n  average of the two middle values when their count is even\n\n`add` must take O(log n) time and `median` O(1) for n numbers. `median` is only called\nafter at least one `add`.",
+          "examples": [
+            {
+              "input": "add(5), median(), add(15), median(), add(1), median()",
+              "output": "5, 10.0, 5"
+            }
+          ],
+          "constraints": [
+            "Up to 100,000 calls",
+            "-10⁶ <= value <= 10⁶"
+          ]
+        }
+      ],
+      "starter_code": "class RunningMedian:\n    def __init__(self):\n        pass\n\n    def add(self, value):\n        pass\n\n    def median(self):\n        pass",
+      "reference_solution": "import heapq\n\n\nclass RunningMedian:\n    def __init__(self):\n        # The smaller half as a max-heap of negated values, the larger half as a min-heap.\n        self._low = []\n        self._high = []\n\n    def add(self, value):\n        heapq.heappush(self._low, -value)\n        heapq.heappush(self._high, -heapq.heappop(self._low))\n        if len(self._high) > len(self._low):\n            heapq.heappush(self._low, -heapq.heappop(self._high))\n\n    def median(self):\n        if len(self._low) > len(self._high):\n            return -self._low[0]\n        return (-self._low[0] + self._high[0]) / 2",
+      "tests": "import random\nimport statistics\n\nfrom solution import *\n\n\ndef test_example_1():\n    \"\"\"Odd, even, odd counts.\"\"\"\n    stream = RunningMedian()\n    stream.add(5)\n    assert stream.median() == 5\n    stream.add(15)\n    assert stream.median() == 10\n    stream.add(1)\n    assert stream.median() == 5\n\n\ndef test_equal_values():\n    \"\"\"Repeated values.\"\"\"\n    stream = RunningMedian()\n    for _ in range(4):\n        stream.add(7)\n    assert stream.median() == 7\n\n\ndef test_descending():\n    \"\"\"Values arriving largest first.\"\"\"\n    stream = RunningMedian()\n    for value in [9, 8, 7, 6]:\n        stream.add(value)\n    assert stream.median() == 7.5\n\n\ndef test_negative():\n    \"\"\"Negative values.\"\"\"\n    stream = RunningMedian()\n    for value in [-1, -3, -2]:\n        stream.add(value)\n    assert stream.median() == -2\n\n\ndef test_against_statistics():\n    \"\"\"1,000 random values, checked after each one.\"\"\"\n    rng = random.Random(3)\n    stream, values = RunningMedian(), []\n    for _ in range(1000):\n        values.append(rng.randint(-100, 100))\n        stream.add(values[-1])\n        assert stream.median() == statistics.median(values)\n\n\ndef test_long_stream():\n    \"\"\"100,000 values.\"\"\"\n    stream = RunningMedian()\n    for value in range(100000):\n        stream.add(value if value % 2 else -value)\n        stream.median()\n    assert stream.median() == 0.5",
+      "visible_tests": [
+        "test_example_1"
+      ],
+      "hints": [
+        "The median splits the numbers into a smaller half and a larger half. What do you need to know about each half?",
+        "Only the largest of the smaller half and the smallest of the larger half. Keep the smaller half in a max-heap and the larger half in a min-heap, with sizes equal or the smaller half one larger.",
+        "Python's heapq is a min-heap: store the smaller half negated. To add, push to the smaller half, move its largest to the larger half, and move one back if the larger half grew bigger. The median reads the tops."
+      ],
+      "summary": "Keep a running median with two heaps",
+      "source": "built-in"
+    },
+    {
+      "id": "prefix-tree",
+      "concepts": [
+        "tries"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Words by prefix",
+          "statement": "Write a class `Trie` of words:\n\n- `add(word)` adds a word; adding a word again changes nothing\n- `contains(word)` returns `true` when the word was added\n- `count_prefix(prefix)` returns how many added words start with `prefix`; every word\n  starts with the empty prefix\n\nEach call must take time in proportion to the length of its argument, whatever the\nnumber of words.",
+          "examples": [
+            {
+              "input": "add(\"car\"), add(\"cart\"), add(\"cat\"), count_prefix(\"car\"), contains(\"ca\")",
+              "output": "2, false"
+            }
+          ],
+          "constraints": [
+            "Words are 1 to 20 lowercase letters",
+            "Up to 50,000 calls"
+          ]
+        }
+      ],
+      "starter_code": "class Trie:\n    def __init__(self):\n        pass\n\n    def add(self, word):\n        pass\n\n    def contains(self, word):\n        pass\n\n    def count_prefix(self, prefix):\n        pass",
+      "reference_solution": "class _Node:\n    def __init__(self):\n        self.children = {}\n        self.words = 0\n        self.ends_word = False\n\n\nclass Trie:\n    def __init__(self):\n        self._root = _Node()\n\n    def add(self, word):\n        if self.contains(word):\n            return\n        node = self._root\n        node.words += 1\n        for letter in word:\n            node = node.children.setdefault(letter, _Node())\n            node.words += 1\n        node.ends_word = True\n\n    def contains(self, word):\n        node = self._find(word)\n        return node is not None and node.ends_word\n\n    def count_prefix(self, prefix):\n        node = self._find(prefix)\n        return 0 if node is None else node.words\n\n    def _find(self, text):\n        node = self._root\n        for letter in text:\n            node = node.children.get(letter)\n            if node is None:\n                return None\n        return node",
+      "tests": "import random\n\nfrom solution import *\n\n\ndef test_example_1():\n    \"\"\"Three words, two starting with car.\"\"\"\n    trie = Trie()\n    for word in ['car', 'cart', 'cat']:\n        trie.add(word)\n    assert trie.count_prefix('car') == 2\n    assert trie.contains('ca') is False\n\n\ndef test_contains():\n    \"\"\"Added words, and a prefix that is also a word.\"\"\"\n    trie = Trie()\n    trie.add('car')\n    trie.add('cart')\n    assert trie.contains('car') is True\n    assert trie.contains('cart') is True\n    assert trie.contains('carts') is False\n\n\ndef test_empty_trie():\n    \"\"\"Nothing added.\"\"\"\n    trie = Trie()\n    assert trie.contains('a') is False\n    assert trie.count_prefix('') == 0\n    assert trie.count_prefix('a') == 0\n\n\ndef test_added_twice():\n    \"\"\"A word added twice counts once.\"\"\"\n    trie = Trie()\n    trie.add('dog')\n    trie.add('dog')\n    assert trie.count_prefix('d') == 1\n    assert trie.count_prefix('') == 1\n\n\ndef test_whole_word_is_prefix():\n    \"\"\"A word starts with itself.\"\"\"\n    trie = Trie()\n    trie.add('tree')\n    assert trie.count_prefix('tree') == 1\n    assert trie.count_prefix('trees') == 0\n\n\ndef test_many_words():\n    \"\"\"25,000 words and 25,000 prefix counts.\"\"\"\n    rng = random.Random(5)\n    words = {''.join(rng.choice('abc') for _ in range(12)) for _ in range(25000)}\n    trie = Trie()\n    for word in words:\n        trie.add(word)\n    prefixes = [''.join(rng.choice('abc') for _ in range(4)) for _ in range(25000)]\n    counts = [trie.count_prefix(p) for p in prefixes]\n    assert counts[0] == sum(w.startswith(prefixes[0]) for w in words)\n    assert sum(counts[:100]) == sum(\n        w.startswith(p) for p in prefixes[:100] for w in words\n    )",
+      "visible_tests": [
+        "test_example_1"
+      ],
+      "hints": [
+        "Words that share a prefix share its letters. How could they share storage too?",
+        "Build a tree whose edges are letters: the path from the root spells a prefix. Mark the nodes where a word ends.",
+        "Each node keeps its children by letter, a flag for the end of a word, and the number of words passing through it, increased along the path when a new word is added. count_prefix walks the prefix and reads that number."
+      ],
+      "summary": "Store words in a trie to count them by prefix",
+      "source": "built-in"
+    },
+    {
+      "id": "redundant-link",
+      "concepts": [
+        "union-find"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "First redundant link",
+          "statement": "A network has `n` nodes, numbered `0` to `n - 1`, and no links at first. The links\nof `links`, pairs `[a, b]`, are added one by one, in order; each joins `a` and `b` in\nboth directions.\n\nWrite `first_redundant(n, links)` that returns the first link whose two nodes could\nalready reach each other when it was added, or `null` when every link joins two\nseparate groups.",
+          "examples": [
+            {
+              "input": "n = 4, links = [[0, 1], [1, 2], [0, 2], [2, 3]]",
+              "output": "[0, 2]",
+              "explanation": "0 and 2 are already joined through 1."
+            },
+            {
+              "input": "n = 3, links = [[0, 1], [1, 2]]",
+              "output": "null"
+            }
+          ],
+          "constraints": [
+            "1 <= n <= 100,000",
+            "0 <= number of links <= 200,000"
+          ]
+        }
+      ],
+      "starter_code": "def first_redundant(n, links):\n    \"\"\"Return the first link joining two nodes that were already connected, or None.\"\"\"\n    pass",
+      "reference_solution": "def first_redundant(n, links):\n    \"\"\"Return the first link joining two nodes that were already connected, or None.\"\"\"\n    parent = list(range(n))\n\n    def root(node):\n        while parent[node] != node:\n            # Path halving: point each visited node at its grandparent.\n            parent[node] = parent[parent[node]]\n            node = parent[node]\n        return node\n\n    for a, b in links:\n        root_a, root_b = root(a), root(b)\n        if root_a == root_b:\n            return [a, b]\n        parent[root_a] = root_b\n    return None",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"The third link closes a triangle.\"\"\"\n    assert list(first_redundant(4, [[0, 1], [1, 2], [0, 2], [2, 3]])) == [0, 2]\n\n\ndef test_example_2():\n    \"\"\"A chain has no redundant link.\"\"\"\n    assert first_redundant(3, [[0, 1], [1, 2]]) is None\n\n\ndef test_no_links():\n    \"\"\"No links, nothing redundant.\"\"\"\n    assert first_redundant(2, []) is None\n\n\ndef test_link_to_itself():\n    \"\"\"A node always reaches itself.\"\"\"\n    assert list(first_redundant(2, [[1, 1]])) == [1, 1]\n\n\ndef test_repeated_link():\n    \"\"\"The same link a second time.\"\"\"\n    assert list(first_redundant(3, [[0, 1], [1, 0]])) == [1, 0]\n\n\ndef test_groups_merge():\n    \"\"\"Two groups join, then a link inside the joined group is redundant.\"\"\"\n    links = [[0, 1], [2, 3], [1, 2], [3, 0]]\n    assert list(first_redundant(4, links)) == [3, 0]\n\n\ndef test_long_chain():\n    \"\"\"100,000 nodes joined in a chain, then the ends.\"\"\"\n    links = [[i, i + 1] for i in range(99999)] + [[99999, 0]]\n    assert list(first_redundant(100000, links)) == [99999, 0]",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Each link either joins two groups or falls inside one. How do you tell which, fast?",
+        "Give every group a representative. Two nodes are connected when their groups have the same representative; adding a link between groups merges them. This is union-find.",
+        "Keep parent[node]; follow parents to the root to find a representative, shortening the path as you go. For each link, if both roots are equal it is redundant; else set one root as the parent of the other. Nearly O(1) per link."
+      ],
+      "summary": "Find the first link that closes a cycle with union-find",
+      "source": "built-in"
+    },
+    {
+      "id": "lru-cache",
+      "concepts": [
+        "hash-maps",
+        "linked-lists"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Least recently used cache",
+          "statement": "Write a class `LRUCache(capacity)`, a cache of at most `capacity` keys:\n\n- `get(key)` returns the value of `key`, or `null` when it is not in the cache\n- `put(key, value)` stores the value; when that makes the cache hold more than\n  `capacity` keys, the least recently used key is removed\n\nA `get` that finds its key and every `put` count as a use of the key. Both methods must\ntake constant time on average.",
+          "examples": [
+            {
+              "input": "capacity = 2: put(1, \"a\"), put(2, \"b\"), get(1), put(3, \"c\"), get(2), get(1)",
+              "output": "\"a\", null, \"a\"",
+              "explanation": "get(1) makes 2 the least recently used key, so 3 replaces it."
+            }
+          ],
+          "constraints": [
+            "1 <= capacity <= 10,000",
+            "Up to 200,000 calls"
+          ]
+        }
+      ],
+      "starter_code": "class LRUCache:\n    def __init__(self, capacity):\n        pass\n\n    def get(self, key):\n        pass\n\n    def put(self, key, value):\n        pass",
+      "reference_solution": "class _Node:\n    def __init__(self, key=None, value=None):\n        self.key = key\n        self.value = value\n        self.previous = self.next = self\n\n\nclass LRUCache:\n    \"\"\"A cache that drops the least recently used key when it is full.\"\"\"\n\n    def __init__(self, capacity):\n        self._capacity = capacity\n        self._nodes = {}\n        # A ring with one empty node: the most recent key is next to it, the least before it.\n        self._ring = _Node()\n\n    def get(self, key):\n        node = self._nodes.get(key)\n        if node is None:\n            return None\n        self._move_to_front(node)\n        return node.value\n\n    def put(self, key, value):\n        node = self._nodes.get(key)\n        if node is None:\n            node = self._nodes[key] = _Node(key, value)\n        else:\n            node.value = value\n        self._move_to_front(node)\n        if len(self._nodes) > self._capacity:\n            oldest = self._ring.previous\n            self._unlink(oldest)\n            del self._nodes[oldest.key]\n\n    def _move_to_front(self, node):\n        self._unlink(node)\n        node.previous, node.next = self._ring, self._ring.next\n        self._ring.next.previous = node\n        self._ring.next = node\n\n    @staticmethod\n    def _unlink(node):\n        node.previous.next = node.next\n        node.next.previous = node.previous",
+      "tests": "from collections import OrderedDict\n\nfrom solution import *\n\n\ndef test_example_1():\n    \"\"\"Reading a key keeps it in the cache.\"\"\"\n    cache = LRUCache(2)\n    cache.put(1, 'a')\n    cache.put(2, 'b')\n    assert cache.get(1) == 'a'\n    cache.put(3, 'c')\n    assert cache.get(2) is None\n    assert cache.get(1) == 'a'\n\n\ndef test_missing_key():\n    \"\"\"An empty cache has nothing.\"\"\"\n    assert LRUCache(1).get('x') is None\n\n\ndef test_update_counts_as_use():\n    \"\"\"Putting a key again updates it and makes it recent.\"\"\"\n    cache = LRUCache(2)\n    cache.put('a', 1)\n    cache.put('b', 2)\n    cache.put('a', 10)\n    cache.put('c', 3)\n    assert cache.get('a') == 10\n    assert cache.get('b') is None\n\n\ndef test_capacity_one():\n    \"\"\"Each new key replaces the last.\"\"\"\n    cache = LRUCache(1)\n    cache.put(1, 1)\n    cache.put(2, 2)\n    assert cache.get(1) is None\n    assert cache.get(2) == 2\n\n\ndef test_failed_get_changes_nothing():\n    \"\"\"A miss does not count as a use.\"\"\"\n    cache = LRUCache(2)\n    cache.put(1, 1)\n    cache.put(2, 2)\n    cache.get(3)\n    cache.put(3, 3)\n    assert cache.get(1) is None\n\n\ndef test_many_calls():\n    \"\"\"200,000 calls agree with a simple model.\"\"\"\n    cache, model = LRUCache(1000), OrderedDict()\n    for i in range(100000):\n        key = (i * 7919) % 1500\n        cache.put(key, i)\n        model[key] = i\n        model.move_to_end(key)\n        if len(model) > 1000:\n            model.popitem(last=False)\n        probe = (i * 104729) % 1500\n        expected = model.get(probe)\n        if expected is not None:\n            model.move_to_end(probe)\n        assert cache.get(probe) == expected",
+      "visible_tests": [
+        "test_example_1"
+      ],
+      "hints": [
+        "A hash map finds a key in O(1). What else must you find in O(1) to drop the least recently used key?",
+        "Keep the keys in order of use in a doubly linked list: a used key moves to the front and the oldest is at the back. The hash map points from each key to its list node.",
+        "Moving or removing a node only changes its neighbours' links: O(1). In Python, collections.OrderedDict does both parts at once with move_to_end(key) and popitem(last=False); interviewers often ask for the linked list itself."
+      ],
+      "summary": "Build an LRU cache from a hash map and a doubly linked list",
+      "source": "built-in"
+    },
+    {
+      "id": "town-judge",
+      "concepts": [
+        "graph-representations"
+      ],
+      "difficulty": "Easy",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Find the judge",
+          "statement": "`n` people are numbered `0` to `n - 1`. Each pair `[a, b]` of `trust` says that `a`\ntrusts `b`. The judge trusts nobody, and everybody else trusts the judge.\n\nWrite `find_judge(n, trust)` that returns the judge's number, or `-1` when nobody is\nthe judge.",
+          "examples": [
+            {
+              "input": "n = 3, trust = [[0, 2], [1, 2]]",
+              "output": "2"
+            },
+            {
+              "input": "n = 3, trust = [[0, 2], [1, 2], [2, 0]]",
+              "output": "-1",
+              "explanation": "Person 2 trusts someone."
+            }
+          ],
+          "constraints": [
+            "1 <= n <= 100,000",
+            "0 <= number of pairs <= 200,000",
+            "No pair repeats, and nobody trusts themselves"
+          ]
+        }
+      ],
+      "starter_code": "def find_judge(n, trust):\n    \"\"\"Return the person whom everybody else trusts and who trusts nobody, or -1.\"\"\"\n    pass",
+      "reference_solution": "def find_judge(n, trust):\n    \"\"\"Return the person whom everybody else trusts and who trusts nobody, or -1.\"\"\"\n    trusts = [0] * n\n    trusted_by = [0] * n\n    for a, b in trust:\n        trusts[a] += 1\n        trusted_by[b] += 1\n    for person in range(n):\n        if trusts[person] == 0 and trusted_by[person] == n - 1:\n            return person\n    return -1",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"Both others trust person 2.\"\"\"\n    assert find_judge(3, [[0, 2], [1, 2]]) == 2\n\n\ndef test_example_2():\n    \"\"\"The candidate trusts someone.\"\"\"\n    assert find_judge(3, [[0, 2], [1, 2], [2, 0]]) == -1\n\n\ndef test_alone():\n    \"\"\"One person, trusted by all of nobody, is the judge.\"\"\"\n    assert find_judge(1, []) == 0\n\n\ndef test_nobody_trusted_enough():\n    \"\"\"Two people who trust nobody.\"\"\"\n    assert find_judge(2, []) == -1\n\n\ndef test_not_everybody():\n    \"\"\"Person 3 does not trust the candidate.\"\"\"\n    assert find_judge(4, [[0, 2], [1, 2]]) == -1\n\n\ndef test_large_town():\n    \"\"\"100,000 people trust the last one.\"\"\"\n    n = 100000\n    trust = [[i, n - 1] for i in range(n - 1)] + [[i, i + 1] for i in range(n - 2)]\n    assert find_judge(n, trust) == n - 1",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Trust pairs are the edges of a directed graph. What does the judge look like in that graph?",
+        "The judge has no outgoing edges and n - 1 incoming ones. Counting the edges at each node answers it; there is no need to store whole neighbour lists.",
+        "Count, for each person, how many they trust and how many trust them, in one pass over the pairs. Then find the person with counts 0 and n - 1. O(n + pairs)."
+      ],
+      "summary": "Find a node by its in-degree and out-degree",
       "source": "built-in"
     }
   ],
@@ -396,31 +735,6 @@
       ],
       "explanation": "Every existing element moves one place to the right to make room, which is n moves.\nInserting at the end needs no moves; a linked list or a deque inserts at the front in\nO(1).",
       "summary": "Cost of inserting at the front of an array",
-      "source": "built-in"
-    },
-    {
-      "id": "q-string-build-loop",
-      "type": "single",
-      "difficulty": "Medium",
-      "concepts": [
-        "strings"
-      ],
-      "wordings": [
-        {
-          "text": "Strings are immutable. A loop builds a string of n characters by doing `s = s + c` once per character. What does the whole loop cost in the worst case?",
-          "options": [
-            "O(n)",
-            "O(n log n)",
-            "O(n²)",
-            "O(2ⁿ)"
-          ]
-        }
-      ],
-      "answers": [
-        2
-      ],
-      "explanation": "Each step can copy the whole string built so far: 1 + 2 + … + n characters, which is\nO(n²). Collecting the pieces in a list, or a string builder, and joining them once is\nO(n). Some runtimes optimise this case, but it is not guaranteed.",
-      "summary": "Cost of building a string by repeated concatenation",
       "source": "built-in"
     },
     {
@@ -852,6 +1166,133 @@
       ],
       "explanation": "The matrix cell at row u, column v holds the answer. An adjacency list scans u's\nneighbours, O(degree of u), and an edge list scans all E edges. Keeping neighbours in a\nhash set instead also answers in O(1) on average.",
       "summary": "Representation with a constant-time edge check",
+      "source": "built-in"
+    },
+    {
+      "id": "q-substring-search",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "strings"
+      ],
+      "wordings": [
+        {
+          "text": "You check whether a pattern of m characters occurs in a text of n characters by trying every start position and comparing characters until one differs. What does it cost in the worst case?",
+          "options": [
+            "O(n · m)",
+            "O(n + m)",
+            "O(n log m)",
+            "O(m)"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Text \"aaaa…a\" and pattern \"aa…ab\" compare almost the whole pattern at every start.\nAlgorithms such as Knuth–Morris–Pratt reuse what earlier comparisons found and take\nO(n + m).",
+      "summary": "Cost of naive substring search",
+      "source": "built-in"
+    },
+    {
+      "id": "q-trie-lookup",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "tries"
+      ],
+      "wordings": [
+        {
+          "text": "A trie holds n words. What does checking whether a word of length L is among them cost?",
+          "options": [
+            "O(L)",
+            "O(log n)",
+            "O(n)",
+            "O(n · L)"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "The search follows one edge per letter of the word, whatever the number of words. A\nbalanced search tree of the words would take O(L · log n) comparisons of characters.",
+      "summary": "Cost of a lookup in a trie",
+      "source": "built-in"
+    },
+    {
+      "id": "q-trie-uses",
+      "type": "multiple",
+      "difficulty": "Easy",
+      "concepts": [
+        "tries"
+      ],
+      "wordings": [
+        {
+          "text": "Which tasks does a trie suit? Choose all that apply.",
+          "options": [
+            "Suggesting every word that starts with what the user has typed",
+            "Counting the words that start with a prefix",
+            "Finding the median of a list of numbers",
+            "Finding the shortest path between two cities"
+          ]
+        }
+      ],
+      "answers": [
+        0,
+        1
+      ],
+      "explanation": "A trie groups words by their prefixes: every word below a node starts with the prefix\nthat leads to it. Medians call for heaps or selection, and shortest paths for graph\nsearches.",
+      "summary": "Tasks a trie suits",
+      "source": "built-in"
+    },
+    {
+      "id": "q-union-find-answers",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "union-find"
+      ],
+      "wordings": [
+        {
+          "text": "What does a union-find (disjoint-set) structure answer quickly?",
+          "options": [
+            "Whether two items are in the same group, while groups keep merging",
+            "The shortest path between two items",
+            "How to split a group in two",
+            "A group's items in sorted order"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "It supports two operations, find the group of an item and merge two groups, both in\nnearly constant amortized time. It can not split groups, and it knows nothing of paths\nor order.",
+      "summary": "What union-find is for",
+      "source": "built-in"
+    },
+    {
+      "id": "q-union-find-shallow",
+      "type": "multiple",
+      "difficulty": "Medium",
+      "concepts": [
+        "union-find"
+      ],
+      "wordings": [
+        {
+          "text": "Which techniques keep the trees of a union-find structure shallow? Choose all that apply.",
+          "options": [
+            "Path compression: nodes visited by a find point closer to the root",
+            "Union by size or rank: the smaller tree goes under the root of the larger",
+            "Always putting the first root under the second",
+            "Sorting the items before merging"
+          ]
+        }
+      ],
+      "answers": [
+        0,
+        1
+      ],
+      "explanation": "Together they make each operation take O(α(n)) amortized, where α grows so slowly that\nit is below 5 for any real input. Always attaching the same way can build a chain of n\nnodes.",
+      "summary": "Keeping union-find trees shallow",
       "source": "built-in"
     }
   ]

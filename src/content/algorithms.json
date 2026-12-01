@@ -34,6 +34,11 @@
         "group": "Recursion"
       },
       {
+        "id": "backtracking",
+        "name": "Backtracking",
+        "group": "Recursion"
+      },
+      {
         "id": "breadth-first-search",
         "name": "Breadth-first search",
         "group": "Graph traversal"
@@ -44,8 +49,18 @@
         "group": "Graph traversal"
       },
       {
+        "id": "topological-sort",
+        "name": "Topological sort",
+        "group": "Graph traversal"
+      },
+      {
+        "id": "shortest-paths",
+        "name": "Weighted shortest paths",
+        "group": "Graph traversal"
+      },
+      {
         "id": "dynamic-programming",
-        "name": "1-D dynamic programming",
+        "name": "Dynamic programming",
         "group": "Optimisation"
       },
       {
@@ -398,6 +413,233 @@
         "For each i: if i is beyond the furthest reachable index, return false; otherwise furthest = max(furthest, i + jumps[i]). If the walk finishes, the end is reachable."
       ],
       "summary": "Decide whether the end of a jump list is reachable by tracking the furthest reach",
+      "source": "built-in"
+    },
+    {
+      "id": "merge-intervals",
+      "concepts": [
+        "sorting"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Merge overlapping intervals",
+          "statement": "Write `merge_intervals(intervals)`. `intervals` is a list of `[start, end]` pairs with\n`start <= end`, in any order. Return the list of merged intervals, sorted by start:\nintervals that overlap or touch, like `[1, 3]` and `[3, 5]`, become one.\n\nAim for O(n log n) time.",
+          "examples": [
+            {
+              "input": "intervals = [[8, 10], [1, 3], [2, 6]]",
+              "output": "[[1, 6], [8, 10]]"
+            },
+            {
+              "input": "intervals = [[1, 3], [3, 5]]",
+              "output": "[[1, 5]]",
+              "explanation": "Touching intervals merge."
+            }
+          ],
+          "constraints": [
+            "0 <= number of intervals <= 100,000",
+            "0 <= start <= end <= 1,000,000,000"
+          ]
+        }
+      ],
+      "starter_code": "def merge_intervals(intervals):\n    \"\"\"Return the merged intervals, sorted by start.\"\"\"\n    pass",
+      "reference_solution": "def merge_intervals(intervals):\n    \"\"\"Return the merged intervals, sorted by start.\"\"\"\n    merged = []\n    for start, end in sorted(intervals):\n        if merged and start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n    return merged",
+      "tests": "import random\n\nfrom solution import *\n\n\ndef merged(intervals):\n    return [list(pair) for pair in merge_intervals(intervals)]\n\n\ndef test_example_1():\n    \"\"\"Two overlapping intervals merge; the third stays apart.\"\"\"\n    assert merged([[8, 10], [1, 3], [2, 6]]) == [[1, 6], [8, 10]]\n\n\ndef test_example_2():\n    \"\"\"Touching intervals merge.\"\"\"\n    assert merged([[1, 3], [3, 5]]) == [[1, 5]]\n\n\ndef test_empty():\n    \"\"\"No intervals, nothing to merge.\"\"\"\n    assert merged([]) == []\n\n\ndef test_nested():\n    \"\"\"An interval inside another disappears into it.\"\"\"\n    assert merged([[1, 10], [2, 3], [4, 5]]) == [[1, 10]]\n\n\ndef test_apart():\n    \"\"\"Intervals with a gap between them stay apart, sorted.\"\"\"\n    assert merged([[5, 6], [1, 2], [3, 4]]) == [[1, 2], [3, 4], [5, 6]]\n\n\ndef test_single_points():\n    \"\"\"Intervals of one point merge when they meet.\"\"\"\n    assert merged([[2, 2], [2, 2], [1, 2]]) == [[1, 2]]\n\n\ndef test_input_unchanged():\n    \"\"\"The given intervals stay as they were.\"\"\"\n    intervals = [[1, 4], [2, 5]]\n    merge_intervals(intervals)\n    assert intervals == [[1, 4], [2, 5]]\n\n\ndef test_many():\n    \"\"\"100,000 touching intervals, shuffled, merge into one.\"\"\"\n    intervals = [[i, i + 1] for i in range(100000)]\n    random.Random(1).shuffle(intervals)\n    assert merged(intervals) == [[0, 100000]]",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Which intervals can merge with a given one if the list is sorted by start?",
+        "Sort by start. Then an interval overlaps the merged ones only if it starts before the last merged interval ends.",
+        "Walk the sorted intervals: if start <= end of the last merged interval, extend that end to the larger of the two; otherwise start a new merged interval. Sorting dominates: O(n log n)."
+      ],
+      "summary": "Merge overlapping intervals by sorting them by start",
+      "source": "built-in"
+    },
+    {
+      "id": "combination-sum",
+      "concepts": [
+        "backtracking"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Combinations that reach a sum",
+          "statement": "Write `combinations_summing(candidates, target)`. `candidates` holds distinct positive\nintegers, and each may be used any number of times. Return every combination of them\nthat sums to `target`, each as a list in ascending order. The combinations may come in\nany order, and none repeats.",
+          "examples": [
+            {
+              "input": "candidates = [2, 3, 6, 7], target = 7",
+              "output": "[[2, 2, 3], [7]]"
+            },
+            {
+              "input": "candidates = [2, 3, 5], target = 8",
+              "output": "[[2, 2, 2, 2], [2, 3, 3], [3, 5]]"
+            },
+            {
+              "input": "candidates = [2], target = 1",
+              "output": "[]"
+            }
+          ],
+          "constraints": [
+            "1 <= length of candidates <= 30",
+            "1 <= candidates[i] <= 40",
+            "1 <= target <= 40"
+          ]
+        }
+      ],
+      "starter_code": "def combinations_summing(candidates, target):\n    \"\"\"Return every ascending combination of candidates, with repeats, that sums to target.\"\"\"\n    pass",
+      "reference_solution": "def combinations_summing(candidates, target):\n    \"\"\"Return every ascending combination of candidates, with repeats, that sums to target.\"\"\"\n    candidates = sorted(candidates)\n    result = []\n    chosen = []\n\n    def extend(start, remaining):\n        if remaining == 0:\n            result.append(list(chosen))\n            return\n        for i in range(start, len(candidates)):\n            if candidates[i] > remaining:\n                break\n            chosen.append(candidates[i])\n            extend(i, remaining - candidates[i])\n            chosen.pop()\n\n    extend(0, target)\n    return result",
+      "tests": "from solution import *\n\n\ndef found(candidates, target):\n    return sorted(list(c) for c in combinations_summing(candidates, target))\n\n\ndef test_example_1():\n    \"\"\"Two combinations reach 7.\"\"\"\n    assert found([2, 3, 6, 7], 7) == [[2, 2, 3], [7]]\n\n\ndef test_example_2():\n    \"\"\"Three combinations reach 8.\"\"\"\n    assert found([2, 3, 5], 8) == [[2, 2, 2, 2], [2, 3, 3], [3, 5]]\n\n\ndef test_example_3():\n    \"\"\"No combination reaches the target.\"\"\"\n    assert found([2], 1) == []\n\n\ndef test_unsorted_candidates():\n    \"\"\"Candidates in any order give ascending combinations.\"\"\"\n    assert found([7, 3, 2], 7) == [[2, 2, 3], [7]]\n\n\ndef test_ones():\n    \"\"\"With 1 alone there is one way.\"\"\"\n    assert found([1], 5) == [[1, 1, 1, 1, 1]]\n\n\ndef test_count_of_partitions():\n    \"\"\"1 to 10 reach 30 in 3,590 ways, each ascending, none repeated.\"\"\"\n    result = found(list(range(1, 11)), 30)\n    assert len(result) == 3590\n    assert all(sum(c) == 30 and c == sorted(c) for c in result)\n    assert len({tuple(c) for c in result}) == len(result)",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2",
+        "test_example_3"
+      ],
+      "hints": [
+        "Build combinations one value at a time. How do you avoid finding [2, 3] and [3, 2] as two different combinations?",
+        "Only add values at or after the position of the last value added: each combination is then built in ascending order, once. Undo each choice after exploring it.",
+        "Sort the candidates. Recurse with (start, remaining): for i from start, stop when candidates[i] > remaining, else append it, recurse with (i, remaining - candidates[i]), then pop it. Record a copy when remaining is 0."
+      ],
+      "summary": "Find every combination with a given sum by backtracking",
+      "source": "built-in"
+    },
+    {
+      "id": "course-order",
+      "concepts": [
+        "topological-sort"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Order of courses",
+          "statement": "There are `n` courses, numbered `0` to `n - 1`. Each pair `[course, before]` of\n`prerequisites` says that `before` must be taken before `course`.\n\nWrite `course_order(n, prerequisites)` that returns all `n` courses in an order that\nrespects every pair. Any such order is accepted. Return `[]` when there is none.\n\nSome chains of prerequisites are long: avoid recursion as deep as the number of\ncourses.",
+          "examples": [
+            {
+              "input": "n = 4, prerequisites = [[1, 0], [2, 0], [3, 1], [3, 2]]",
+              "output": "[0, 1, 2, 3]",
+              "explanation": "[0, 2, 1, 3] is accepted too."
+            },
+            {
+              "input": "n = 2, prerequisites = [[1, 0], [0, 1]]",
+              "output": "[]",
+              "explanation": "Each course must come before the other."
+            }
+          ],
+          "constraints": [
+            "1 <= n <= 100,000",
+            "0 <= number of pairs <= 200,000",
+            "A pair may repeat"
+          ]
+        }
+      ],
+      "starter_code": "def course_order(n, prerequisites):\n    \"\"\"Return the courses in an order that respects prerequisites, or [] if none does.\"\"\"\n    pass",
+      "reference_solution": "from collections import deque\n\n\ndef course_order(n, prerequisites):\n    \"\"\"Return the courses in an order that respects prerequisites, or [] if none does.\"\"\"\n    unlocks = [[] for _ in range(n)]\n    waiting = [0] * n\n    for course, before in prerequisites:\n        unlocks[before].append(course)\n        waiting[course] += 1\n    ready = deque(course for course in range(n) if waiting[course] == 0)\n    order = []\n    while ready:\n        course = ready.popleft()\n        order.append(course)\n        for later in unlocks[course]:\n            waiting[later] -= 1\n            if waiting[later] == 0:\n                ready.append(later)\n    return order if len(order) == n else []",
+      "tests": "from solution import *\n\n\ndef respects(n, prerequisites, order):\n    position = {course: i for i, course in enumerate(order)}\n    return sorted(order) == list(range(n)) and all(\n        position[before] < position[course] for course, before in prerequisites\n    )\n\n\ndef test_example_1():\n    \"\"\"Course 3 needs 1 and 2, which both need 0.\"\"\"\n    pairs = [[1, 0], [2, 0], [3, 1], [3, 2]]\n    assert respects(4, pairs, course_order(4, pairs))\n\n\ndef test_example_2():\n    \"\"\"Two courses that need each other.\"\"\"\n    assert course_order(2, [[1, 0], [0, 1]]) == []\n\n\ndef test_no_prerequisites():\n    \"\"\"Any order of the courses will do.\"\"\"\n    assert sorted(course_order(3, [])) == [0, 1, 2]\n\n\ndef test_course_needs_itself():\n    \"\"\"A course that needs itself can never be taken.\"\"\"\n    assert course_order(2, [[1, 1]]) == []\n\n\ndef test_repeated_pair():\n    \"\"\"A pair given twice is still one rule.\"\"\"\n    assert course_order(2, [[1, 0], [1, 0]]) == [0, 1]\n\n\ndef test_cycle_in_part():\n    \"\"\"A cycle among some courses blocks the whole plan.\"\"\"\n    assert course_order(4, [[1, 0], [2, 1], [3, 2], [1, 3]]) == []\n\n\ndef test_long_chain():\n    \"\"\"100,000 courses, each needing the one before.\"\"\"\n    pairs = [[i + 1, i] for i in range(99999)]\n    assert course_order(100000, pairs) == list(range(100000))",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Which course can surely be taken first?",
+        "A course with no prerequisites left can be taken. Taking it may free the courses that wait for it. If courses remain but none is free, the rules form a cycle.",
+        "Count each course's unmet prerequisites and list the courses each one unlocks. Put courses with count 0 in a queue; take one, append it, and lower the counts of the courses it unlocks, queueing those that reach 0. This is Kahn's algorithm: O(n + pairs)."
+      ],
+      "summary": "Order tasks by their prerequisites with Kahn's algorithm",
+      "source": "built-in"
+    },
+    {
+      "id": "signal-time",
+      "concepts": [
+        "shortest-paths"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Time for a signal to reach every node",
+          "statement": "A network has `n` nodes, numbered `0` to `n - 1`. Each link `[a, b, minutes]` carries a\nsignal from `a` to `b`, one way only, in that many minutes.\n\nWrite `signal_time(n, links, start)` that returns the number of minutes until a signal\nsent from `start` has reached every node, or `-1` when some node is never reached.",
+          "examples": [
+            {
+              "input": "n = 4, links = [[1, 0, 1], [1, 2, 1], [2, 3, 1]], start = 1",
+              "output": "2"
+            },
+            {
+              "input": "n = 3, links = [[0, 1, 10], [0, 2, 1], [2, 1, 2]], start = 0",
+              "output": "3",
+              "explanation": "Node 1 is reached sooner through node 2 than directly."
+            },
+            {
+              "input": "n = 2, links = [[1, 0, 1]], start = 0",
+              "output": "-1"
+            }
+          ],
+          "constraints": [
+            "1 <= n <= 20,000",
+            "0 <= number of links <= 60,000",
+            "0 <= minutes <= 1,000"
+          ]
+        }
+      ],
+      "starter_code": "def signal_time(n, links, start):\n    \"\"\"Return the minutes until a signal from start reaches every node, or -1.\"\"\"\n    pass",
+      "reference_solution": "import heapq\n\n\ndef signal_time(n, links, start):\n    \"\"\"Return the minutes until a signal from start reaches every node, or -1.\"\"\"\n    outgoing = [[] for _ in range(n)]\n    for a, b, minutes in links:\n        outgoing[a].append((b, minutes))\n    arrival = [None] * n\n    heap = [(0, start)]\n    while heap:\n        time, node = heapq.heappop(heap)\n        if arrival[node] is not None:\n            continue\n        arrival[node] = time\n        for other, minutes in outgoing[node]:\n            if arrival[other] is None:\n                heapq.heappush(heap, (time + minutes, other))\n    return -1 if None in arrival else max(arrival)",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"Node 3 is the last to hear, after 2 minutes.\"\"\"\n    assert signal_time(4, [[1, 0, 1], [1, 2, 1], [2, 3, 1]], 1) == 2\n\n\ndef test_example_2():\n    \"\"\"The indirect path is faster.\"\"\"\n    assert signal_time(3, [[0, 1, 10], [0, 2, 1], [2, 1, 2]], 0) == 3\n\n\ndef test_example_3():\n    \"\"\"Links go one way only.\"\"\"\n    assert signal_time(2, [[1, 0, 1]], 0) == -1\n\n\ndef test_one_node():\n    \"\"\"The start has the signal at once.\"\"\"\n    assert signal_time(1, [], 0) == 0\n\n\ndef test_zero_minute_links():\n    \"\"\"Links can take no time.\"\"\"\n    assert signal_time(3, [[0, 1, 0], [1, 2, 0]], 0) == 0\n\n\ndef test_more_links_not_faster():\n    \"\"\"Three short links beat one long one.\"\"\"\n    links = [[0, 3, 10], [0, 1, 2], [1, 2, 2], [2, 3, 2]]\n    assert signal_time(4, links, 0) == 6\n\n\ndef test_large_network():\n    \"\"\"20,000 nodes: a chain, longer shortcuts, and slow direct links.\"\"\"\n    n = 20000\n    links = [[i, i + 1, 1] for i in range(n - 1)]\n    links += [[i, i + 2, 3] for i in range(n - 2)]\n    links += [[0, i, 1000] for i in range(1, n)]\n    assert signal_time(n, links, 0) == 1000",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2",
+        "test_example_3"
+      ],
+      "hints": [
+        "Links take different times, so the fewest links is not the fastest path. Which node is it safe to settle next?",
+        "The node with the smallest known arrival time among those not settled yet can not be reached any sooner, since every link takes 0 or more minutes. Settle it and update its neighbours: Dijkstra's algorithm.",
+        "Keep a min-heap of (time, node). Pop the smallest; skip it if the node is settled, else record its time and push (time + minutes, neighbour) for each link. The answer is the largest arrival time. O((n + links) log n)."
+      ],
+      "summary": "Find the latest arrival of a signal with Dijkstra's algorithm",
+      "source": "built-in"
+    },
+    {
+      "id": "edit-distance",
+      "concepts": [
+        "dynamic-programming"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Edit distance",
+          "statement": "Write `edit_distance(a, b)` that returns the fewest single-character edits that turn the\nstring `a` into the string `b`. An edit inserts a character, deletes one, or replaces\none with another.",
+          "examples": [
+            {
+              "input": "a = \"horse\", b = \"ros\"",
+              "output": "3",
+              "explanation": "Replace h with r, delete r, delete e: horse, rorse, rose, ros."
+            },
+            {
+              "input": "a = \"\", b = \"abc\"",
+              "output": "3"
+            }
+          ],
+          "constraints": [
+            "0 <= length of a, b <= 400"
+          ]
+        }
+      ],
+      "starter_code": "def edit_distance(a, b):\n    \"\"\"Return the fewest inserts, deletes and replacements that turn a into b.\"\"\"\n    pass",
+      "reference_solution": "def edit_distance(a, b):\n    \"\"\"Return the fewest inserts, deletes and replacements that turn a into b.\"\"\"\n    # previous[j] is the distance from the first i - 1 characters of a to the first j of b.\n    previous = list(range(len(b) + 1))\n    for i, char_a in enumerate(a, start=1):\n        current = [i]\n        for j, char_b in enumerate(b, start=1):\n            current.append(min(\n                previous[j] + 1,\n                current[j - 1] + 1,\n                previous[j - 1] + (char_a != char_b),\n            ))\n        previous = current\n    return previous[-1]",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"Three edits turn horse into ros.\"\"\"\n    assert edit_distance('horse', 'ros') == 3\n\n\ndef test_example_2():\n    \"\"\"Insert every character.\"\"\"\n    assert edit_distance('', 'abc') == 3\n\n\ndef test_both_empty():\n    \"\"\"Nothing to do.\"\"\"\n    assert edit_distance('', '') == 0\n\n\ndef test_equal():\n    \"\"\"Equal strings need no edits.\"\"\"\n    assert edit_distance('same', 'same') == 0\n\n\ndef test_longer_example():\n    \"\"\"intention becomes execution in five edits.\"\"\"\n    assert edit_distance('intention', 'execution') == 5\n\n\ndef test_delete_all():\n    \"\"\"Delete every character.\"\"\"\n    assert edit_distance('abcd', '') == 4\n\n\ndef test_long_strings():\n    \"\"\"Strings of 400 characters, shifted by one.\"\"\"\n    assert edit_distance('ab' * 200, 'ba' * 200) == 2",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Look at the last characters of a and b. What are the possible last edits?",
+        "Let d(i, j) be the distance between the first i characters of a and the first j of b. It comes from deleting (d(i - 1, j) + 1), inserting (d(i, j - 1) + 1), or matching or replacing the last characters (d(i - 1, j - 1) + 0 or 1).",
+        "Fill the table row by row from d(0, j) = j and d(i, 0) = i; each row needs only the one before it. O(len(a) · len(b)) time, O(len(b)) memory."
+      ],
+      "summary": "Compute the edit distance of two strings with 2-D dynamic programming",
       "source": "built-in"
     }
   ],
@@ -906,6 +1148,207 @@
       ],
       "explanation": "That is the greedy-choice property together with optimal substructure; it is often shown\nby an exchange argument. Speed and examples prove nothing, and solving subproblems once is\nabout dynamic programming.",
       "summary": "What a greedy correctness proof shows",
+      "source": "built-in"
+    },
+    {
+      "id": "q-quickselect",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "sorting"
+      ],
+      "wordings": [
+        {
+          "text": "Quickselect finds the k-th smallest of n values: it partitions around a pivot like quicksort, then continues in the one side that holds position k. What is its expected time with a random pivot?",
+          "options": [
+            "O(n)",
+            "O(n log n)",
+            "O(log n)",
+            "O(k log n)"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Each step works on one side only, about half the size on average: n + n/2 + n/4 + ... is\nabout 2n. Sorting first would cost O(n log n). A bad pivot every time gives O(n²), which a\nrandom pivot makes unlikely.",
+      "summary": "Expected time of quickselect",
+      "source": "built-in"
+    },
+    {
+      "id": "q-backtracking-prune",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "backtracking"
+      ],
+      "wordings": [
+        {
+          "text": "A backtracking search lists the subsets of a sorted list of positive values that sum to a target. When the next value is larger than what is left of the target, it stops trying further values at that step. Why is that safe?",
+          "options": [
+            "Every later value is at least as large, so none of them fits either",
+            "Later values were already tried by an earlier call",
+            "A subset can hold at most one large value",
+            "It is not safe: a later value could still fit"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Sorting makes the values grow, and positive values only add to the sum, so once one value\nis too large, all after it are too. Cutting such branches early is pruning, and it is\nwhat keeps backtracking fast in practice.",
+      "summary": "Pruning a backtracking search",
+      "source": "built-in"
+    },
+    {
+      "id": "q-permutations-count",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "backtracking"
+      ],
+      "wordings": [
+        {
+          "text": "A backtracking search lists every ordering of n distinct items. How many does it list?",
+          "options": [
+            "n!",
+            "2ⁿ",
+            "n²",
+            "n(n - 1) / 2"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "The first position has n choices, the next n - 1, and so on: n · (n - 1) · ... · 1 = n!.\n2ⁿ counts the subsets, and n(n - 1) / 2 the pairs.",
+      "summary": "Number of orderings of n items",
+      "source": "built-in"
+    },
+    {
+      "id": "q-topological-order-exists",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "topological-sort"
+      ],
+      "wordings": [
+        {
+          "text": "Which directed graphs have a topological order, where every edge goes from an earlier node to a later one?",
+          "options": [
+            "Those without a cycle",
+            "Those that are connected",
+            "Those where every node has an outgoing edge",
+            "Every directed graph"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "In a cycle, every node would have to come before the next one and so before itself. A\ngraph without cycles always has an order, connected or not. A node with an outgoing edge\neverywhere means there is a cycle in a finite graph.",
+      "summary": "When a topological order exists",
+      "source": "built-in"
+    },
+    {
+      "id": "q-kahn-leftover",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "topological-sort"
+      ],
+      "wordings": [
+        {
+          "text": "Kahn's algorithm repeatedly takes a node with no incoming edges from the nodes not taken yet. It stops with nodes left over. What does that show?",
+          "options": [
+            "The nodes left over contain a cycle",
+            "The graph is not connected",
+            "The graph has more than one topological order",
+            "An edge is given twice"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Every node left has an incoming edge from another node left, so following those edges\nbackwards must repeat a node: a cycle. Separate parts and several valid orders do not\nstop the algorithm, and a repeated edge is counted and removed twice.",
+      "summary": "What nodes left over in Kahn's algorithm mean",
+      "source": "built-in"
+    },
+    {
+      "id": "q-dijkstra-negative",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "shortest-paths"
+      ],
+      "wordings": [
+        {
+          "text": "Why can Dijkstra's algorithm give wrong distances when some edges have negative weights?",
+          "options": [
+            "A node's distance is final once it is taken from the heap, but a negative edge found later could still lower it",
+            "A heap can not hold negative numbers",
+            "It loops forever on any negative edge",
+            "It can not: negative weights only make it slower"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Dijkstra relies on paths never getting shorter as they grow. With negative edges they\ncan, so a settled node may have a shorter path through a node settled later.\nBellman–Ford handles negative weights in O(V · E).",
+      "summary": "Why Dijkstra's algorithm needs non-negative weights",
+      "source": "built-in"
+    },
+    {
+      "id": "q-unit-weights",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "shortest-paths",
+        "breadth-first-search"
+      ],
+      "wordings": [
+        {
+          "text": "Every edge of a graph has the same weight. Which finds shortest paths from one node with the least work?",
+          "options": [
+            "Breadth-first search",
+            "Dijkstra's algorithm with a heap",
+            "Bellman–Ford",
+            "Depth-first search"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "With equal weights the shortest path has the fewest edges, which breadth-first search\nfinds in O(V + E). Dijkstra is correct too but pays O(log V) per heap operation.\nDepth-first search does not find shortest paths.",
+      "summary": "Shortest paths when all weights are equal",
+      "source": "built-in"
+    },
+    {
+      "id": "q-two-rows",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "dynamic-programming"
+      ],
+      "wordings": [
+        {
+          "text": "The edit distance of strings of lengths m and n fills a table of (m + 1) × (n + 1) cells, each from its neighbours above, to the left, and above-left. What does it cost when only two rows are kept?",
+          "options": [
+            "O(m · n) time and O(n) memory",
+            "O(m + n) time and O(n) memory",
+            "O(m · n) time and O(m · n) memory",
+            "O(m · n) time and O(1) memory"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Every cell is still computed once, but each row needs only the row above it, so the\nrest can be dropped. Keeping only a row is enough for the distance, not for listing the\nedits, which needs the whole table.",
+      "summary": "Memory of a 2-D dynamic programming table kept row by row",
       "source": "built-in"
     }
   ]

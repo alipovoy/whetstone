@@ -29,6 +29,11 @@
         "group": "Encoding"
       },
       {
+        "id": "floating-point",
+        "name": "Floating point",
+        "group": "Encoding"
+      },
+      {
         "id": "primes-and-gcd",
         "name": "Primes and GCD",
         "group": "Number theory"
@@ -217,6 +222,137 @@
         "Start crossing out at factor², since smaller multiples already have a smaller factor, and stop once factor² > n. The sieve costs O(n log log n)."
       ],
       "summary": "List all primes up to n with the sieve of Eratosthenes",
+      "source": "built-in"
+    },
+    {
+      "id": "twos-complement",
+      "concepts": [
+        "binary",
+        "bitwise-operators"
+      ],
+      "difficulty": "Easy",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Two's complement bits",
+          "statement": "Write two functions:\n\n- `to_bits(value, width)` returns the `width`-bit two's complement form of `value` as\n  a string of `0` and `1`, most significant bit first\n- `from_bits(text)` turns such a string back into the integer; the first bit is the\n  sign bit\n\n`value` fits in `width` bits: `-2 ** (width - 1) <= value < 2 ** (width - 1)`.",
+          "examples": [
+            {
+              "input": "to_bits(5, 8)",
+              "output": "\"00000101\""
+            },
+            {
+              "input": "to_bits(-1, 8)",
+              "output": "\"11111111\""
+            },
+            {
+              "input": "from_bits(\"11111011\")",
+              "output": "-5"
+            }
+          ],
+          "constraints": [
+            "1 <= width <= 64"
+          ]
+        }
+      ],
+      "starter_code": "def to_bits(value, width):\n    \"\"\"Return value in width-bit two's complement, most significant bit first.\"\"\"\n    pass\n\n\ndef from_bits(text):\n    \"\"\"Return the integer whose two's complement bits are text.\"\"\"\n    pass",
+      "reference_solution": "def to_bits(value, width):\n    \"\"\"Return value in width-bit two's complement, most significant bit first.\"\"\"\n    # Python integers have no fixed width: the mask keeps the low width bits, which is\n    # the two's complement form of a negative value.\n    return format(value & ((1 << width) - 1), f'0{width}b')\n\n\ndef from_bits(text):\n    \"\"\"Return the integer whose two's complement bits are text.\"\"\"\n    value = int(text, 2)\n    if text[0] == '1':\n        value -= 1 << len(text)\n    return value",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"A small positive value is padded with zeros.\"\"\"\n    assert to_bits(5, 8) == '00000101'\n\n\ndef test_example_2():\n    \"\"\"-1 has every bit set.\"\"\"\n    assert to_bits(-1, 8) == '11111111'\n\n\ndef test_example_3():\n    \"\"\"A leading 1 makes the value negative.\"\"\"\n    assert from_bits('11111011') == -5\n\n\ndef test_extremes():\n    \"\"\"The smallest and largest 8-bit values.\"\"\"\n    assert to_bits(-128, 8) == '10000000'\n    assert to_bits(127, 8) == '01111111'\n    assert from_bits('10000000') == -128\n\n\ndef test_one_bit():\n    \"\"\"One bit holds 0 and -1.\"\"\"\n    assert to_bits(0, 1) == '0'\n    assert to_bits(-1, 1) == '1'\n    assert from_bits('1') == -1\n\n\ndef test_round_trip():\n    \"\"\"Every 6-bit value comes back.\"\"\"\n    for value in range(-32, 32):\n        assert from_bits(to_bits(value, 6)) == value\n\n\ndef test_sixty_four_bits():\n    \"\"\"Wide values.\"\"\"\n    assert to_bits(-2, 64) == '1' * 63 + '0'\n    assert from_bits('0' + '1' * 63) == 2 ** 63 - 1",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2",
+        "test_example_3"
+      ],
+      "hints": [
+        "In two's complement with width bits, which unsigned number has the same bits as a negative value v?",
+        "v + 2 ** width. Masking with (1 << width) - 1 keeps the low width bits, which gives the same number for a Python integer.",
+        "format(n, '08b') writes n in binary with 8 digits. Back: int(text, 2) reads the bits as unsigned; when the first bit is 1, subtract 2 ** len(text)."
+      ],
+      "summary": "Convert integers to and from two's complement bit strings",
+      "source": "built-in"
+    },
+    {
+      "id": "single-value",
+      "concepts": [
+        "bit-tricks"
+      ],
+      "difficulty": "Easy",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "The value without a pair",
+          "statement": "Write `single(nums)`. Every value of `nums` appears exactly twice, except one that\nappears once. Return that value.\n\nUse linear time and constant extra memory.",
+          "examples": [
+            {
+              "input": "nums = [4, 1, 2, 1, 2]",
+              "output": "4"
+            },
+            {
+              "input": "nums = [7]",
+              "output": "7"
+            }
+          ],
+          "constraints": [
+            "1 <= length of nums <= 100,000",
+            "-10⁹ <= nums[i] <= 10⁹"
+          ]
+        }
+      ],
+      "starter_code": "def single(nums):\n    \"\"\"Return the value of nums that appears once; every other value appears twice.\"\"\"\n    pass",
+      "reference_solution": "def single(nums):\n    \"\"\"Return the value of nums that appears once; every other value appears twice.\"\"\"\n    result = 0\n    for value in nums:\n        result ^= value\n    return result",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"4 has no pair.\"\"\"\n    assert single([4, 1, 2, 1, 2]) == 4\n\n\ndef test_example_2():\n    \"\"\"A single value.\"\"\"\n    assert single([7]) == 7\n\n\ndef test_negative():\n    \"\"\"Negative values.\"\"\"\n    assert single([-3, 5, -3]) == 5\n    assert single([2, -9, 2]) == -9\n\n\ndef test_zero():\n    \"\"\"The single value is 0.\"\"\"\n    assert single([1, 0, 1]) == 0\n\n\ndef test_long_list():\n    \"\"\"50,000 pairs and one more.\"\"\"\n    nums = list(range(50000)) * 2 + [123456789]\n    assert single(nums) == 123456789",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Which operation cancels a value applied twice, in any order?",
+        "x ^ x == 0 and x ^ 0 == x, and XOR is commutative and associative.",
+        "XOR all values together: the pairs cancel and the single value is left. A Counter also works, but uses memory for every distinct value."
+      ],
+      "summary": "Find the unpaired value with XOR",
+      "source": "built-in"
+    },
+    {
+      "id": "grid-paths",
+      "concepts": [
+        "combinatorics",
+        "modular-arithmetic"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Paths across a grid",
+          "statement": "You walk across a grid of `rows` × `columns` cells, from the top-left cell to the\nbottom-right one, moving one cell right or one cell down at a time.\n\nWrite `count_paths(rows, columns)` that returns the number of different paths, modulo\n1,000,000,007.",
+          "examples": [
+            {
+              "input": "rows = 2, columns = 3",
+              "output": "3"
+            },
+            {
+              "input": "rows = 3, columns = 7",
+              "output": "28"
+            }
+          ],
+          "constraints": [
+            "1 <= rows, columns <= 100,000"
+          ]
+        }
+      ],
+      "starter_code": "def count_paths(rows, columns):\n    \"\"\"Return the number of right-and-down paths across the grid, modulo 1,000,000,007.\"\"\"\n    pass",
+      "reference_solution": "MOD = 1_000_000_007\n\n\ndef count_paths(rows, columns):\n    \"\"\"Return the number of right-and-down paths across the grid, modulo 1,000,000,007.\"\"\"\n    moves = rows + columns - 2\n    down = rows - 1\n    numerator = denominator = 1\n    for i in range(down):\n        numerator = numerator * (moves - i) % MOD\n        denominator = denominator * (i + 1) % MOD\n    # MOD is prime, so dividing is multiplying by denominator ** (MOD - 2) (Fermat).\n    return numerator * pow(denominator, MOD - 2, MOD) % MOD",
+      "tests": "import math\n\nfrom solution import *\n\n\ndef test_example_1():\n    \"\"\"Three paths across 2 × 3.\"\"\"\n    assert count_paths(2, 3) == 3\n\n\ndef test_example_2():\n    \"\"\"28 paths across 3 × 7.\"\"\"\n    assert count_paths(3, 7) == 28\n\n\ndef test_one_cell():\n    \"\"\"Already there: one path.\"\"\"\n    assert count_paths(1, 1) == 1\n\n\ndef test_one_row():\n    \"\"\"Only right moves.\"\"\"\n    assert count_paths(1, 100000) == 1\n\n\ndef test_symmetric():\n    \"\"\"Turning the grid changes nothing.\"\"\"\n    assert count_paths(7, 3) == 28\n\n\ndef test_modulo():\n    \"\"\"The count is taken modulo 1,000,000,007.\"\"\"\n    assert count_paths(20, 20) == math.comb(38, 19) % 1_000_000_007\n\n\ndef test_large_grid():\n    \"\"\"100,000 × 100,000.\"\"\"\n    expected = math.comb(199998, 99999) % 1_000_000_007\n    assert count_paths(100000, 100000) == expected",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Every path makes the same number of moves. How many, and how many of them go down?",
+        "A path is rows + columns - 2 moves, of which rows - 1 go down: choose which ones. The answer is the binomial coefficient C(rows + columns - 2, rows - 1). Filling a table cell by cell is too slow for 100,000 × 100,000.",
+        "math.comb gives it exactly, then take % 1,000,000,007. To stay modulo a prime all along, multiply the top terms, and divide by multiplying with pow(denominator, MOD - 2, MOD), by Fermat's little theorem."
+      ],
+      "summary": "Count grid paths as a binomial coefficient modulo a prime",
       "source": "built-in"
     }
   ],
@@ -620,6 +756,132 @@
       ],
       "explanation": "Of the 36 equally likely outcomes, 6 sum to 7: (1, 6), (2, 5), (3, 4), (4, 3), (5, 2),\n(6, 1). 6/36 = 1/6, the most likely sum.",
       "summary": "Probability of a sum with two dice",
+      "source": "built-in"
+    },
+    {
+      "id": "q-python-big-ints",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "binary"
+      ],
+      "wordings": [
+        {
+          "text": "What is `2 ** 64 + 1` in Python?",
+          "options": [
+            "18446744073709551617",
+            "1, after the value overflows",
+            "OverflowError",
+            "-18446744073709551615"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Python integers grow as needed, so they never overflow. Fixed widths appear only where\nasked for, for example with a mask such as `x & 0xFFFFFFFF`, or in libraries like NumPy.",
+      "summary": "Python integers have no fixed width",
+      "source": "built-in"
+    },
+    {
+      "id": "q-python-invert",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "binary",
+        "bitwise-operators"
+      ],
+      "wordings": [
+        {
+          "text": "In Python, what is `~5`, and how do you get the 8 bits of -6?",
+          "options": [
+            "-6; mask it: `-6 & 0xFF` is 250, 11111010",
+            "250; Python integers are 8 bits wide",
+            "-5; `~` only changes the sign",
+            "4294967290; Python integers are 32 bits wide"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`~x` is `-x - 1` for Python integers, which behave as if they had infinitely many sign\nbits. A mask of the width you want keeps the low bits, giving the unsigned value with\nthe same bit pattern.",
+      "summary": "Bitwise NOT and masks on Python integers",
+      "source": "built-in"
+    },
+    {
+      "id": "q-float-precision",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "floating-point"
+      ],
+      "wordings": [
+        {
+          "text": "A 64-bit float stores 53 significant bits. What is `2.0 ** 53 + 1 == 2.0 ** 53`?",
+          "options": [
+            "True",
+            "False",
+            "OverflowError",
+            "It depends on the platform"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Above 2⁵³, floats are 2 apart, so 2⁵³ + 1 rounds back to 2⁵³. Every integer up to 2⁵³\nis exact; Python integers keep any size exactly.",
+      "summary": "Where floats stop holding every integer",
+      "source": "built-in"
+    },
+    {
+      "id": "q-float-money",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "floating-point"
+      ],
+      "wordings": [
+        {
+          "text": "Why are amounts of money usually kept as integer cents or as decimals, not as floats?",
+          "options": [
+            "Most decimal fractions, such as 0.10, have no exact binary form, so sums drift",
+            "Floats are much slower than integers",
+            "Floats can not hold negative amounts",
+            "Floats can not be rounded"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A float is a binary fraction, so 0.10 is stored as a nearby value and errors add up over\nmany operations. Integer cents, or `decimal.Decimal`, keep amounts exact.",
+      "summary": "Why money is not kept in floats",
+      "source": "built-in"
+    },
+    {
+      "id": "q-grid-paths-formula",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "combinatorics"
+      ],
+      "wordings": [
+        {
+          "text": "A path across a grid makes r moves down and c moves right, in any order. How many different paths are there?",
+          "options": [
+            "C(r + c, r)",
+            "r · c",
+            "2^(r + c)",
+            "(r + c)!"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A path is a sequence of r + c moves; choosing which r of them go down fixes it. (r + c)!\ncounts the orders of r + c distinct moves, but moves of the same kind can not be told\napart, which divides by r! · c!.",
+      "summary": "Counting lattice paths",
       "source": "built-in"
     }
   ]
