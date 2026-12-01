@@ -4,12 +4,13 @@ import type { Topic } from '@/content/schema'
 import { formatClock, type Attempt, type Grade } from '@/core/attempt'
 import { HISTORY_STATUSES, historyEntries, type HistoryEntry } from '@/core/history'
 import { applicableFilter, filterEntries, type ItemFilter } from '@/core/problems'
-import type { Quiz } from '@/core/quiz'
+import { quizTopics, type Quiz } from '@/core/quiz'
 import { Filters } from './Filters'
 import { formatWhen as when, plural } from './format'
+import { EmptyState } from './EmptyState'
 import { Link } from './Link'
 import { GradeDetails } from './ProblemPage'
-import { ConceptTags, statusOptions, StatusPill, TestMarks } from './progress'
+import { ConceptTags, DifficultyTag, statusOptions, StatusPill, TestMarks } from './progress'
 import type { Route } from './route'
 
 const STATUSES = statusOptions(HISTORY_STATUSES)
@@ -36,13 +37,11 @@ export function CodingReport({ topics, attempts, filter: asked, onFilter }: Codi
         Coding problems
       </h1>
       {entries.length === 0 ? (
-        <div className="ws-panel ws-empty">
-          <h2 className="h5 mb-0">No graded attempts yet</h2>
-          <p className="text-body-secondary">Every solution you grade is kept here.</p>
+        <EmptyState title="No graded attempts yet" text="Every solution you grade is kept here.">
           <Link className="btn btn-primary" to={{ page: 'problems' }}>
             Solve a problem
           </Link>
-        </div>
+        </EmptyState>
       ) : (
         <>
           <Filters
@@ -67,13 +66,15 @@ export function CodingReport({ topics, attempts, filter: asked, onFilter }: Codi
           </Filters>
           <section className="ws-panel" aria-label="Graded attempts">
             {shown.length === 0 ? (
-              <div className="ws-empty">
-                <h2 className="h5 mb-0">No graded attempts match these filters</h2>
-                <p className="text-body-secondary">Widen the search or clear the filters.</p>
+              <EmptyState
+                bare
+                title="No graded attempts match these filters"
+                text="Widen the search or clear the filters."
+              >
                 <Button variant="outline-secondary" onClick={() => onFilter({})}>
                   Clear filters
                 </Button>
-              </div>
+              </EmptyState>
             ) : (
               <ul className="ws-problems">
                 {shown.map((e) => (
@@ -100,9 +101,7 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
           <ConceptTags names={concepts.map((c) => c.name)} />
         </div>
       </div>
-      <span className="ws-difficulty" data-level={difficulty}>
-        {difficulty}
-      </span>
+      <DifficultyTag level={difficulty} />
       <TestMarks grade={grade} />
       <span className="ws-last-score">
         <span className="visually-hidden">Score </span>
@@ -137,9 +136,7 @@ export function AttemptReport({ attempt, problem, back }: AttemptProps) {
             {asked.wording.title}
           </h1>
           <p className="text-body-secondary mb-0">
-            <span className="ws-difficulty me-2" data-level={asked.difficulty}>
-              {asked.difficulty}
-            </span>
+            <DifficultyTag level={asked.difficulty} className="me-2" />
             {asked.topic_name}, graded {when(grade.at)}
           </p>
           <ConceptTags names={asked.concepts.map((c) => c.name)} />
@@ -197,19 +194,17 @@ export function QuizReport({ quizzes }: { quizzes: Quiz[] }) {
         Quizzes
       </h1>
       {past.length === 0 ? (
-        <div className="ws-panel ws-empty">
-          <h2 className="h5 mb-0">No quizzes taken yet</h2>
-          <p className="text-body-secondary">Every quiz you submit is kept here.</p>
+        <EmptyState title="No quizzes taken yet" text="Every quiz you submit is kept here.">
           <Link className="btn btn-primary" to={{ page: 'quizzes' }}>
             Build a quiz
           </Link>
-        </div>
+        </EmptyState>
       ) : (
         <section className="ws-panel" aria-label="Past quizzes">
           <ul className="ws-problems">
             {past.map((quiz) => {
               const at = when(quiz.started_at)
-              const topics = [...new Set(quiz.questions.map((q) => q.topic_name))].join(', ')
+              const topics = quizTopics(quiz)
               return (
                 <li key={quiz.id} className="ws-problem ws-past-quiz" aria-label={at}>
                   <div className="ws-problem-name">

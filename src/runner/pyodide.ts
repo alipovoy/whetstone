@@ -1,5 +1,6 @@
 import type { FromWorker, HarnessRun, HarnessTests, ToWorker } from './protocol'
 import type { RunnerStatus, RunResult, TestResult } from './types'
+import { errorText } from '@/core/errors'
 
 export interface WorkerLike {
   postMessage(message: ToWorker): void
@@ -29,6 +30,8 @@ interface Pending {
 
 // Running Python cannot be interrupted from outside, so a job over its limit terminates the
 // worker and a fresh one is started.
+export type Runner = Pick<PyodideRunner, 'run' | 'test' | 'warmUp' | 'status' | 'subscribe'>
+
 export class PyodideRunner {
   private worker: WorkerLike | null = null
   private ready: Promise<void> | null = null
@@ -151,7 +154,7 @@ export class PyodideRunner {
       )
       worker.postMessage({ type: 'init', harness: this.options.harness })
     } catch (error) {
-      this.fail(error instanceof Error ? error.message : String(error))
+      this.fail(errorText(error))
     }
     return ready
   }

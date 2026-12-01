@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { conceptNames, type Problem, type Topic, type Wording } from '@/content/schema'
 import { Markdown } from './Markdown'
-import { ConceptTags } from './progress'
+import { ConceptTags, DifficultyTag } from './progress'
 
 interface Props {
   topic: Topic
@@ -19,9 +19,7 @@ export function Statement({ topic, problem, wording, preview, children }: Props)
     <div className="ws-statement">
       <Title className="h3">{wording.title}</Title>
       <p className="ws-statement-meta">
-        <span className="ws-difficulty" data-level={problem.difficulty}>
-          {problem.difficulty}
-        </span>
+        <DifficultyTag level={problem.difficulty} />
         {topic.name}
       </p>
       <ConceptTags names={conceptNames(topic, problem.concepts)} />

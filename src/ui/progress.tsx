@@ -34,6 +34,14 @@ export function ConceptTags({ names }: { names: string[] }) {
   )
 }
 
+export function DifficultyTag({ level, className }: { level: string; className?: string }) {
+  return (
+    <span className={className ? `ws-difficulty ${className}` : 'ws-difficulty'} data-level={level}>
+      {level}
+    </span>
+  )
+}
+
 export function StatusPill({ status }: { status: ProblemStatus }) {
   return (
     <span className="ws-status" data-status={status}>

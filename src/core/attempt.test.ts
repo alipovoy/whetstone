@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Problem, Topic } from '@/content/schema'
+import type { Topic } from '@/content/schema'
+import { makeProblem } from '@/test-fixtures'
 import {
   AttemptSchema,
   formatClock,
@@ -19,20 +20,7 @@ const topic: Topic = {
   concepts: [{ id: 'c', name: 'Concept', group: 'G' }],
 }
 
-const problem: Problem = {
-  id: 'p',
-  concepts: ['c'],
-  difficulty: 'Medium',
-  language: 'python',
-  wordings: [{ title: 'T', statement: 'S', examples: [], constraints: [] }],
-  starter_code: 'def f(): pass',
-  reference_solution: 'def f(): return 1',
-  tests: 'def test_a(): pass\ndef test_b(): pass',
-  visible_tests: ['test_a'],
-  hints: ['h1', 'h2', 'h3'],
-  summary: 's',
-  source: 'built-in',
-}
+const problem = makeProblem({ difficulty: 'Medium' })
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const test = (name: string, passed: boolean): GradedTest => ({ name, doc: '', passed, stdout: '' })

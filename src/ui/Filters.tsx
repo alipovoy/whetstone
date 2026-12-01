@@ -8,6 +8,7 @@ import {
   type ItemFilter,
   type ProblemStatus,
 } from '@/core/problems'
+import { toggled } from './format'
 
 // Typing writes the address after a pause: browsers limit how often a page may replace it.
 const SEARCH_DELAY_MS = 300
@@ -143,8 +144,7 @@ function ConceptsField({ groups, off, onChange }: ConceptsFieldProps) {
   const id = useId()
   const names = [...new Set(groups.flatMap((g) => g.names))]
   const checked = names.filter((n) => !off.includes(n))
-  const toggle = (name: string) =>
-    onChange(off.includes(name) ? off.filter((n) => n !== name) : [...off, name])
+  const toggle = (name: string) => onChange(toggled(off, name))
   const toggleArea = (group: string[], on: boolean) =>
     onChange(on ? off.filter((n) => !group.includes(n)) : [...new Set([...off, ...group])])
   const summary =

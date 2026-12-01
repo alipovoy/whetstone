@@ -15,9 +15,10 @@ import type { ItemList } from '@/core/topics'
 import { CodeBlock } from './CodeBlock'
 import { Filters } from './Filters'
 import { capital, plural } from './format'
+import { EmptyState } from './EmptyState'
 import { Link } from './Link'
 import { Markdown } from './Markdown'
-import { ConceptTags, TYPE_LABEL } from './progress'
+import { ConceptTags, DifficultyTag, TYPE_LABEL } from './progress'
 import { addItemsFor, type Route } from './route'
 import { Statement } from './Statement'
 
@@ -86,10 +87,7 @@ export function LibraryPage({
         </Alert>
       )}
       {all.length === 0 ? (
-        <div className="ws-panel ws-empty">
-          <h2 className="h5 mb-0">No {noun}s yet</h2>
-          <p className="text-body-secondary">Add {noun}s to a topic.</p>
-        </div>
+        <EmptyState title={`No ${noun}s yet`} text={`Add ${noun}s to a topic.`} />
       ) : (
         <>
           <Filters
@@ -125,19 +123,19 @@ export function LibraryPage({
           </Filters>
           <section className="ws-panel" aria-label={capital(`${noun}s`)}>
             {shown.length === 0 ? (
-              <div className="ws-empty">
-                {entries.length === 0 ? (
-                  <>
-                    <h2 className="h5 mb-0">Every {noun} is in a disabled topic</h2>
-                    <p className="text-body-secondary">Show disabled topics to see them.</p>
-                  </>
-                ) : (
-                  <>
-                    <h2 className="h5 mb-0">No {noun}s match these filters</h2>
-                    <p className="text-body-secondary">Widen the search or clear the filters.</p>
-                  </>
-                )}
-              </div>
+              entries.length === 0 ? (
+                <EmptyState
+                  bare
+                  title={`Every ${noun} is in a disabled topic`}
+                  text="Show disabled topics to see them."
+                />
+              ) : (
+                <EmptyState
+                  bare
+                  title={`No ${noun}s match these filters`}
+                  text="Widen the search or clear the filters."
+                />
+              )
             ) : (
               <ul className="ws-problems">
                 {shown.map((e) => (
@@ -168,9 +166,7 @@ function LibraryRow({ list, entry }: { list: ItemList; entry: LibraryEntry }) {
         {errors.length > 0 && <p className="ws-problem-errors">Not served: {errors.join('; ')}</p>}
       </div>
       {list === 'questions' && <span className="ws-source">{type && TYPE_LABEL[type]}</span>}
-      <span className="ws-difficulty" data-level={difficulty}>
-        {difficulty}
-      </span>
+      <DifficultyTag level={difficulty} />
       <span className="ws-source">{source && SOURCE_LABEL[source]}</span>
     </li>
   )
@@ -341,9 +337,7 @@ export function QuestionView({ topic, question, preview }: QuestionViewProps) {
     <div className="ws-statement">
       <Title className="h3">{question.summary}</Title>
       <p className="ws-statement-meta">
-        <span className="ws-difficulty" data-level={question.difficulty}>
-          {question.difficulty}
-        </span>
+        <DifficultyTag level={question.difficulty} />
         <span>{TYPE_LABEL[question.type]}</span>
         {topic.name}
       </p>

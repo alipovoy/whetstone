@@ -12,9 +12,10 @@ import {
 } from '@/core/problems'
 import { Filters } from './Filters'
 import { Icon } from './icons'
+import { EmptyState } from './EmptyState'
 import { Link } from './Link'
 import { addItemsFor } from './route'
-import { ConceptTags, statusOptions, StatusPill, TestMarks } from './progress'
+import { ConceptTags, DifficultyTag, statusOptions, StatusPill, TestMarks } from './progress'
 
 const STATUSES = statusOptions(PROBLEM_STATUSES)
 
@@ -51,18 +52,14 @@ export function ProblemsPage({
     <>
       <h1 className="h3 mb-0">Coding problems</h1>
       {entries.length === 0 ? (
-        <div className="ws-panel ws-empty">
-          <h2 className="h5 mb-0">No problems to practise</h2>
-          <p className="text-body-secondary">Add problems to a topic, or enable one.</p>
-          <div className="d-flex flex-wrap justify-content-center gap-2">
-            <Link className="btn btn-primary" to={{ page: 'add-items', list: 'problems' }}>
-              Add problems
-            </Link>
-            <Link className="btn btn-outline-secondary" to={{ page: 'topics' }}>
-              Open Settings, Topics
-            </Link>
-          </div>
-        </div>
+        <EmptyState title="No problems to practise" text="Add problems to a topic, or enable one.">
+          <Link className="btn btn-primary" to={{ page: 'add-items', list: 'problems' }}>
+            Add problems
+          </Link>
+          <Link className="btn btn-outline-secondary" to={{ page: 'topics' }}>
+            Open Settings, Topics
+          </Link>
+        </EmptyState>
       ) : (
         <>
           <Filters
@@ -91,20 +88,18 @@ export function ProblemsPage({
           </Filters>
           <section className="ws-panel" aria-label="Problems">
             {shown.length === 0 ? (
-              <div className="ws-empty">
-                <h2 className="h5 mb-0">No problems match these filters</h2>
-                <p className="text-body-secondary">
-                  Widen the search, clear the filters, or add some.
-                </p>
-                <div className="d-flex flex-wrap justify-content-center gap-2">
-                  <Button variant="outline-secondary" onClick={() => onFilter({})}>
-                    Clear filters
-                  </Button>
-                  <Link className="btn btn-primary" to={addItemsFor('problems', filter, entries)}>
-                    Add problems
-                  </Link>
-                </div>
-              </div>
+              <EmptyState
+                bare
+                title="No problems match these filters"
+                text="Widen the search, clear the filters, or add some."
+              >
+                <Button variant="outline-secondary" onClick={() => onFilter({})}>
+                  Clear filters
+                </Button>
+                <Link className="btn btn-primary" to={addItemsFor('problems', filter, entries)}>
+                  Add problems
+                </Link>
+              </EmptyState>
             ) : (
               <ul className="ws-problems">
                 {shown.map((e) => (
@@ -147,9 +142,7 @@ function ProblemRow({ entry, onStart, onResume, onDiscard }: ProblemRowProps) {
           <ConceptTags names={concepts.map((c) => c.name)} />
         </div>
       </div>
-      <span className="ws-difficulty" data-level={problem.difficulty}>
-        {problem.difficulty}
-      </span>
+      <DifficultyTag level={problem.difficulty} />
       <TestMarks grade={graded?.grade} />
       <span className="ws-last-score">
         {graded?.grade && (

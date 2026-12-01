@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Alert } from 'react-bootstrap'
+import { errorText } from '@/core/errors'
 import { latestAttempt, startAttempt, type Attempt, type Grade } from '@/core/attempt'
 import { startQuiz, submitQuiz, type Quiz, type QuizSetup } from '@/core/quiz'
 import { problemLibrary, questionLibrary, type LibraryEntry } from '@/core/library'
 import { deleteItem, newTopic, served, type ItemList, type TopicRecord } from '@/core/topics'
 import type { Problem, Topic } from '@/content/schema'
-import type { PyodideRunner } from '@/runner/pyodide'
+import type { Runner } from '@/runner/pyodide'
 import type { Records } from '@/storage/database'
 import { HomePage } from './HomePage'
 import { SubMenuPage, TopBar } from './Layout'
@@ -23,8 +24,7 @@ import { AttemptReport, CodingReport, QuizReport } from './ReportsPages'
 import { AppearancePage } from './SectionPages'
 import { AddItemsPage } from './AddItemsPage'
 import { EditItemPage } from './EditItemPage'
-
-export type AppRunner = Pick<PyodideRunner, 'run' | 'test' | 'warmUp' | 'status' | 'subscribe'>
+import { EmptyState } from './EmptyState'
 
 export interface AppStorage {
   store: {
@@ -40,7 +40,7 @@ export interface AppStorage {
 }
 
 interface Props {
-  runner: AppRunner
+  runner: Runner
   storage: AppStorage
 }
 
@@ -62,7 +62,7 @@ export function App({ runner, storage }: Props) {
   const save = useCallback(
     (attempt: Attempt) => {
       setAttempts((list) => [...list.filter((a) => a.id !== attempt.id), attempt])
-      store?.attempts.put(attempt).catch((error: unknown) => setSaveError(message(error)))
+      store?.attempts.put(attempt).catch((error: unknown) => setSaveError(errorText(error)))
     },
     [store],
   )
@@ -73,7 +73,7 @@ export function App({ runner, storage }: Props) {
   }
   const putTopic = (topic: TopicRecord) => {
     setTopicList([...topicsNow.current.filter((t) => t.id !== topic.id), topic])
-    store?.topics.put(topic).catch((error: unknown) => setSaveError(message(error)))
+    store?.topics.put(topic).catch((error: unknown) => setSaveError(errorText(error)))
   }
   const updateTopic = (id: string, change: (topic: TopicRecord) => TopicRecord) => {
     const current = topicsNow.current.find((t) => t.id === id)
@@ -86,7 +86,7 @@ export function App({ runner, storage }: Props) {
   }
   const deleteTopic = (id: string) => {
     setTopicList(topicsNow.current.filter((t) => t.id !== id))
-    store?.topics.delete(id).catch((error: unknown) => setSaveError(message(error)))
+    store?.topics.delete(id).catch((error: unknown) => setSaveError(errorText(error)))
     navigate({ page: 'topics' })
   }
 
@@ -101,18 +101,18 @@ export function App({ runner, storage }: Props) {
       if (!next || next === current) return
       quizzesNow.current = [...quizzesNow.current.filter((q) => q.id !== id), next]
       setQuizzes(quizzesNow.current)
-      store?.quizzes.put(next).catch((error: unknown) => setSaveError(message(error)))
+      store?.quizzes.put(next).catch((error: unknown) => setSaveError(errorText(error)))
     },
     [store],
   )
   const discardQuiz = (id: string) => {
     setQuizList(quizzesNow.current.filter((q) => q.id !== id))
-    store?.quizzes.delete(id).catch((error: unknown) => setSaveError(message(error)))
+    store?.quizzes.delete(id).catch((error: unknown) => setSaveError(errorText(error)))
   }
   const beginQuiz = (setup: QuizSetup) => {
     const quiz = startQuiz(crypto.randomUUID(), setup, Date.now())
     setQuizList([...quizzesNow.current, quiz])
-    store?.quizzes.put(quiz).catch((error: unknown) => setSaveError(message(error)))
+    store?.quizzes.put(quiz).catch((error: unknown) => setSaveError(errorText(error)))
     navigate({ page: 'quiz', id: quiz.id })
   }
 
@@ -162,7 +162,7 @@ export function App({ runner, storage }: Props) {
     setAttempts((list) => list.filter((a) => !ids.includes(a.id)))
     if (store)
       Promise.all(ids.map((id) => store.attempts.delete(id))).catch((error: unknown) =>
-        setSaveError(message(error)),
+        setSaveError(errorText(error)),
       )
   }
 
@@ -513,13 +513,11 @@ interface MissingProps {
 
 function Missing({ what, back, why = 'It was deleted, or its topic is disabled.' }: MissingProps) {
   return (
-    <div className="ws-panel ws-empty">
-      <h1 className="h4">{what} is not available</h1>
-      <p className="text-body-secondary">{why}</p>
+    <EmptyState page title={`${what} is not available`} text={why}>
       <Link className="btn btn-primary" to={back}>
         Go back
       </Link>
-    </div>
+    </EmptyState>
   )
 }
 
@@ -532,7 +530,3 @@ const itemPage = (list: ItemList, { topic, id }: LibraryEntry): Route => ({
   topic: topic.id,
   item: id,
 })
-
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

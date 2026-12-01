@@ -3,6 +3,7 @@ import { Button, Dropdown, Form } from 'react-bootstrap'
 import { DIFFICULTIES } from '@/content/schema'
 import { MAX_ITEMS, STYLES, type ItemOrder } from '@/core/bridge'
 import type { TopicRecord } from '@/core/topics'
+import { toggled } from './format'
 
 export interface Order extends ItemOrder {
   topic: string
@@ -112,8 +113,7 @@ interface FocusProps {
 function FocusField({ concepts, focus, onChange }: FocusProps) {
   const id = useId()
   const areas = [...new Set(concepts.map((c) => c.group))]
-  const toggle = (name: string) =>
-    onChange(focus.includes(name) ? focus.filter((n) => n !== name) : [...focus, name])
+  const toggle = (name: string) => onChange(toggled(focus, name))
   const summary =
     focus.length === 0 ? 'Any concept' : focus.length === 1 ? focus[0] : `${focus.length} concepts`
   return (

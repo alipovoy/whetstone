@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Problem, Topic } from '@/content/schema'
+import type { Topic } from '@/content/schema'
+import { makeProblem } from '@/test-fixtures'
 import { gradeAttempt, startAttempt } from './attempt'
 import { HISTORY_STATUSES, historyEntries } from './history'
 import { applicableFilter, filterEntries } from './problems'
@@ -10,20 +11,7 @@ const topic: Topic = {
   concepts: [{ id: 'stacks', name: 'Stacks', group: 'Linear' }],
 }
 
-const problem: Problem = {
-  id: 'brackets',
-  concepts: ['stacks'],
-  difficulty: 'Easy',
-  language: 'python',
-  wordings: [{ title: 'Balanced brackets', statement: 's', examples: [], constraints: [] }],
-  starter_code: 'x',
-  reference_solution: 'x',
-  tests: 'def test_a():\n    pass\n',
-  visible_tests: ['test_a'],
-  hints: ['1', '2', '3'],
-  summary: 's',
-  source: 'built-in',
-}
+const problem = makeProblem({ id: 'brackets', concepts: ['stacks'], title: 'Balanced brackets' })
 
 const graded = (id: string, passed: boolean, at: number) =>
   gradeAttempt(

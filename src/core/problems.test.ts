@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Difficulty, TopicFile } from '@/content/schema'
+import { makeProblem } from '@/test-fixtures'
 import { gradeAttempt, startAttempt, type Attempt } from './attempt'
 import {
   applicableFilter,
@@ -9,20 +10,8 @@ import {
   problemStatus,
 } from './problems'
 
-const problem = (id: string, concept: string, difficulty: Difficulty, title: string) => ({
-  id,
-  concepts: [concept],
-  difficulty,
-  language: 'python' as const,
-  wordings: [{ title, statement: 's', examples: [], constraints: [] }],
-  starter_code: 'x',
-  reference_solution: 'x',
-  tests: 'def test_a():\n    pass\n',
-  visible_tests: ['test_a'],
-  hints: ['1', '2', '3'],
-  summary: 's',
-  source: 'built-in' as const,
-})
+const problem = (id: string, concept: string, difficulty: Difficulty, title: string) =>
+  makeProblem({ id, concepts: [concept], difficulty, title })
 
 const files: TopicFile[] = [
   {

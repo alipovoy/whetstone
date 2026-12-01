@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from 'react-bootstrap'
 import type { Problem, Topic, TopicFile } from '@/content/schema'
 import { latestAttempt, type Attempt } from '@/core/attempt'
-import type { Quiz } from '@/core/quiz'
+import { answeredCount, quizTopics, type Quiz } from '@/core/quiz'
 import { plural } from './format'
 import { Icon } from './icons'
 import { Link } from './Link'
@@ -71,8 +71,7 @@ export function HomePage({ topics, attempts, quizzes, onStart, onResume }: Props
             <div>
               <h2 className="h5 mb-1">Continue: quiz on {quizTopics(running)}</h2>
               <p className="text-body-secondary small mb-0">
-                {running.picks.filter((p) => p.length).length} of{' '}
-                {plural(running.questions.length, 'question')} answered
+                {answeredCount(running)} of {plural(running.questions.length, 'question')} answered
               </p>
             </div>
             <Link
@@ -178,10 +177,6 @@ function Recent({ attempts, quizzes, now, find }: RecentProps) {
       )}
     </section>
   )
-}
-
-function quizTopics(quiz: Quiz): string {
-  return [...new Set(quiz.questions.map((s) => s.topic_name))].join(', ')
 }
 
 function minutes(ms: number): string {

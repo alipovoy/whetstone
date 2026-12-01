@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { readFileSync } from 'node:fs'
-import { builtInTopics } from './content.ts'
+import { algorithms as content, builtInTopics, stored } from './content.ts'
 
 interface BuiltInQuestion {
   type: string
@@ -9,28 +8,14 @@ interface BuiltInQuestion {
   answers: number[]
   summary: string
 }
-const content = JSON.parse(readFileSync('src/content/algorithms.json', 'utf8'))
 const topicId: string = content.topic.id
 const builtIn: BuiltInQuestion[] = content.questions
 const concept: { id: string; name: string } = content.topic.concepts[0]
 const sample = builtIn.find((q) => q.type === 'single' && q.concepts.includes(concept.id))!
 const correct = sample.wordings[0].options[sample.answers[0]]
 
-function savedQuestions(page: Page): Promise<number> {
-  return page.evaluate(
-    (id) =>
-      new Promise<number>((resolve, reject) => {
-        const open = indexedDB.open('whetstone')
-        open.onerror = () => reject(open.error)
-        open.onsuccess = () => {
-          const get = open.result.transaction('topics').objectStore('topics').get(id)
-          get.onsuccess = () => resolve(get.result.questions.length)
-          get.onerror = () => reject(get.error)
-        }
-      }),
-    topicId,
-  )
-}
+const savedQuestions = async (page: Page) =>
+  (await stored<{ questions: unknown[] }>(page, 'topics', topicId)).questions.length
 
 const answer = `Here you go.
 

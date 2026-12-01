@@ -118,15 +118,15 @@ export function conceptAreas(topic: Topic, concepts: string[]): string[] {
   return [...new Set(areas)]
 }
 
+export const issueTexts = (error: z.ZodError, root = ''): string[] =>
+  error.issues.map((issue) => `${issue.path.join('.') || root}: ${issue.message}`)
+
 export type Validation = { ok: true; file: TopicFile } | { ok: false; errors: string[] }
 
 export function validateTopicFile(input: unknown): Validation {
   const parsed = TopicFileSchema.safeParse(input)
   if (!parsed.success) {
-    return {
-      ok: false,
-      errors: parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`),
-    }
+    return { ok: false, errors: issueTexts(parsed.error) }
   }
   const errors = crossChecks(parsed.data)
   return errors.length ? { ok: false, errors } : { ok: true, file: parsed.data }
