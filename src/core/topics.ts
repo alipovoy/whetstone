@@ -9,7 +9,6 @@ import {
   testErrors,
   type Concept,
   type Problem,
-  type Question,
   type TopicFile,
 } from '@/content/schema'
 
@@ -118,23 +117,6 @@ export function deleteItem(record: TopicRecord, list: ItemList, id: string): Top
 export type Adding<T> =
   { ok: true; record: TopicRecord; added: T[] } | { ok: false; errors: string[] }
 
-// Reads problems written by a person or a chat into the topic. The app assigns ids and source; a
-// concept is found by name or added to the topic. With `replaces`, the single item replaces that problem.
-export function addProblems(
-  record: TopicRecord,
-  items: unknown[],
-  newId: () => string,
-  replaces?: string,
-): Adding<Problem> {
-  return addItems(record, 'problems', items, newId, replaces, (raw, concepts, id, source) => {
-    const parsed = DraftProblemSchema.safeParse(raw)
-    if (!parsed.success) return { ok: false, errors: issueTexts(parsed.error, 'item') }
-    const errors = testErrors(parsed.data)
-    if (errors.length) return { ok: false, errors }
-    return finish(ProblemSchema, parsed.data, concepts, id, source)
-  })
-}
-
 // Each item read on its own, for a list that adds the ones that pass. An item read comes with
 // the topic's concepts as they would be after adding it.
 export type Draft<T> = { raw: unknown; title?: string } & (
@@ -163,49 +145,44 @@ export function readDrafts<T>(
   })
 }
 
-export function addQuestions(
-  record: TopicRecord,
-  items: unknown[],
-  newId: () => string,
-  replaces?: string,
-): Adding<Question> {
-  return addItems(record, 'questions', items, newId, replaces, (raw, concepts, id, source) => {
-    const parsed = DraftQuestionSchema.safeParse(raw)
-    if (!parsed.success) return { ok: false, errors: issueTexts(parsed.error, 'item') }
-    const errors = answerErrors(parsed.data)
-    if (errors.length) return { ok: false, errors }
-    return finish(QuestionSchema, parsed.data, concepts, id, source)
-  })
-}
-
-type Reader<T> = (raw: unknown, concepts: Concept[], id: string, source: unknown) => Read<T>
-
-function addItems<T extends { id: string }>(
-  record: TopicRecord,
+// Reads items written by a person or a chat into the topic. The app assigns ids and source; a
+// concept is found by name or added to the topic. With `replaces`, the single item replaces that one.
+function adder<T extends { id: string }, D extends { concepts: { name: string; group: string }[] }>(
   list: ItemList,
-  items: unknown[],
-  newId: () => string,
-  replaces: string | undefined,
-  read: Reader<T>,
-): Adding<T> {
-  if (replaces && items.length !== 1) {
-    return { ok: false, errors: [`an edit holds exactly one ${ITEM_NOUN[list]}`] }
+  draft: z.ZodType<D>,
+  checks: (draft: D) => string[],
+  schema: z.ZodType<T>,
+): Adder<T> {
+  const read = (raw: unknown, concepts: Concept[], id: string, source: unknown): Read<T> => {
+    const parsed = draft.safeParse(raw)
+    if (!parsed.success) return { ok: false, errors: issueTexts(parsed.error, 'item') }
+    const errors = checks(parsed.data)
+    if (errors.length) return { ok: false, errors }
+    return finish(schema, parsed.data, concepts, id, source)
   }
-  const current = record[list]
-  const replaced = current.find((item) => item.id === replaces)
-  const concepts = [...record.concepts]
-  const added: T[] = []
-  const errors: string[] = []
-  for (const raw of items) {
-    const reading = read(raw, concepts, replaced?.id ?? newId(), replaced?.source)
-    if (reading.ok) added.push(reading.item)
-    else errors.push(...reading.errors)
+  return (record, items, newId, replaces) => {
+    if (replaces && items.length !== 1) {
+      return { ok: false, errors: [`an edit holds exactly one ${ITEM_NOUN[list]}`] }
+    }
+    const current = record[list]
+    const replaced = current.find((item) => item.id === replaces)
+    const concepts = [...record.concepts]
+    const added: T[] = []
+    const errors: string[] = []
+    for (const raw of items) {
+      const reading = read(raw, concepts, replaced?.id ?? newId(), replaced?.source)
+      if (reading.ok) added.push(reading.item)
+      else errors.push(...reading.errors)
+    }
+    if (errors.length) return { ok: false, errors }
+    const kept: { id: string }[] = current.filter((item) => item.id !== replaced?.id)
+    kept.splice(replaced ? current.indexOf(replaced) : kept.length, 0, ...added)
+    return { ok: true, record: withoutUnused({ ...record, concepts, [list]: kept }), added }
   }
-  if (errors.length) return { ok: false, errors }
-  const kept: { id: string }[] = current.filter((item) => item.id !== replaced?.id)
-  kept.splice(replaced ? current.indexOf(replaced) : kept.length, 0, ...added)
-  return { ok: true, record: withoutUnused({ ...record, concepts, [list]: kept }), added }
 }
+
+export const addProblems = adder('problems', DraftProblemSchema, testErrors, ProblemSchema)
+export const addQuestions = adder('questions', DraftQuestionSchema, answerErrors, QuestionSchema)
 
 const conceptKey = (name: string) => name.trim().toLowerCase()
 
