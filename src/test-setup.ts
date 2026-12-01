@@ -1,6 +1,12 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, vi } from 'vitest'
+
+// Code views render at once, as tests look for them right away; the browser tests load them lazily.
+vi.mock('@/ui/lazyCode', async () => ({
+  CodeEditor: (await import('@/ui/CodeEditor')).CodeEditor,
+  CodeBlock: (await import('@/ui/CodeBlock')).CodeBlock,
+}))
 
 afterEach(() => {
   cleanup()

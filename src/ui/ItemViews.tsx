@@ -1,6 +1,6 @@
 import { Tab, Tabs } from 'react-bootstrap'
 import { conceptNames, type Problem, type Question, type Topic } from '@/content/schema'
-import { CodeBlock } from './CodeBlock'
+import { CodeBlock } from './lazyCode'
 import { Markdown } from './Markdown'
 import { ConceptTags, DifficultyTag, TYPE_LABEL } from './progress'
 import { Statement } from './Statement'

@@ -20,7 +20,7 @@ import {
   type TestCaseResult,
   type TestResult,
 } from '@/runner/types'
-import { CodeEditor } from './CodeEditor'
+import { CodeEditor } from './lazyCode'
 import { Countdown } from './Countdown'
 import { Icon } from './icons'
 import { Link } from './Link'
