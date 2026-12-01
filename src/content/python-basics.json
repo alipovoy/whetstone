@@ -19,6 +19,16 @@
         "group": "Types"
       },
       {
+        "id": "lists-dicts-and-sets",
+        "name": "Lists, dicts and sets",
+        "group": "Types"
+      },
+      {
+        "id": "numbers-and-operators",
+        "name": "Numbers and operators",
+        "group": "Types"
+      },
+      {
         "id": "arguments-and-defaults",
         "name": "Arguments and defaults",
         "group": "Functions"
@@ -34,6 +44,11 @@
         "group": "Functions"
       },
       {
+        "id": "scope-and-imports",
+        "name": "Scope and imports",
+        "group": "Functions"
+      },
+      {
         "id": "comprehensions",
         "name": "Comprehensions and generator expressions",
         "group": "Syntax"
@@ -44,8 +59,23 @@
         "group": "Syntax"
       },
       {
+        "id": "slicing-and-unpacking",
+        "name": "Slicing and unpacking",
+        "group": "Syntax"
+      },
+      {
+        "id": "control-flow",
+        "name": "Control flow",
+        "group": "Syntax"
+      },
+      {
         "id": "class-basics",
         "name": "Class basics",
+        "group": "Classes"
+      },
+      {
+        "id": "inheritance",
+        "name": "Inheritance",
         "group": "Classes"
       }
     ]
@@ -123,7 +153,7 @@
         }
       ],
       "starter_code": "def merge_settings(defaults, overrides):\n    \"\"\"Return a new dict: defaults with overrides applied, nested dicts merged.\"\"\"\n    pass",
-      "reference_solution": "import copy\n\n\ndef merge_settings(defaults, overrides):\n    \"\"\"Return a new dict: defaults with overrides applied, nested dicts merged.\"\"\"\n    result = copy.deepcopy(defaults)\n    for key, value in overrides.items():\n        if isinstance(result.get(key), dict) and isinstance(value, dict):\n            result[key] = merge_settings(result[key], value)\n        else:\n            result[key] = copy.deepcopy(value)\n    return result",
+      "reference_solution": "import copy\n\n\ndef merge_settings(defaults, overrides):\n    \"\"\"Return a new dict: defaults with overrides applied, nested dicts merged.\"\"\"\n    result = copy.deepcopy(defaults)\n    _merge_into(result, overrides)\n    return result\n\n\ndef _merge_into(target, overrides):\n    for key, value in overrides.items():\n        if isinstance(target.get(key), dict) and isinstance(value, dict):\n            _merge_into(target[key], value)\n        else:\n            target[key] = copy.deepcopy(value)",
       "tests": "import copy\n\nfrom solution import *\n\n\ndef test_example_1():\n    \"\"\"A nested dict is merged key by key.\"\"\"\n    assert merge_settings(\n        {'ui': {'theme': 'light', 'size': 12}, 'beta': False}, {'ui': {'theme': 'dark'}}\n    ) == {'ui': {'theme': 'dark', 'size': 12}, 'beta': False}\n\n\ndef test_example_2():\n    \"\"\"Lists and plain values are replaced.\"\"\"\n    assert merge_settings({'tags': ['a'], 'ui': {'size': 12}}, {'tags': ['b'], 'ui': 'plain'}) == {\n        'tags': ['b'],\n        'ui': 'plain',\n    }\n\n\ndef test_value_replaced_by_dict():\n    \"\"\"A plain value replaced by a dict.\"\"\"\n    assert merge_settings({'ui': 'plain'}, {'ui': {'size': 9}}) == {'ui': {'size': 9}}\n\n\ndef test_empty():\n    \"\"\"Empty dicts on either side.\"\"\"\n    assert merge_settings({}, {}) == {}\n    assert merge_settings({'a': {'b': 1}}, {}) == {'a': {'b': 1}}\n    assert merge_settings({}, {'a': {'b': 1}}) == {'a': {'b': 1}}\n\n\ndef _sample():\n    defaults = {'ui': {'theme': 'light', 'panels': {'left': True}}, 'tags': ['a'], 'n': 1}\n    overrides = {'ui': {'panels': {'right': False}, 'fonts': ['mono']}, 'extra': {'x': [1]}}\n    return defaults, overrides\n\n\ndef test_inputs_unchanged():\n    \"\"\"Merging changes neither input.\"\"\"\n    defaults, overrides = _sample()\n    before = copy.deepcopy((defaults, overrides))\n    merge_settings(defaults, overrides)\n    assert (defaults, overrides) == before\n\n\ndef test_result_shares_nothing():\n    \"\"\"Changing the result at any depth leaves both inputs as they were.\"\"\"\n    defaults, overrides = _sample()\n    before = copy.deepcopy((defaults, overrides))\n    result = merge_settings(defaults, overrides)\n    result['ui']['theme'] = 'dark'\n    result['ui']['panels']['left'] = False\n    result['ui']['panels']['right'] = True\n    result['ui']['fonts'].append('serif')\n    result['tags'].append('b')\n    result['extra']['x'].append(2)\n    assert (defaults, overrides) == before\n\n\ndef test_deep():\n    \"\"\"Dicts nested 20 levels deep.\"\"\"\n    def nest(depth, leaf):\n        return leaf if depth == 0 else {'k': nest(depth - 1, leaf)}\n\n    merged = merge_settings(nest(19, {'a': 1}), nest(19, {'b': 2}))\n    assert merged == nest(19, {'a': 1, 'b': 2})",
       "visible_tests": [
         "test_example_1",
@@ -300,6 +330,180 @@
         "A @classmethod gets the class it was called on as cls: return cls(owner, int(balance)). Count in __init__ with Account.opened += 1; self.opened += 1 would create an attribute on the instance instead."
       ],
       "summary": "Properties, class methods and class attributes",
+      "source": "built-in"
+    },
+    {
+      "id": "word-index",
+      "concepts": [
+        "lists-dicts-and-sets",
+        "strings-and-formatting"
+      ],
+      "difficulty": "Easy",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Index of words",
+          "statement": "Write `word_index(lines)`. `lines` is a list of strings; words are separated by\nwhitespace, and case does not count. Return a dict that maps each word, in lowercase,\nto the ascending list of line numbers it appears on, counted from 1. A word that\nappears several times on one line lists that line once.",
+          "examples": [
+            {
+              "input": "lines = [\"The cat\", \"the dog and the cat\"]",
+              "output": "{\"the\": [1, 2], \"cat\": [1, 2], \"dog\": [2], \"and\": [2]}"
+            },
+            {
+              "input": "lines = []",
+              "output": "{}"
+            }
+          ],
+          "constraints": [
+            "0 <= number of lines <= 10,000",
+            "Lines hold letters and whitespace only"
+          ]
+        }
+      ],
+      "starter_code": "def word_index(lines):\n    \"\"\"Return a dict of each lowercase word to the line numbers it appears on.\"\"\"\n    pass",
+      "reference_solution": "def word_index(lines):\n    \"\"\"Return a dict of each lowercase word to the line numbers it appears on.\"\"\"\n    index = {}\n    for number, line in enumerate(lines, start=1):\n        for word in set(line.lower().split()):\n            index.setdefault(word, []).append(number)\n    return index",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"Words on both lines, and words on one.\"\"\"\n    assert word_index(['The cat', 'the dog and the cat']) == {\n        'the': [1, 2],\n        'cat': [1, 2],\n        'dog': [2],\n        'and': [2],\n    }\n\n\ndef test_example_2():\n    \"\"\"No lines, no words.\"\"\"\n    assert word_index([]) == {}\n\n\ndef test_blank_lines():\n    \"\"\"Blank lines are counted but hold no words.\"\"\"\n    assert word_index(['', 'a', '   ', 'a']) == {'a': [2, 4]}\n\n\ndef test_spacing():\n    \"\"\"Tabs and repeated spaces separate words too.\"\"\"\n    assert word_index(['  x\\t y   x ']) == {'x': [1], 'y': [1]}\n\n\ndef test_case():\n    \"\"\"Upper and lower case are the same word.\"\"\"\n    assert word_index(['Go GO go']) == {'go': [1]}\n\n\ndef test_many_lines():\n    \"\"\"10,000 lines.\"\"\"\n    index = word_index(['alpha beta'] * 10000)\n    assert index['beta'] == list(range(1, 10001))",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Which structure maps each word to its lines, and how do you start a new word's list?",
+        "A dict of lists: dict.setdefault(word, []) returns the list, creating it on first use; collections.defaultdict(list) does the same. str.split() with no argument splits on any run of whitespace.",
+        "enumerate(lines, start=1) gives the line numbers. Turn the words of a line into a set first, so a repeated word adds its line once; lines come in order, so each list stays ascending."
+      ],
+      "summary": "Build an index of words with a dict of lists and sets",
+      "source": "built-in"
+    },
+    {
+      "id": "rotate-list",
+      "concepts": [
+        "slicing-and-unpacking"
+      ],
+      "difficulty": "Easy",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Rotate a list",
+          "statement": "Write `rotate(items, k)` that returns a new list: `items` moved `k` places to the\nright, with the items that fall off the end coming back at the start. A negative `k`\nmoves to the left, and `k` may be larger than the list. `items` itself doesn't change.",
+          "examples": [
+            {
+              "input": "items = [1, 2, 3, 4, 5], k = 2",
+              "output": "[4, 5, 1, 2, 3]"
+            },
+            {
+              "input": "items = [1, 2, 3], k = -1",
+              "output": "[2, 3, 1]"
+            }
+          ],
+          "constraints": [
+            "0 <= length of items <= 100,000",
+            "-10⁹ <= k <= 10⁹"
+          ]
+        }
+      ],
+      "starter_code": "def rotate(items, k):\n    \"\"\"Return items moved k places to the right, wrapping around.\"\"\"\n    pass",
+      "reference_solution": "def rotate(items, k):\n    \"\"\"Return items moved k places to the right, wrapping around.\"\"\"\n    if not items:\n        return []\n    k %= len(items)\n    return items[-k:] + items[:-k] if k else items[:]",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"Two places to the right.\"\"\"\n    assert rotate([1, 2, 3, 4, 5], 2) == [4, 5, 1, 2, 3]\n\n\ndef test_example_2():\n    \"\"\"One place to the left.\"\"\"\n    assert rotate([1, 2, 3], -1) == [2, 3, 1]\n\n\ndef test_empty():\n    \"\"\"An empty list stays empty.\"\"\"\n    assert rotate([], 3) == []\n\n\ndef test_no_move():\n    \"\"\"Rotating by 0 or by the length gives an equal, new list.\"\"\"\n    items = [1, 2, 3]\n    for k in (0, 3, -3):\n        result = rotate(items, k)\n        assert result == [1, 2, 3] and result is not items\n\n\ndef test_large_k():\n    \"\"\"k far larger than the list.\"\"\"\n    assert rotate([1, 2, 3], 10 ** 9) == [3, 1, 2]\n\n\ndef test_input_unchanged():\n    \"\"\"The given list stays as it was.\"\"\"\n    items = [1, 2, 3, 4]\n    rotate(items, 1)\n    assert items == [1, 2, 3, 4]\n\n\ndef test_long_list():\n    \"\"\"100,000 items.\"\"\"\n    assert rotate(list(range(100000)), 1)[:2] == [99999, 0]",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Which part of the list ends up at the front?",
+        "The last k items come first, then the rest. k % len(items) brings any k, negative too, into range: in Python the result has the sign of the divisor.",
+        "items[-k:] + items[:-k] for k from 1 to len - 1. Take care with k == 0: items[-0:] is the whole list, so return a copy, items[:], instead."
+      ],
+      "summary": "Rotate a list with slices and the modulo of a negative number",
+      "source": "built-in"
+    },
+    {
+      "id": "stack-calculator",
+      "concepts": [
+        "control-flow",
+        "exceptions"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "A stack calculator",
+          "statement": "Write `calculate(commands)`. It runs each command of the list `commands` on a stack of\nintegers, empty at first, and returns the stack as a list, bottom first:\n\n- `push N` pushes the integer N\n- `add`, `sub` and `mul` pop the top value b, then the next value a, and push\n  `a + b`, `a - b` or `a * b`\n- `dup` pushes a copy of the top value; `swap` swaps the top two values\n- `pop` removes the top value\n\nRaise `ValueError` for an unknown command, a `push` without exactly one integer, or a\ncommand that needs more values than the stack holds.",
+          "examples": [
+            {
+              "input": "commands = [\"push 2\", \"push 3\", \"add\", \"dup\", \"mul\"]",
+              "output": "[25]"
+            },
+            {
+              "input": "commands = [\"push 5\", \"push 1\", \"sub\"]",
+              "output": "[4]"
+            },
+            {
+              "input": "commands = [\"add\"]",
+              "output": "ValueError"
+            }
+          ],
+          "constraints": [
+            "0 <= number of commands <= 10,000"
+          ]
+        }
+      ],
+      "starter_code": "def calculate(commands):\n    \"\"\"Run the stack commands and return the stack, bottom first.\"\"\"\n    pass",
+      "reference_solution": "OPERATIONS = {\n    'add': lambda a, b: a + b,\n    'sub': lambda a, b: a - b,\n    'mul': lambda a, b: a * b,\n}\n\n\ndef calculate(commands):\n    \"\"\"Run the stack commands and return the stack, bottom first.\"\"\"\n    stack = []\n    for command in commands:\n        match command.split():\n            case ['push', number]:\n                stack.append(int(number))\n            case [name] if name in OPERATIONS:\n                _need(stack, 2, command)\n                b, a = stack.pop(), stack.pop()\n                stack.append(OPERATIONS[name](a, b))\n            case ['dup']:\n                _need(stack, 1, command)\n                stack.append(stack[-1])\n            case ['swap']:\n                _need(stack, 2, command)\n                stack[-1], stack[-2] = stack[-2], stack[-1]\n            case ['pop']:\n                _need(stack, 1, command)\n                stack.pop()\n            case _:\n                raise ValueError(f'unknown command: {command!r}')\n    return stack\n\n\ndef _need(stack, count, command):\n    if len(stack) < count:\n        raise ValueError(f'{command!r} needs {count} values')",
+      "tests": "from contextlib import contextmanager\n\nfrom solution import *\n\n\n@contextmanager\ndef raises(kind):\n    try:\n        yield\n    except kind:\n        return\n    raise AssertionError(f'{kind.__name__} was not raised')\n\n\ndef test_example_1():\n    \"\"\"(2 + 3) squared.\"\"\"\n    assert calculate(['push 2', 'push 3', 'add', 'dup', 'mul']) == [25]\n\n\ndef test_example_2():\n    \"\"\"The value pushed first is on the left of the minus.\"\"\"\n    assert calculate(['push 5', 'push 1', 'sub']) == [4]\n\n\ndef test_example_3():\n    \"\"\"Adding needs two values.\"\"\"\n    with raises(ValueError):\n        calculate(['add'])\n\n\ndef test_empty():\n    \"\"\"No commands leave an empty stack.\"\"\"\n    assert calculate([]) == []\n\n\ndef test_swap_and_pop():\n    \"\"\"Swap the top two, then drop the top.\"\"\"\n    assert calculate(['push 1', 'push 2', 'push 3', 'swap', 'pop']) == [1, 3]\n\n\ndef test_negative_numbers():\n    \"\"\"push takes negative integers.\"\"\"\n    assert calculate(['push -4', 'push 3', 'mul']) == [-12]\n\n\ndef test_bad_commands():\n    \"\"\"Unknown commands and malformed pushes.\"\"\"\n    for commands in (['jump'], ['push'], ['push 1 2'], ['push x'], ['dup'], ['push 1', 'swap']):\n        with raises(ValueError):\n            calculate(commands)\n\n\ndef test_many_commands():\n    \"\"\"10,000 commands.\"\"\"\n    commands = ['push 1'] + ['dup', 'add'] * 4999 + ['pop']\n    assert calculate(commands) == []",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2",
+        "test_example_3"
+      ],
+      "hints": [
+        "Split each command into words. How do you tell the commands apart, including their number of words?",
+        "A match statement on command.split() matches the shape and binds the parts: case ['push', number]: matches two words. int() raises ValueError for a bad number by itself.",
+        "Check the stack size before each operation and raise ValueError when it is too small; a final case _: catches every unknown command. For sub, pop b first, then a."
+      ],
+      "summary": "Run stack commands with a match statement",
+      "source": "built-in"
+    },
+    {
+      "id": "shape-classes",
+      "concepts": [
+        "inheritance",
+        "class-basics"
+      ],
+      "difficulty": "Easy",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Shapes",
+          "statement": "Write the classes `Shape`, `Rectangle`, `Square` and `Circle`:\n\n- `Rectangle(width, height)`, `Square(side)` and `Circle(radius)` are shapes, and a\n  square is a rectangle\n- `area()` returns the area; on a plain `Shape` it raises `NotImplementedError`\n- `str(shape)` is the class name and the area with two decimals, like\n  `'Square with area 4.00'`\n- `repr(shape)` looks like the call that made it: `Rectangle(2, 3)`, `Square(2)`,\n  `Circle(1.5)`\n- shapes compare by area with `<`, so `sorted(shapes)` orders them by area\n\nWrite `__str__` and `<` once, in `Shape`.",
+          "examples": [
+            {
+              "input": "str(Square(2))",
+              "output": "'Square with area 4.00'"
+            },
+            {
+              "input": "sorted([Circle(1), Square(1)])",
+              "output": "[Square(1), Circle(1)]"
+            }
+          ],
+          "constraints": [
+            "Sizes are positive numbers"
+          ]
+        }
+      ],
+      "starter_code": "class Shape:\n    pass\n\n\nclass Rectangle(Shape):\n    pass\n\n\nclass Square(Rectangle):\n    pass\n\n\nclass Circle(Shape):\n    pass",
+      "reference_solution": "import math\n\n\nclass Shape:\n    def area(self):\n        raise NotImplementedError\n\n    def __str__(self):\n        return f'{type(self).__name__} with area {self.area():.2f}'\n\n    def __lt__(self, other):\n        return self.area() < other.area()\n\n\nclass Rectangle(Shape):\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    def area(self):\n        return self.width * self.height\n\n    def __repr__(self):\n        return f'Rectangle({self.width!r}, {self.height!r})'\n\n\nclass Square(Rectangle):\n    def __init__(self, side):\n        super().__init__(side, side)\n\n    def __repr__(self):\n        return f'Square({self.width!r})'\n\n\nclass Circle(Shape):\n    def __init__(self, radius):\n        self.radius = radius\n\n    def area(self):\n        return math.pi * self.radius**2\n\n    def __repr__(self):\n        return f'Circle({self.radius!r})'",
+      "tests": "import math\nfrom contextlib import contextmanager\n\nfrom solution import *\n\n\n@contextmanager\ndef raises(kind):\n    try:\n        yield\n    except kind:\n        return\n    raise AssertionError(f'{kind.__name__} was not raised')\n\n\ndef test_example_1():\n    \"\"\"A square's text.\"\"\"\n    assert str(Square(2)) == 'Square with area 4.00'\n\n\ndef test_example_2():\n    \"\"\"A unit square is smaller than a unit circle.\"\"\"\n    assert repr(sorted([Circle(1), Square(1)])) == '[Square(1), Circle(1)]'\n\n\ndef test_areas():\n    \"\"\"Each shape computes its own area.\"\"\"\n    assert Rectangle(2, 3).area() == 6\n    assert Square(3).area() == 9\n    assert math.isclose(Circle(2).area(), 4 * math.pi)\n\n\ndef test_square_is_rectangle():\n    \"\"\"A square can go wherever a rectangle can.\"\"\"\n    assert isinstance(Square(1), Rectangle)\n    assert isinstance(Circle(1), Shape)\n    assert not isinstance(Circle(1), Rectangle)\n\n\ndef test_text():\n    \"\"\"Rounded to two decimals, with the class name.\"\"\"\n    assert str(Circle(1)) == 'Circle with area 3.14'\n    assert str(Rectangle(1, 0.5)) == 'Rectangle with area 0.50'\n\n\ndef test_repr():\n    \"\"\"repr looks like the call.\"\"\"\n    assert repr(Rectangle(2, 3)) == 'Rectangle(2, 3)'\n    assert repr(Circle(1.5)) == 'Circle(1.5)'\n\n\ndef test_plain_shape():\n    \"\"\"A plain shape has no area.\"\"\"\n    with raises(NotImplementedError):\n        Shape().area()\n\n\ndef test_written_once():\n    \"\"\"__str__ and < come from Shape.\"\"\"\n    for cls in (Rectangle, Square, Circle):\n        assert '__str__' not in vars(cls) and '__lt__' not in vars(cls)",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Which parts are the same for every shape, and which differ?",
+        "The text and the comparison only need area(), so Shape can define them once and call self.area(): each subclass supplies its own. type(self).__name__ gives the name of the actual class.",
+        "Square.__init__ calls super().__init__(side, side), so it reuses Rectangle. sorted() needs only __lt__. repr() calls __repr__, which each class writes to look like its own call; str() uses __str__."
+      ],
+      "summary": "Share behaviour through a base class and super()",
       "source": "built-in"
     }
   ],
@@ -760,6 +964,435 @@
       ],
       "explanation": "A class method receives cls, which is the subclass when called on one, so alternative\nconstructors like from_string(cls, ...) return the right type. A static method is a\nplain function kept in the class's namespace. Both can be called on the class or an\ninstance.",
       "summary": "Class methods and static methods",
+      "source": "built-in"
+    },
+    {
+      "id": "q-sort-returns-none",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "lists-dicts-and-sets"
+      ],
+      "wordings": [
+        {
+          "text": "What does this print?\n\n```python\nitems = [3, 1, 2]\nresult = items.sort()\nprint(result, items)\n```",
+          "options": [
+            "`None [1, 2, 3]`",
+            "`[1, 2, 3] [1, 2, 3]`",
+            "`[1, 2, 3] [3, 1, 2]`",
+            "`None [3, 1, 2]`"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`list.sort()` sorts in place and returns None, as methods that change an object usually\ndo. `sorted(items)` returns a new sorted list and leaves `items` as it was.",
+      "summary": "list.sort() returns None; sorted() returns a new list",
+      "source": "built-in"
+    },
+    {
+      "id": "q-dict-change-while-looping",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "lists-dicts-and-sets"
+      ],
+      "wordings": [
+        {
+          "text": "What happens here?\n\n```python\nprices = {\"a\": 1, \"b\": 0, \"c\": 2}\nfor key in prices:\n    if prices[key] == 0:\n        del prices[key]\n```",
+          "options": [
+            "RuntimeError: dictionary changed size during iteration",
+            "\"b\" is removed and the loop ends normally",
+            "The loop skips \"c\" but finishes",
+            "KeyError"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A dict can not change size while it is being iterated. Loop over a copy, `for key in\nlist(prices):`, or build a new dict: `{k: v for k, v in prices.items() if v != 0}`.",
+      "summary": "Changing a dict while looping over it",
+      "source": "built-in"
+    },
+    {
+      "id": "q-set-operators",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "lists-dicts-and-sets"
+      ],
+      "wordings": [
+        {
+          "text": "What are `{1, 2, 3} & {2, 3, 4}` and `{1, 2, 3} ^ {2, 3, 4}`?",
+          "options": [
+            "`{2, 3}` and `{1, 4}`",
+            "`{1, 2, 3, 4}` and `{2, 3}`",
+            "`{2, 3}` and `{1}`",
+            "`{1, 4}` and `{2, 3}`"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`&` is the intersection, `|` the union, `-` the difference, and `^` the symmetric\ndifference: items in exactly one of the two sets.",
+      "summary": "Set operators",
+      "source": "built-in"
+    },
+    {
+      "id": "q-floor-division-negative",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "numbers-and-operators"
+      ],
+      "wordings": [
+        {
+          "text": "What are `-7 // 2` and `-7 % 2` in Python?",
+          "options": [
+            "-4 and 1",
+            "-3 and -1",
+            "-3 and 1",
+            "-4 and -1"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`//` rounds down, towards minus infinity, and `%` takes the sign of the divisor, so\n`(a // b) * b + a % b == a` always holds. C and Java round towards zero and give -3 and\n-1.",
+      "summary": "Floor division and modulo of negative numbers",
+      "source": "built-in"
+    },
+    {
+      "id": "q-round-half-even",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "numbers-and-operators"
+      ],
+      "wordings": [
+        {
+          "text": "What are `round(2.5)` and `round(3.5)`?",
+          "options": [
+            "2 and 4",
+            "3 and 4",
+            "2 and 3",
+            "3 and 3"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`round` sends halves to the even neighbour, which avoids a bias when many values are\nrounded. For rounding money half up, use `decimal.Decimal` with `ROUND_HALF_UP`.",
+      "summary": "round() rounds halves to even",
+      "source": "built-in"
+    },
+    {
+      "id": "q-is-or-equals",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "numbers-and-operators",
+        "references-and-copies"
+      ],
+      "wordings": [
+        {
+          "text": "When should a comparison use `is` instead of `==`?",
+          "options": [
+            "To check for one specific object, such as `x is None`",
+            "To compare numbers, since it is faster",
+            "To compare strings of the same text",
+            "Always, since `==` can be overridden"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`is` checks identity: the same object. `==` checks equal values. Two equal numbers or\nstrings may be different objects, so `is` gives answers that depend on caching inside\nPython.",
+      "summary": "Identity with is, equality with ==",
+      "source": "built-in"
+    },
+    {
+      "id": "q-negative-step",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "slicing-and-unpacking"
+      ],
+      "wordings": [
+        {
+          "text": "What is `'abcdef'[::-2]`?",
+          "options": [
+            "`'fdb'`",
+            "`'eca'`",
+            "`'ace'`",
+            "`'bdf'`"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A negative step walks from the end backwards: f, then every second character, d, b.\n`[::-1]` reverses a whole sequence.",
+      "summary": "Slicing with a negative step",
+      "source": "built-in"
+    },
+    {
+      "id": "q-star-unpacking",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "slicing-and-unpacking"
+      ],
+      "wordings": [
+        {
+          "text": "After `first, *middle, last = [1, 2, 3, 4]`, what is `middle`?",
+          "options": [
+            "`[2, 3]`",
+            "`(2, 3)`",
+            "`2`",
+            "ValueError: too many values to unpack"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "The starred name collects whatever the other names leave, always as a list, empty if\nnothing is left. Without the star, unpacking needs exactly as many names as items.",
+      "summary": "Starred unpacking",
+      "source": "built-in"
+    },
+    {
+      "id": "q-slice-out-of-range",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "slicing-and-unpacking"
+      ],
+      "wordings": [
+        {
+          "text": "For `a = [1, 2, 3]`, what do `a[5:]` and `a[5]` give?",
+          "options": [
+            "`[]`, then IndexError",
+            "IndexError for both",
+            "`[]` for both",
+            "`None`, then IndexError"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Slices clip their bounds to the sequence, so a slice past the end is empty. Indexing a\nsingle position that does not exist raises IndexError.",
+      "summary": "Slices past the end are empty",
+      "source": "built-in"
+    },
+    {
+      "id": "q-for-else",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "control-flow"
+      ],
+      "wordings": [
+        {
+          "text": "What does this print?\n\n```python\nfor n in [3, 5, 7]:\n    if n % 2 == 0:\n        print(\"even\", n)\n        break\nelse:\n    print(\"no even number\")\n```",
+          "options": [
+            "`no even number`",
+            "Nothing",
+            "`even 3`",
+            "SyntaxError: else needs an if"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "The `else` of a loop runs when the loop ends without `break`. It suits searches: the\n`else` handles \"not found\" without a flag variable.",
+      "summary": "The else clause of a loop",
+      "source": "built-in"
+    },
+    {
+      "id": "q-match-sequence",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "control-flow"
+      ],
+      "wordings": [
+        {
+          "text": "What does `describe([1, 2])` return?\n\n```python\ndef describe(value):\n    match value:\n        case []:\n            return \"empty\"\n        case [x]:\n            return f\"one: {x}\"\n        case [x, *rest]:\n            return f\"{x} and {len(rest)} more\"\n        case _:\n            return \"other\"\n```",
+          "options": [
+            "`\"1 and 1 more\"`",
+            "`\"one: 1\"`",
+            "`\"other\"`",
+            "`\"empty\"`"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Cases are tried in order. `[x]` needs exactly one item, and `[x, *rest]` matches a\nsequence of one or more, binding the first item and a list of the others.",
+      "summary": "Sequence patterns in match",
+      "source": "built-in"
+    },
+    {
+      "id": "q-walrus",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "control-flow",
+        "comprehensions"
+      ],
+      "wordings": [
+        {
+          "text": "What is `[y for x in [1, 2, 3, 4] if (y := x * x) > 4]`?",
+          "options": [
+            "`[9, 16]`",
+            "`[3, 4]`",
+            "`[True, True]`",
+            "SyntaxError"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`:=` assigns and returns the value, so the square is computed once, tested, and then\nused as the item.",
+      "summary": "The walrus operator in a comprehension",
+      "source": "built-in"
+    },
+    {
+      "id": "q-name-main",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "scope-and-imports"
+      ],
+      "wordings": [
+        {
+          "text": "What is `if __name__ == '__main__':` for?",
+          "options": [
+            "Code under it runs when the file is run as a script, not when it is imported",
+            "It marks the function Python calls first",
+            "It is required in every script",
+            "It makes the module importable"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A module run directly has the name `'__main__'`; imported, it has its own name. The\ncheck keeps a script's actions from running when another module imports its functions.",
+      "summary": "What if __name__ == '__main__' does",
+      "source": "built-in"
+    },
+    {
+      "id": "q-module-runs-once",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "scope-and-imports"
+      ],
+      "wordings": [
+        {
+          "text": "Two modules of a program both `import settings`, and `settings.py` prints a line at the top level. How often is the line printed?",
+          "options": [
+            "Once",
+            "Twice",
+            "Never",
+            "Once per function that uses settings"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "The first import runs the module and stores it in `sys.modules`; later imports reuse\nit. So module-level state is shared by everything that imports the module.",
+      "summary": "A module runs once, however often it is imported",
+      "source": "built-in"
+    },
+    {
+      "id": "q-shadow-builtin",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "scope-and-imports",
+        "built-in-functions"
+      ],
+      "wordings": [
+        {
+          "text": "What happens here?\n\n```python\nlist = [1, 2]\nletters = list(\"ab\")\n```",
+          "options": [
+            "TypeError: 'list' object is not callable",
+            "`letters` is `[\"a\", \"b\"]`",
+            "`letters` is `[1, 2]`",
+            "SyntaxError: list is a keyword"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Names are looked up from the inside out: local, enclosing, global, then built-in. A\nglobal named `list` hides the built-in one for the whole module.",
+      "summary": "Shadowing a built-in name",
+      "source": "built-in"
+    },
+    {
+      "id": "q-mro",
+      "type": "single",
+      "difficulty": "Hard",
+      "concepts": [
+        "inheritance"
+      ],
+      "wordings": [
+        {
+          "text": "What does `D().hello()` print?\n\n```python\nclass A:\n    def hello(self):\n        print(\"A\")\n\nclass B(A):\n    def hello(self):\n        print(\"B\")\n        super().hello()\n\nclass C(A):\n    def hello(self):\n        print(\"C\")\n        super().hello()\n\nclass D(B, C):\n    pass\n```",
+          "options": [
+            "`B`, `C`, `A`",
+            "`B`, `A`",
+            "`B`, `A`, `C`, `A`",
+            "`C`, `B`, `A`"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "The method resolution order of D is D, B, C, A. `super()` means the next class in that\norder, not the parent of the class it is written in, so B's `super()` calls C, and A\nruns once.",
+      "summary": "super() follows the method resolution order",
+      "source": "built-in"
+    },
+    {
+      "id": "q-str-or-repr",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "inheritance",
+        "class-basics"
+      ],
+      "wordings": [
+        {
+          "text": "A class defines only `__repr__`. What do `print(obj)` and `print([obj])` show?",
+          "options": [
+            "The `__repr__` text both times",
+            "A default text such as `<Obj object at 0x…>` for print, the `__repr__` in the list",
+            "The `__repr__` for print, the default text in the list",
+            "An error, since `__str__` is missing"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`str()` falls back to `__repr__` when a class has no `__str__` of its own. Containers\nalways show their items with `repr()`.",
+      "summary": "How str() and repr() relate",
       "source": "built-in"
     }
   ]

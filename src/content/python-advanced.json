@@ -47,6 +47,16 @@
         "id": "asyncio",
         "name": "asyncio",
         "group": "Runtime"
+      },
+      {
+        "id": "threads-and-processes",
+        "name": "Threads, processes and locks",
+        "group": "Runtime"
+      },
+      {
+        "id": "imports-and-packages",
+        "name": "Imports and packages",
+        "group": "Modules"
       }
     ]
   },
@@ -259,6 +269,47 @@
         "2 * v calls int.__mul__ first, which returns NotImplemented, then v.__rmul__(2). numbers.Real tells numbers from other values, and math.hypot gives the length."
       ],
       "summary": "Special methods for equality, hashing and arithmetic",
+      "source": "built-in"
+    },
+    {
+      "id": "bounded-attribute",
+      "concepts": [
+        "descriptors-and-metaclasses"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Attributes with bounds",
+          "statement": "Write the descriptor class `Bounded(low, high)`. Used as a class attribute, it makes an\ninstance attribute of the same name that only takes values from `low` to `high`, both\nincluded:\n\n```python\nclass Thermostat:\n    target = Bounded(10, 30)\n\n    def __init__(self, target):\n        self.target = target\n```\n\n- storing a value outside the bounds raises `ValueError` whose message names the\n  attribute, like `target must be between 10 and 30`, and keeps the old value\n- each instance has its own value; reading it before any was stored raises\n  `AttributeError`\n- reading the attribute on the class, `Thermostat.target`, gives the `Bounded`\n  object itself",
+          "examples": [
+            {
+              "input": "Thermostat(20).target",
+              "output": "20"
+            },
+            {
+              "input": "Thermostat(35)",
+              "output": "ValueError: target must be between 10 and 30"
+            }
+          ],
+          "constraints": [
+            "Values are numbers"
+          ]
+        }
+      ],
+      "starter_code": "class Bounded:\n    def __init__(self, low, high):\n        pass",
+      "reference_solution": "class Bounded:\n    \"\"\"A class attribute that keeps each instance's value between low and high.\"\"\"\n\n    def __init__(self, low, high):\n        self.low = low\n        self.high = high\n\n    def __set_name__(self, owner, name):\n        self.name = name\n\n    def __get__(self, obj, objtype=None):\n        if obj is None:\n            return self\n        try:\n            return obj.__dict__[self.name]\n        except KeyError:\n            raise AttributeError(self.name) from None\n\n    def __set__(self, obj, value):\n        if not self.low <= value <= self.high:\n            raise ValueError(f'{self.name} must be between {self.low} and {self.high}')\n        # A data descriptor wins over the instance dict, so the value can live there\n        # under the same name.\n        obj.__dict__[self.name] = value",
+      "tests": "from solution import *\n\n\nclass Thermostat:\n    target = Bounded(10, 30)\n\n    def __init__(self, target):\n        self.target = target\n\n\nclass Light:\n    level = Bounded(0, 100)\n    hue = Bounded(0, 360)\n\n\ndef error(make):\n    try:\n        make()\n    except ValueError as raised:\n        return str(raised)\n    raise AssertionError('no ValueError was raised')\n\n\ndef test_example_1():\n    \"\"\"A value inside the bounds is stored.\"\"\"\n    assert Thermostat(20).target == 20\n\n\ndef test_example_2():\n    \"\"\"A value outside is refused, naming the attribute.\"\"\"\n    assert 'target' in error(lambda: Thermostat(35))\n\n\ndef test_bounds_included():\n    \"\"\"Both bounds are allowed.\"\"\"\n    assert Thermostat(10).target == 10\n    assert Thermostat(30).target == 30\n\n\ndef test_old_value_kept():\n    \"\"\"A refused value leaves the old one.\"\"\"\n    thermostat = Thermostat(20)\n    error(lambda: setattr(thermostat, 'target', 9))\n    assert thermostat.target == 20\n\n\ndef test_instances_apart():\n    \"\"\"Each instance has its own value.\"\"\"\n    a, b = Thermostat(15), Thermostat(25)\n    assert (a.target, b.target) == (15, 25)\n\n\ndef test_names():\n    \"\"\"Two attributes in one class, each with its own name and bounds.\"\"\"\n    light = Light()\n    light.level = 100\n    light.hue = 200\n    assert (light.level, light.hue) == (100, 200)\n    assert 'hue' in error(lambda: setattr(light, 'hue', 400))\n    assert 'level' in error(lambda: setattr(light, 'level', -1))\n\n\ndef test_unset():\n    \"\"\"Reading before storing raises AttributeError.\"\"\"\n    try:\n        Light().level\n    except AttributeError:\n        return\n    raise AssertionError('no AttributeError was raised')\n\n\ndef test_on_the_class():\n    \"\"\"The class attribute is the descriptor.\"\"\"\n    assert isinstance(Thermostat.target, Bounded)",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Which special methods let an object placed in a class control reading and storing an attribute of its instances?",
+        "__get__(self, obj, objtype) and __set__(self, obj, value): the descriptor protocol. __set_name__(self, owner, name) is called when the class is made, telling the descriptor its attribute name.",
+        "Keep each instance's value in obj.__dict__ under the name; a descriptor with __set__ takes precedence over the instance dict, so there is no loop. In __get__, obj is None when read on the class: return self."
+      ],
+      "summary": "Validate attributes with a descriptor and __set_name__",
       "source": "built-in"
     }
   ],
@@ -715,6 +766,208 @@
       ],
       "explanation": "asyncio runs tasks on one thread and switches only at await. time.sleep blocks that\nthread, so the three calls run one after another. With await asyncio.sleep(1) they\nwait together and the whole takes about 1 second.",
       "summary": "Blocking calls stall the event loop",
+      "source": "built-in"
+    },
+    {
+      "id": "q-lost-updates",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "threads-and-processes"
+      ],
+      "wordings": [
+        {
+          "text": "Two threads each run `count += 1` 1,000,000 times on a shared global `count`, starting from 0. What can the final value be?",
+          "options": [
+            "Less than 2,000,000: `+=` reads, adds and writes in separate steps, and a thread switch between them loses an update",
+            "Always 2,000,000: the GIL makes each line atomic",
+            "Always 1,000,000: the threads overwrite each other",
+            "Python raises an error when two threads write one variable"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "The GIL lets one thread run Python bytecode at a time, but it can switch threads\nbetween the bytecodes of one statement. Recent CPython versions switch less often, so\nthe loss may not show in a given run, and free-threaded builds have no GIL at all.\nNothing guarantees the total: guard shared updates with a `threading.Lock`,\n`with lock: count += 1`.",
+      "summary": "Race conditions on shared counters",
+      "source": "built-in"
+    },
+    {
+      "id": "q-threads-for-io",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "threads-and-processes",
+        "gil-and-performance"
+      ],
+      "wordings": [
+        {
+          "text": "A script downloads 100 web pages one after another. Does a `ThreadPoolExecutor` with 10 threads make it faster in CPython?",
+          "options": [
+            "Yes: a thread waiting for the network releases the GIL, so the waits overlap",
+            "No: the GIL lets only one thread run at a time",
+            "Only with processes instead of threads",
+            "Only if each download is in its own process and thread"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "The GIL limits threads running Python code, not threads waiting for I/O. I/O-bound work\ngains from threads or asyncio; CPU-bound work needs processes, or code that releases the\nGIL.",
+      "summary": "Threads help I/O-bound work",
+      "source": "built-in"
+    },
+    {
+      "id": "q-from-import-binding",
+      "type": "single",
+      "difficulty": "Hard",
+      "concepts": [
+        "imports-and-packages"
+      ],
+      "wordings": [
+        {
+          "text": "What does `main.py` print?\n\n```python\n# config.py\ndebug = False\n\ndef enable():\n    global debug\n    debug = True\n\n# main.py\nfrom config import debug, enable\nenable()\nprint(debug)\n```",
+          "options": [
+            "`False`",
+            "`True`",
+            "NameError",
+            "ImportError"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`from config import debug` binds a new name in `main` to the value at import time.\n`enable` rebinds `config.debug`, which `main.debug` does not follow. `import config` and\n`config.debug` reads the current value.",
+      "summary": "from-imports copy the binding",
+      "source": "built-in"
+    },
+    {
+      "id": "q-circular-import",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "imports-and-packages"
+      ],
+      "wordings": [
+        {
+          "text": "`a.py` starts with `from b import helper`, and `b.py` starts with `from a import setting`. What happens on `import a`?",
+          "options": [
+            "ImportError: a is only partly initialized when b asks it for setting",
+            "Both imports work, since each module is imported once",
+            "Python loops forever",
+            "It works, but setting is None"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Importing a starts running it; its first line imports b, which asks a for `setting`\nbefore a has defined it. Fixes: move the shared part to a third module, import inside\nthe function that needs it, or `import a` and use `a.setting` later.",
+      "summary": "Circular imports",
+      "source": "built-in"
+    },
+    {
+      "id": "q-freed-when",
+      "type": "multiple",
+      "difficulty": "Medium",
+      "concepts": [
+        "gil-and-performance"
+      ],
+      "wordings": [
+        {
+          "text": "When does CPython free an object? Choose all that apply.",
+          "options": [
+            "At once, when the last reference to it goes away",
+            "When the cycle collector finds it in a group of objects that only refer to each other",
+            "Only when the program ends",
+            "When `del` is called on any one name that refers to it"
+          ]
+        }
+      ],
+      "answers": [
+        0,
+        1
+      ],
+      "explanation": "Every object counts its references and is freed when the count drops to 0. Objects in a\nreference cycle never reach 0, so the `gc` module finds them from time to time. `del`\nremoves one name, which frees the object only if it was the last reference.",
+      "summary": "Reference counting and the cycle collector",
+      "source": "built-in"
+    },
+    {
+      "id": "q-weak-cache",
+      "type": "single",
+      "difficulty": "Hard",
+      "concepts": [
+        "gil-and-performance"
+      ],
+      "wordings": [
+        {
+          "text": "A cache maps ids to large image objects. It should hand out images that are still in use, but not keep an image alive once nothing else uses it. What fits?",
+          "options": [
+            "`weakref.WeakValueDictionary`",
+            "A plain dict, cleared every minute",
+            "`functools.lru_cache`",
+            "`copy.deepcopy` of each image"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A weak reference does not raise the reference count, and a `WeakValueDictionary` drops\nan entry when its value is freed. A plain dict and an LRU cache keep their values alive.",
+      "summary": "Caches that do not keep objects alive",
+      "source": "built-in"
+    },
+    {
+      "id": "q-typevar",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "type-hints"
+      ],
+      "wordings": [
+        {
+          "text": "What does `T` say in this function?\n\n```python\nfrom typing import TypeVar\n\nT = TypeVar('T')\n\ndef first(items: list[T]) -> T:\n    return items[0]\n```",
+          "options": [
+            "The result has the type of the list items: `first([1, 2])` is an int to a type checker",
+            "The function accepts only lists of one fixed type T",
+            "The function checks the item types when called",
+            "T is a placeholder for Any"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A type variable links types in a signature, which makes the function generic. From\nPython 3.12 it can be written `def first[T](items: list[T]) -> T`. Nothing is checked\nat run time.",
+      "summary": "Generic functions with a type variable",
+      "source": "built-in"
+    },
+    {
+      "id": "q-gather-time",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "asyncio"
+      ],
+      "wordings": [
+        {
+          "text": "About how long does `main()` take?\n\n```python\nimport asyncio\n\nasync def main():\n    await asyncio.sleep(1)\n    await asyncio.sleep(1)\n    await asyncio.gather(asyncio.sleep(1), asyncio.sleep(1))\n```",
+          "options": [
+            "About 3 seconds",
+            "About 4 seconds",
+            "About 2 seconds",
+            "About 1 second"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Each `await` waits for its coroutine before the next line runs: 1 + 1 seconds.\n`gather` runs its coroutines concurrently, so the two sleeps overlap: 1 more second.",
+      "summary": "Sequential awaits versus gather",
       "source": "built-in"
     }
   ]
