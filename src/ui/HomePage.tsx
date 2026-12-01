@@ -19,11 +19,10 @@ interface Props {
   topics: TopicFile[]
   attempts: Attempt[]
   quizzes: Quiz[]
-  onStart: (topic: Topic, problem: Problem) => void
-  onResume: (topic: Topic, problem: Problem) => void
+  onTry: (topic: Topic, problem: Problem) => void
 }
 
-export function HomePage({ topics, attempts, quizzes, onStart, onResume }: Props) {
+export function HomePage({ topics, attempts, quizzes, onTry }: Props) {
   const [now] = useState(() => Date.now())
   const find = (a: Attempt): Found | undefined => {
     const file = topics.find((t) => t.topic.id === a.topic)
@@ -42,7 +41,7 @@ export function HomePage({ topics, attempts, quizzes, onStart, onResume }: Props
   const all = topics.flatMap((t) => t.problems.map((problem) => ({ topic: t.topic, problem })))
   const random = () => {
     const pick = all[Math.floor(Math.random() * all.length)]
-    onStart(pick.topic, pick.problem)
+    onTry(pick.topic, pick.problem)
   }
 
   return (
@@ -61,7 +60,7 @@ export function HomePage({ topics, attempts, quizzes, onStart, onResume }: Props
                 {unfinished.problem.difficulty}, {minutes(unfinished.attempt.elapsed_ms)} spent
               </p>
             </div>
-            <Button size="lg" onClick={() => onResume(unfinished.topic, unfinished.problem)}>
+            <Button size="lg" onClick={() => onTry(unfinished.topic, unfinished.problem)}>
               Continue
             </Button>
           </div>
