@@ -45,18 +45,11 @@ test('take a ten-question quiz on two topics, reload and resume it, read the res
   await addTopic(page, 'Graphs')
   await page.getByRole('link', { name: 'Quizzes' }).click()
   // Only the two new topics: they hold exactly ten questions, so both are in the quiz.
-  const topics = page.getByRole('group', { name: 'Topics' })
-  for (const { topic } of builtInTopics) {
-    await topics.getByRole('button', { name: topic.name }).click()
-  }
-  await expect(topics.getByRole('button', { name: /Strings/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
-  await expect(topics.getByRole('button', { name: /Graphs/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  const topics = page.getByRole('group', { name: 'Topics and areas' })
+  await expect(topics.getByRole('checkbox')).toHaveCount(builtInTopics.length + 2)
+  await topics.getByRole('button', { name: 'None' }).click()
+  await topics.getByRole('checkbox', { name: /^Strings/ }).check()
+  await topics.getByRole('checkbox', { name: /^Graphs/ }).check()
   await expect(page.getByText('10 questions match')).toBeVisible()
   await expect(page.getByLabel('Time limit breakdown')).toHaveText('20 min: 10 medium × 2 min')
   await page.getByRole('button', { name: 'Start quiz' }).click()

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EditorView } from 'codemirror'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -67,8 +67,7 @@ const quizTopic: TopicFile = {
 }
 const quizOf = (types: ('single' | 'multiple')[], timed = false) => ({
   questions: candidates([quizTopic], {
-    topics: ['t'],
-    offAreas: [],
+    scope: { t: true },
     types,
     difficulties: ['Easy', 'Medium', 'Hard'],
   }),
@@ -1659,14 +1658,15 @@ describe('Topics', () => {
 
       const chip = (group: string, name: string | RegExp) =>
         within(form.getByRole('group', { name: group })).getByRole('button', { name })
-      await userEvent.click(chip('Areas', 'G'))
+      await userEvent.click(form.getByRole('button', { name: 'Only Other' }))
       expect(form.getByText('3 questions match')).toBeInTheDocument()
       await userEvent.click(chip('Difficulty', 'Medium'))
       expect(form.getByText('1 question match')).toBeInTheDocument()
-      await userEvent.click(chip('Topics', /Other/))
+      expect(form.getByRole('checkbox', { name: 'Other 1 question' })).toBeChecked()
+      await userEvent.click(form.getByRole('checkbox', { name: /^Other/ }))
       expect(form.getByText(/No questions match/)).toBeInTheDocument()
       expect(form.getByRole('button', { name: 'Start quiz' })).toBeDisabled()
-      await userEvent.click(chip('Topics', /Other/))
+      await userEvent.click(form.getByRole('checkbox', { name: /^Other/ }))
       await userEvent.click(chip('Difficulty', 'Medium'))
       await userEvent.click(chip('Question types', 'Multiple choice'))
       expect(form.getByText('2 questions match')).toBeInTheDocument()
@@ -1685,6 +1685,88 @@ describe('Topics', () => {
       await userEvent.click(form.getByRole('button', { name: 'Start quiz' }))
       expect(lastSaved(put).questions).toHaveLength(1)
       expect(lastSaved(put).deadline).toBeUndefined()
+    })
+
+    const inArea = (id: string, concept: string) => ({
+      ...choiceQuestion(id, 'single', ['x', 'y'], [0]),
+      concepts: [concept],
+    })
+    const python: TopicFile = {
+      topic: {
+        id: 'p',
+        name: 'Python',
+        concepts: [
+          { id: 'c', name: 'Type hints', group: 'Types' },
+          { id: 'd', name: 'Decorators', group: 'Syntax' },
+        ],
+      },
+      problems: [],
+      questions: [inArea('p1', 'c'), inArea('p2', 'c'), inArea('p3', 'd')],
+    }
+    const advanced: TopicFile = {
+      topic: {
+        id: 'a',
+        name: 'Advanced',
+        concepts: [{ id: 'c', name: 'Generics', group: 'Types' }],
+      },
+      problems: [],
+      questions: [inArea('a1', 'c')],
+    }
+    const stored = { topics: [topicFromFile(python, 0), topicFromFile(advanced, 1)] }
+
+    it('chooses areas within a topic, and starts from the choices of the last quiz', async () => {
+      const put = renderApp(fakeRunner(), stored, { page: 'quizzes' })
+      const form = within(screen.getByRole('form', { name: 'New quiz' }))
+      expect(form.getByText('4 questions match')).toBeInTheDocument()
+      expect(form.queryByRole('list', { name: 'Areas of Python' })).toBeNull()
+      await userEvent.click(form.getByRole('button', { name: 'Areas of Python' }))
+      await userEvent.click(form.getByRole('button', { name: 'Only Types in Python' }))
+      // The same area name in another topic is another area.
+      expect(form.getByText('2 questions match')).toBeInTheDocument()
+      expect(form.getByRole('checkbox', { name: /^Python/ })).toBePartiallyChecked()
+      expect(form.getByRole('checkbox', { name: /^Advanced/ })).not.toBeChecked()
+      await userEvent.click(form.getByRole('checkbox', { name: 'Syntax 1 question' }))
+      expect(form.getByRole('checkbox', { name: /^Python/ })).toBeChecked()
+      await userEvent.click(form.getByRole('checkbox', { name: /^Advanced/ }))
+      expect(form.getByText('4 questions match')).toBeInTheDocument()
+      await userEvent.click(form.getByRole('button', { name: 'None' }))
+      expect(form.getByText(/No questions match/)).toBeInTheDocument()
+      await userEvent.click(form.getByRole('button', { name: 'All' }))
+      await userEvent.click(form.getByRole('checkbox', { name: 'Syntax 1 question' }))
+      await userEvent.click(form.getByRole('switch', { name: 'Time limit' }))
+      await userEvent.click(form.getByRole('button', { name: 'Start quiz' }))
+      expect(put.quizzes.put.mock.lastCall![0].questions).toHaveLength(3)
+
+      cleanup()
+      renderApp(fakeRunner(), stored, { page: 'quizzes' })
+      const again = within(screen.getByRole('form', { name: 'New quiz' }))
+      expect(again.getByText('3 questions match')).toBeInTheDocument()
+      expect(again.getByRole('list', { name: 'Areas of Python' })).toBeInTheDocument()
+      expect(again.getByRole('checkbox', { name: 'Syntax 1 question' })).not.toBeChecked()
+      expect(again.getByRole('switch', { name: 'Time limit' })).not.toBeChecked()
+    })
+
+    it('searches topics, areas and concepts, and offers to add questions on a missing subject', async () => {
+      const put = renderApp(fakeRunner(), stored, { page: 'quizzes' })
+      const form = within(screen.getByRole('form', { name: 'New quiz' }))
+      const search = form.getByRole('searchbox', { name: 'Search topics, areas and concepts' })
+      await userEvent.type(search, 'decor{Enter}')
+      expect(put.quizzes.put).not.toHaveBeenCalled()
+      expect(form.queryByRole('checkbox', { name: /^Advanced/ })).toBeNull()
+      const areas = within(form.getByRole('list', { name: 'Areas of Python' }))
+      expect(areas.getAllByRole('checkbox')).toHaveLength(1)
+      expect(areas.getByRole('checkbox', { name: /^Syntax/ })).toHaveAccessibleName(
+        'Syntax 1 question Decorators',
+      )
+      await userEvent.click(form.getByRole('button', { name: 'Only Syntax in Python' }))
+      expect(form.getByText('1 question match')).toBeInTheDocument()
+      await userEvent.clear(search)
+      expect(form.getByRole('checkbox', { name: /^Advanced/ })).not.toBeChecked()
+
+      await userEvent.type(search, 'graphql')
+      expect(form.getByText(/No topic, area or concept matches “graphql”/)).toBeInTheDocument()
+      await userEvent.click(form.getByRole('link', { name: 'Add questions about it' }))
+      expect(screen.getByLabelText('Special request')).toHaveValue('graphql')
     })
 
     it('gives a timed quiz of some of the matching questions the limit it showed', async () => {

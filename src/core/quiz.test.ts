@@ -4,16 +4,20 @@ import { makeQuestion } from '@/test-fixtures'
 import {
   candidates,
   choose,
+  chosenAreas,
   drawQuestions,
-  quizAreas,
   QuizSchema,
   quizReport,
   startQuiz,
   submitQuiz,
   timeLeft,
   timeLimit,
+  scopeTree,
+  searchScope,
   toggleFlag,
+  withAreas,
   type QuizFilter,
+  type Scope,
 } from './quiz'
 
 const question = (
@@ -55,8 +59,7 @@ const topics = [
 ]
 
 const everything: QuizFilter = {
-  topics: ['t1', 't2'],
-  offAreas: [],
+  scope: { t1: true, t2: true },
   types: ['single', 'multiple'],
   difficulties: ['Easy', 'Medium', 'Hard'],
 }
@@ -79,30 +82,105 @@ describe('choosing questions', () => {
 
   it('takes the questions of the chosen topics, areas, types and difficulties', () => {
     expect(ids({})).toEqual(['s1', 'm1', 's2'])
-    expect(ids({ topics: ['t2'] })).toEqual(['s2'])
+    expect(ids({ scope: { t2: true } })).toEqual(['s2'])
     expect(ids({ types: ['single'] })).toEqual(['s1', 's2'])
-    expect(ids({ offAreas: ['G'] })).toEqual(['s2'])
+    expect(ids({ scope: { t1: ['H'], t2: true } })).toEqual(['s2'])
     expect(ids({ difficulties: ['Hard', 'Medium'] })).toEqual(['m1', 's2'])
-    expect(ids({ topics: [] })).toEqual([])
+    expect(ids({ scope: {} })).toEqual([])
   })
 
-  it('keeps a question of several areas while any of them is on', () => {
+  it('keeps a question of several areas while any of them is chosen', () => {
     const both = [topic('t', [question('cd', 'single', [0], 'Easy', ['c', 'd'])])]
-    const kept = (offAreas: string[]) =>
-      candidates(both, { ...everything, topics: ['t'], offAreas }).map((c) => c.question.id)
-    expect(kept(['G'])).toEqual(['cd'])
-    expect(kept(['G', 'H'])).toEqual([])
-    expect(quizAreas(both, ['t'])).toEqual(['G', 'H'])
+    const kept = (scope: Scope) =>
+      candidates(both, { ...everything, scope }).map((c) => c.question.id)
+    expect(kept({ t: ['H'] })).toEqual(['cd'])
+    expect(kept({ t: ['gone'] })).toEqual([])
   })
 
-  it('offers the areas of the chosen topics', () => {
-    expect(quizAreas(topics, ['t1'])).toEqual(['G'])
-    expect(quizAreas(topics, ['t1', 't2'])).toEqual(['G', 'H'])
+  it('keeps an area to its topic', () => {
+    const two = [
+      topic('t1', [question('a', 'single', [0])]),
+      topic('t2', [question('b', 'single', [0])]),
+    ]
+    expect(
+      candidates(two, { ...everything, scope: { t1: ['G'] } }).map((c) => c.question.id),
+    ).toEqual(['a'])
+  })
+
+  it('lists each topic with the areas that have questions, counted by type and difficulty', () => {
+    expect(scopeTree(topics, everything)).toEqual([
+      { id: 't1', name: 'T1', count: 2, areas: [{ name: 'G', count: 2, concepts: ['Concept'] }] },
+      { id: 't2', name: 'T2', count: 1, areas: [{ name: 'H', count: 1, concepts: ['Other'] }] },
+    ])
+    expect(scopeTree(topics, { ...everything, types: ['multiple'] })).toEqual([
+      { id: 't1', name: 'T1', count: 1, areas: [{ name: 'G', count: 1, concepts: ['Concept'] }] },
+      { id: 't2', name: 'T2', count: 0, areas: [{ name: 'H', count: 0, concepts: ['Other'] }] },
+    ])
     // The topic's order, not the order of first use.
     const late = [
       topic('t', [question('d1', 'single', [0], 'Easy', ['d']), question('c1', 'single', [0])]),
     ]
-    expect(quizAreas(late, ['t'])).toEqual(['G', 'H'])
+    expect(scopeTree(late, everything)[0].areas.map((a) => a.name)).toEqual(['G', 'H'])
+  })
+
+  it('finds topics by name, and areas by their name, their topic and their concepts', () => {
+    const python: TopicFile = {
+      topic: {
+        id: 'py',
+        name: 'Python',
+        concepts: [
+          { id: 'c', name: 'Decorators', group: 'Functions' },
+          { id: 'd', name: 'Generic types', group: 'Types' },
+        ],
+      },
+      problems: [],
+      questions: [question('a', 'single', [0]), question('b', 'single', [0], 'Easy', ['d'])],
+    }
+    const tree = scopeTree([python, topics[0]], everything)
+    const shown = (text: string) =>
+      searchScope(tree, text).map((f) => [
+        f.topic.id,
+        f.inside,
+        f.areas.map((a) => [a.name, a.hits]),
+      ])
+    expect(shown(' ')).toEqual([
+      [
+        'py',
+        false,
+        [
+          ['Functions', []],
+          ['Types', []],
+        ],
+      ],
+      ['t1', false, [['G', []]]],
+    ])
+    expect(shown('PYTHON')).toEqual([
+      [
+        'py',
+        false,
+        [
+          ['Functions', []],
+          ['Types', []],
+        ],
+      ],
+    ])
+    expect(shown('decor')).toEqual([['py', true, [['Functions', ['Decorators']]]]])
+    expect(shown('python types')).toEqual([['py', true, [['Types', ['Generic types']]]]])
+    expect(shown('nothing')).toEqual([])
+  })
+
+  it('chooses some areas of a topic, the whole topic with all of them, none without any', () => {
+    const [t] = scopeTree(
+      [topic('t', [question('cd', 'single', [0], 'Easy', ['c', 'd'])])],
+      everything,
+    )
+    expect(withAreas({}, t, ['G'])).toEqual({ t: ['G'] })
+    expect(withAreas({ t: ['G'] }, t, ['H', 'G'])).toEqual({ t: true })
+    expect(withAreas({ t: true, u: true }, t, [])).toEqual({ u: true })
+    expect(withAreas({}, t, ['gone'])).toEqual({})
+    expect(chosenAreas({ t: true }, t)).toEqual(['G', 'H'])
+    expect(chosenAreas({ t: ['H', 'gone'] }, t)).toEqual(['H'])
+    expect(chosenAreas({}, t)).toEqual([])
   })
 
   it('draws the same questions for a seed, and more of them as the count grows', () => {
@@ -155,7 +233,7 @@ describe('startQuiz', () => {
   })
 
   it('takes no answer or flag after the deadline, and is submitted at the deadline', () => {
-    const quiz = startQuiz(ID, setup({ topics: ['t1'], types: ['single'] }, true), 0)
+    const quiz = startQuiz(ID, setup({ scope: { t1: true }, types: ['single'] }, true), 0)
     const deadline = quiz.deadline!
     expect(choose(quiz, 0, 0, deadline)).toBe(quiz)
     expect(toggleFlag(quiz, 0, deadline)).toBe(quiz)
@@ -163,7 +241,7 @@ describe('startQuiz', () => {
   })
 
   it('refuses when nothing matches', () => {
-    expect(() => startQuiz(ID, setup({ topics: [] }), 0)).toThrow()
+    expect(() => startQuiz(ID, setup({ scope: {} }), 0)).toThrow()
   })
 })
 
@@ -212,7 +290,7 @@ describe('quizReport', () => {
     ])
     let quiz = startQuiz(
       ID,
-      { questions: candidates([t3], { ...everything, topics: ['t3'] }), timed: true },
+      { questions: candidates([t3], { ...everything, scope: { t3: true } }), timed: true },
       0,
       () => 0.99,
     )
@@ -253,7 +331,7 @@ describe('quizReport', () => {
     const both = topic('t', [question('cd', 'single', [0], 'Easy', ['c', 'd'])])
     let quiz = startQuiz(
       ID,
-      { questions: candidates([both], { ...everything, topics: ['t'] }), timed: false },
+      { questions: candidates([both], { ...everything, scope: { t: true } }), timed: false },
       0,
     )
     quiz = choose(quiz, 0, quiz.questions[0].answers[0], 1)

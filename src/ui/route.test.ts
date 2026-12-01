@@ -36,6 +36,7 @@ describe('routes', () => {
       difficulty: 'Medium',
     },
     { page: 'add-items', list: 'questions', topic: 't', difficulty: 'Easy' },
+    { page: 'add-items', list: 'questions', special: 'async & await?' },
   ]
 
   it('reads back every address it writes, ids with any characters included', () => {

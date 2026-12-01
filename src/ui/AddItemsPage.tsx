@@ -18,7 +18,7 @@ interface Props {
   list: ItemList
   topics: TopicRecord[]
   // Prefilled from where the page was opened.
-  initial: { topic?: string; concepts?: string[]; difficulty?: Difficulty }
+  initial: { topic?: string; concepts?: string[]; difficulty?: Difficulty; special?: string }
   runner: Check
   back: Route
   onBusy: (busy: boolean) => void
@@ -63,7 +63,7 @@ function AddItems<T>({
       difficulty: initial.difficulty ?? 'Mixed',
       count: 3,
       style: 'Interview',
-      special: '',
+      special: initial.special ?? '',
     }
   })
   const [source, setSource] = useState<Source>('chat')
