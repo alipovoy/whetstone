@@ -122,7 +122,7 @@ export function conceptGroups(entries: Filterable[], topic?: string): ConceptGro
 export function applicableFilter(
   filter: ItemFilter,
   entries: Filterable[],
-  statuses: readonly ProblemStatus[] = PROBLEM_STATUSES,
+  statuses: readonly ProblemStatus[],
 ): ItemFilter {
   const topic = entries.some((e) => e.topic.id === filter.topic) ? filter.topic : undefined
   const offered = new Set(conceptGroups(entries, topic).flatMap((g) => g.names))
