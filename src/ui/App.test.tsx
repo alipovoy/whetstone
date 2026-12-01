@@ -1747,10 +1747,11 @@ describe('Topics', () => {
     })
 
     it('searches topics, areas and concepts, and offers to add questions on a missing subject', async () => {
-      renderApp(fakeRunner(), stored, { page: 'quizzes' })
+      const put = renderApp(fakeRunner(), stored, { page: 'quizzes' })
       const form = within(screen.getByRole('form', { name: 'New quiz' }))
       const search = form.getByRole('searchbox', { name: 'Search topics, areas and concepts' })
-      await userEvent.type(search, 'decor')
+      await userEvent.type(search, 'decor{Enter}')
+      expect(put.quizzes.put).not.toHaveBeenCalled()
       expect(form.queryByRole('checkbox', { name: /^Advanced/ })).toBeNull()
       const areas = within(form.getByRole('list', { name: 'Areas of Python' }))
       expect(areas.getAllByRole('checkbox')).toHaveLength(1)

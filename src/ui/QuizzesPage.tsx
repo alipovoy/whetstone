@@ -299,6 +299,10 @@ function ScopeList({ tree, scope, onChange }: ScopeListProps) {
         placeholder="Search topics, areas and concepts, like decorators"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
+        // Enter in a field submits its form: here it would start the quiz.
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.preventDefault()
+        }}
       />
       {found.length === 0 && (
         <p className="ws-scope-none">
