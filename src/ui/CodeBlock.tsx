@@ -1,11 +1,6 @@
 import { json } from '@codemirror/lang-json'
-import { markdown } from '@codemirror/lang-markdown'
 import { python } from '@codemirror/lang-python'
-import {
-  defaultHighlightStyle,
-  LanguageDescription,
-  syntaxHighlighting,
-} from '@codemirror/language'
+import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { Compartment, EditorState } from '@codemirror/state'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorView } from 'codemirror'
@@ -15,12 +10,8 @@ import { useDarkMode } from './theme'
 
 const LANGUAGES = {
   json: () => json(),
-  // Markdown whose fenced json blocks are highlighted as JSON.
-  markdown: () =>
-    markdown({
-      codeLanguages: [LanguageDescription.of({ name: 'json', support: json() })],
-    }),
   python: () => python(),
+  text: () => [],
 }
 
 interface Props {

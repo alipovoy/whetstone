@@ -4,8 +4,7 @@ import { errorText } from '@/core/errors'
 import type { Difficulty } from '@/content/schema'
 import { readItems } from '@/core/bridge'
 import { readDrafts, served, type Draft, type ItemList, type TopicRecord } from '@/core/topics'
-import { CodeBlock } from './CodeBlock'
-import { CodeEditor } from './CodeEditor'
+import { CodeBlock, CodeEditor } from './lazyCode'
 import { capital, plural } from './format'
 import { ItemOrderForm, type Order } from './ItemOrderForm'
 import type { Check } from './check'
@@ -168,7 +167,7 @@ function AddItems<T>({
             <p className="text-body-secondary">
               Copy the prompt into a chat, then paste its whole answer here.
             </p>
-            <CodeBlock value={prompt} language="markdown" label="Prompt" maxHeight="12rem" />
+            <CodeBlock value={prompt} language="text" label="Prompt" maxHeight="12rem" />
           </Tab>
           <Tab eventKey="json" title="Write JSON" disabled={checking}>
             <p className="text-body-secondary mb-0">

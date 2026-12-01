@@ -11,7 +11,7 @@ import {
 import type { LibraryEntry } from '@/core/library'
 import { applicableFilter, filterList, type ItemFilter } from '@/core/problems'
 import type { ItemList } from '@/core/topics'
-import { CodeBlock } from './CodeBlock'
+import { CodeBlock } from './lazyCode'
 import { Filters } from './Filters'
 import { capital } from './format'
 import { EmptyState } from './EmptyState'
