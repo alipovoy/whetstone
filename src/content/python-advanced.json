@@ -789,7 +789,7 @@
       "answers": [
         0
       ],
-      "explanation": "The GIL lets one thread run Python bytecode at a time, but it can switch threads\nbetween the bytecodes of one statement. Guard shared updates with a\n`threading.Lock`: `with lock: count += 1`.",
+      "explanation": "The GIL lets one thread run Python bytecode at a time, but it can switch threads\nbetween the bytecodes of one statement. Recent CPython versions switch less often, so\nthe loss may not show in a given run, and free-threaded builds have no GIL at all.\nNothing guarantees the total: guard shared updates with a `threading.Lock`,\n`with lock: count += 1`.",
       "summary": "Race conditions on shared counters",
       "source": "built-in"
     },
