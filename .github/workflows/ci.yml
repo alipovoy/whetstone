@@ -30,5 +30,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:harness
-      - run: npx playwright install --with-deps chromium
+      # Headless runs use Chromium's headless shell, so the full browser is not downloaded.
+      - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e
+      # The e2e tests built the site; a deploy publishes that build.
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
