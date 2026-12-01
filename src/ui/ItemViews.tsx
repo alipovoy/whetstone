@@ -15,7 +15,7 @@ export function ProblemView({ topic, problem }: { topic: Topic; problem: Problem
         {wordings.length === 1 ? (
           <Statement topic={topic} problem={problem} wording={wordings[0]} />
         ) : (
-          <Tabs defaultActiveKey={0} className="ws-wordings px-3 pt-3">
+          <Tabs defaultActiveKey={0} className="px-3 pt-3">
             {wordings.map((wording, i) => (
               <Tab key={i} eventKey={i} title={`Wording ${i + 1}`}>
                 <Statement topic={topic} problem={problem} wording={wording} />
