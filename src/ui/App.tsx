@@ -6,7 +6,6 @@ import type { LibraryEntry } from '@/core/library'
 import { deleteItem, newTopic, served, type ItemList, type TopicRecord } from '@/core/topics'
 import type { Problem, Topic } from '@/content/schema'
 import type { Runner } from '@/runner/pyodide'
-import type { Records } from '@/storage/database'
 import { HomePage } from './HomePage'
 import { SubMenuPage, TopBar } from './Layout'
 import { ProblemPage } from './ProblemPage'
@@ -25,13 +24,13 @@ import { AppearancePage } from './SectionPages'
 import { AddItemsPage } from './AddItemsPage'
 import { EditItemPage } from './EditItemPage'
 import { EmptyState } from './EmptyState'
-import { useRecords } from './useRecords'
+import { useRecords, type RecordStore } from './useRecords'
 
 export interface AppStorage {
   store: {
-    attempts: Pick<Records<Attempt>, 'put' | 'delete'>
-    topics: Pick<Records<TopicRecord>, 'put' | 'delete'>
-    quizzes: Pick<Records<Quiz>, 'put' | 'delete'>
+    attempts: RecordStore<Attempt>
+    topics: RecordStore<TopicRecord>
+    quizzes: RecordStore<Quiz>
   } | null
   attempts: Attempt[]
   topics: TopicRecord[]

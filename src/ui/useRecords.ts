@@ -2,10 +2,12 @@ import { useMemo, useRef, useState } from 'react'
 import { errorText } from '@/core/errors'
 import type { Records, Stored } from '@/storage/database'
 
+export type RecordStore<T extends Stored> = Pick<Records<T>, 'put' | 'delete'>
+
 // Records shown at once and saved after; a failed save is reported, the shown list kept.
 export function useRecords<T extends Stored>(
   initial: T[],
-  store: Pick<Records<T>, 'put' | 'delete'> | undefined,
+  store: RecordStore<T> | undefined,
   onError: (message: string) => void,
 ) {
   const [list, setList] = useState(initial)
