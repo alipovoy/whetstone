@@ -575,6 +575,16 @@ describe('App', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(/2 saved records could not be read/)).toBeInTheDocument()
   })
+
+  it('keeps work shown when a save fails, and warns', async () => {
+    const put = renderApp(fakeRunner())
+    put.mockRejectedValueOnce(new Error('Quota exceeded'))
+    await userEvent.click(screen.getByRole('button', { name: 'Start First problem' }))
+    expect(
+      await screen.findByText(/Your work is not being saved: Quota exceeded/),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Grade' })).toBeInTheDocument()
+  })
 })
 
 describe('Layout', () => {

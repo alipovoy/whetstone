@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Alert } from 'react-bootstrap'
-import { errorText } from '@/core/errors'
 import { latestAttempt, startAttempt, type Attempt, type Grade } from '@/core/attempt'
 import { startQuiz, submitQuiz, type Quiz, type QuizSetup } from '@/core/quiz'
 import type { LibraryEntry } from '@/core/library'
 import { deleteItem, newTopic, served, type ItemList, type TopicRecord } from '@/core/topics'
 import type { Problem, Topic } from '@/content/schema'
 import type { Runner } from '@/runner/pyodide'
-import type { Records } from '@/storage/database'
 import { HomePage } from './HomePage'
 import { SubMenuPage, TopBar } from './Layout'
 import { ProblemPage } from './ProblemPage'
@@ -26,12 +24,13 @@ import { AppearancePage } from './SectionPages'
 import { AddItemsPage } from './AddItemsPage'
 import { EditItemPage } from './EditItemPage'
 import { EmptyState } from './EmptyState'
+import { useRecords, type RecordStore } from './useRecords'
 
 export interface AppStorage {
   store: {
-    attempts: Pick<Records<Attempt>, 'put' | 'delete'>
-    topics: Pick<Records<TopicRecord>, 'put' | 'delete'>
-    quizzes: Pick<Records<Quiz>, 'put' | 'delete'>
+    attempts: RecordStore<Attempt>
+    topics: RecordStore<TopicRecord>
+    quizzes: RecordStore<Quiz>
   } | null
   attempts: Attempt[]
   topics: TopicRecord[]
@@ -46,74 +45,32 @@ interface Props {
 }
 
 export function App({ runner, storage }: Props) {
-  const [attempts, setAttempts] = useState(storage.attempts)
-  const [topics, setTopics] = useState(storage.topics)
-  // The latest topics, so a change is computed once, outside a state updater, and then saved.
-  const topicsNow = useRef(storage.topics)
-  const [quizzes, setQuizzes] = useState(storage.quizzes)
-  const quizzesNow = useRef(storage.quizzes)
-  const [busy, setBusy] = useState(false)
+  const { store } = storage
   const [saveError, setSaveError] = useState(storage.error)
+  const [attempts, attemptRecords] = useRecords(storage.attempts, store?.attempts, setSaveError)
+  const [topics, topicRecords] = useRecords(storage.topics, store?.topics, setSaveError)
+  const [quizzes, quizRecords] = useRecords(storage.quizzes, store?.quizzes, setSaveError)
+  const [busy, setBusy] = useState(false)
   const route = useRoute(busy)
 
   useEffect(() => runner.warmUp(), [runner])
 
-  const { store } = storage
-
-  const save = useCallback(
-    (attempt: Attempt) => {
-      setAttempts((list) => [...list.filter((a) => a.id !== attempt.id), attempt])
-      store?.attempts.put(attempt).catch((error: unknown) => setSaveError(errorText(error)))
-    },
-    [store],
-  )
-
-  const setTopicList = (list: TopicRecord[]) => {
-    topicsNow.current = list
-    setTopics(list)
-  }
-  const putTopic = (topic: TopicRecord) => {
-    setTopicList([...topicsNow.current.filter((t) => t.id !== topic.id), topic])
-    store?.topics.put(topic).catch((error: unknown) => setSaveError(errorText(error)))
-  }
-  const updateTopic = (id: string, change: (topic: TopicRecord) => TopicRecord) => {
-    const current = topicsNow.current.find((t) => t.id === id)
-    if (current) putTopic({ ...change(current), updated_at: Date.now() })
-  }
+  const updateTopic = (id: string, change: (topic: TopicRecord) => TopicRecord) =>
+    topicRecords.update(id, (t) => ({ ...change(t), updated_at: Date.now() }))
   const createTopic = (name: string) => {
     const topic = newTopic(crypto.randomUUID(), name, Date.now())
-    putTopic(topic)
+    topicRecords.put(topic)
     navigate({ page: 'topic', id: topic.id })
   }
   const deleteTopic = (id: string) => {
-    setTopicList(topicsNow.current.filter((t) => t.id !== id))
-    store?.topics.delete(id).catch((error: unknown) => setSaveError(errorText(error)))
+    topicRecords.remove(id)
     navigate({ page: 'topics' })
   }
 
-  const setQuizList = (list: Quiz[]) => {
-    quizzesNow.current = list
-    setQuizzes(list)
-  }
-  const updateQuiz = useCallback(
-    (id: string, change: (quiz: Quiz) => Quiz) => {
-      const current = quizzesNow.current.find((q) => q.id === id)
-      const next = current && change(current)
-      if (!next || next === current) return
-      quizzesNow.current = [...quizzesNow.current.filter((q) => q.id !== id), next]
-      setQuizzes(quizzesNow.current)
-      store?.quizzes.put(next).catch((error: unknown) => setSaveError(errorText(error)))
-    },
-    [store],
-  )
-  const discardQuiz = (id: string) => {
-    setQuizList(quizzesNow.current.filter((q) => q.id !== id))
-    store?.quizzes.delete(id).catch((error: unknown) => setSaveError(errorText(error)))
-  }
+  const updateQuiz = quizRecords.update
   const beginQuiz = (setup: QuizSetup) => {
     const quiz = startQuiz(crypto.randomUUID(), setup, Date.now())
-    setQuizList([...quizzesNow.current, quiz])
-    store?.quizzes.put(quiz).catch((error: unknown) => setSaveError(errorText(error)))
+    quizRecords.put(quiz)
     navigate({ page: 'quiz', id: quiz.id })
   }
 
@@ -144,7 +101,9 @@ export function App({ runner, storage }: Props) {
 
   // The address of a problem opens its latest attempt, so starting one saves it first.
   const start = (topic: Topic, problem: Problem) => {
-    save(startAttempt(crypto.randomUUID(), topic.id, problem, problem.starter_code, Date.now()))
+    attemptRecords.put(
+      startAttempt(crypto.randomUUID(), topic.id, problem, problem.starter_code, Date.now()),
+    )
     navigate({ page: 'solve', topic: topic.id, problem: problem.id })
   }
   const resume = (topic: Topic, problem: Problem) =>
@@ -160,11 +119,7 @@ export function App({ runner, storage }: Props) {
     const ids = attempts
       .filter((a) => a.topic === topic.id && a.problem === problem.id && !a.grade)
       .map((a) => a.id)
-    setAttempts((list) => list.filter((a) => !ids.includes(a.id)))
-    if (store)
-      Promise.all(ids.map((id) => store.attempts.delete(id))).catch((error: unknown) =>
-        setSaveError(errorText(error)),
-      )
+    attemptRecords.remove(...ids)
   }
 
   const owner = route.page === 'solve' ? enabled.find((f) => f.topic.id === route.topic) : undefined
@@ -192,7 +147,7 @@ export function App({ runner, storage }: Props) {
   const [notice, setNotice] = useState<{ at: string; text: string } | null>(null)
   if (notice && href(route) !== notice.at) setNotice(null)
   const addTo = (into: ItemList, record: TopicRecord, count: number) => {
-    putTopic({ ...record, updated_at: Date.now() })
+    topicRecords.put({ ...record, updated_at: Date.now() })
     const to: Route = {
       page: 'library',
       list: into,
@@ -300,7 +255,7 @@ export function App({ runner, storage }: Props) {
                 initial={latestAttempt(attempts, owner.topic.id, target.id)}
                 attempts={attempts}
                 runner={runner}
-                onSave={save}
+                onSave={attemptRecords.put}
                 onBusy={setBusy}
                 back={list}
               />
@@ -330,7 +285,7 @@ export function App({ runner, storage }: Props) {
               quizzes={quizzes}
               onStart={beginQuiz}
               onOpen={(id) => navigate({ page: 'quiz', id })}
-              onDiscard={discardQuiz}
+              onDiscard={(id) => quizRecords.remove(id)}
             />
           </div>
         )}
@@ -449,7 +404,7 @@ export function App({ runner, storage }: Props) {
                 back={itemPage(route.list, entry)}
                 onBusy={setBusy}
                 onSave={(next) => {
-                  putTopic({ ...next, updated_at: Date.now() })
+                  topicRecords.put({ ...next, updated_at: Date.now() })
                   navigate(itemPage(route.list, entry))
                 }}
               />

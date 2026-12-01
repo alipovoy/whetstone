@@ -1,0 +1,41 @@
+import { useMemo, useRef, useState } from 'react'
+import { errorText } from '@/core/errors'
+import type { Records, Stored } from '@/storage/database'
+
+export type RecordStore<T extends Stored> = Pick<Records<T>, 'put' | 'delete'>
+
+// Records shown at once and saved after; a failed save is reported, the shown list kept.
+export function useRecords<T extends Stored>(
+  initial: T[],
+  store: RecordStore<T> | undefined,
+  onError: (message: string) => void,
+) {
+  const [list, setList] = useState(initial)
+  // The latest list, so a change is computed once, outside a state updater, and then saved.
+  const latest = useRef(initial)
+  const change = useMemo(() => {
+    const show = (next: T[]) => {
+      latest.current = next
+      setList(next)
+    }
+    const failed = (error: unknown) => onError(errorText(error))
+    const put = (record: T) => {
+      show([...latest.current.filter((r) => r.id !== record.id), record])
+      store?.put(record).catch(failed)
+    }
+    return {
+      put,
+      // An unchanged record is not saved again.
+      update: (id: string, edit: (record: T) => T) => {
+        const current = latest.current.find((r) => r.id === id)
+        const next = current && edit(current)
+        if (next && next !== current) put(next)
+      },
+      remove: (...ids: string[]) => {
+        show(latest.current.filter((r) => !ids.includes(r.id)))
+        if (store) Promise.all(ids.map((id) => store.delete(id))).catch(failed)
+      },
+    }
+  }, [store, onError])
+  return [list, change] as const
+}

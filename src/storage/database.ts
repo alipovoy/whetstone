@@ -153,7 +153,7 @@ export interface Saved<T> {
   skipped: number
 }
 
-interface Stored {
+export interface Stored {
   id: string
   updated_at: number
 }
