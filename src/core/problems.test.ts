@@ -6,8 +6,11 @@ import {
   applicableFilter,
   conceptGroups,
   filterEntries,
+  filterList,
+  PROBLEM_STATUSES,
   problemEntries,
   problemStatus,
+  type ItemFilter,
 } from './problems'
 
 const problem = (id: string, concept: string, difficulty: Difficulty, title: string) =>
@@ -135,12 +138,29 @@ describe('problem list', () => {
 
   it('drops a topic that no problem has, and unchecked concepts the topic does not offer', () => {
     expect(
-      applicableFilter({ topic: 'gone', offConcepts: ['Graphs', 'Gone'], status: 'new' }, entries),
+      applicableFilter(
+        { topic: 'gone', offConcepts: ['Graphs', 'Gone'], status: 'new' },
+        entries,
+        PROBLEM_STATUSES,
+      ),
     ).toEqual({ offConcepts: ['Graphs'], status: 'new' })
-    expect(applicableFilter({ topic: 'str', offConcepts: ['Graphs'] }, entries)).toEqual({
+    expect(
+      applicableFilter({ topic: 'str', offConcepts: ['Graphs'] }, entries, PROBLEM_STATUSES),
+    ).toEqual({
       topic: 'str',
     })
-    expect(applicableFilter({ offConcepts: ['Unused'] }, entries)).toEqual({})
+    expect(applicableFilter({ offConcepts: ['Unused'] }, entries, PROBLEM_STATUSES)).toEqual({})
+  })
+
+  it('lists what an applicable filter shows, and applies a change before passing it on', () => {
+    const changes: ItemFilter[] = []
+    const list = filterList({ topic: 'gone', difficulty: 'Hard' }, entries, PROBLEM_STATUSES, (f) =>
+      changes.push(f),
+    )
+    expect(list.filter).toEqual({ difficulty: 'Hard' })
+    expect(list.shown).toEqual(filterEntries(entries, { difficulty: 'Hard' }))
+    list.onFilter({ status: 'unknown' as never, offConcepts: ['Unused'] })
+    expect(changes).toEqual([{}])
   })
 
   it('offers the concepts that have problems, once each, under their areas', () => {

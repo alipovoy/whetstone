@@ -9,11 +9,11 @@ import {
   type Topic,
 } from '@/content/schema'
 import type { LibraryEntry } from '@/core/library'
-import { applicableFilter, filterEntries, type ItemFilter } from '@/core/problems'
+import { applicableFilter, filterList, type ItemFilter } from '@/core/problems'
 import type { ItemList } from '@/core/topics'
 import { CodeBlock } from './CodeBlock'
 import { Filters } from './Filters'
-import { capital, plural } from './format'
+import { capital } from './format'
 import { EmptyState } from './EmptyState'
 import { KINDS } from './kinds'
 import { Link } from './Link'
@@ -44,15 +44,13 @@ export function LibraryPage({
   disabled,
   notice,
   onDismiss,
-  onFilter,
+  onFilter: change,
 }: LibraryProps) {
   const { noun, title } = KINDS[list]
   const listed = (withDisabled: boolean) =>
     withDisabled ? all : all.filter((e) => e.topic.enabled)
   const entries = listed(disabled)
-  const filter = applicableFilter(asked, entries, [])
-  const shown = filterEntries(entries, filter)
-  const filtered = Object.values(filter).some(Boolean)
+  const { filter, shown, onFilter } = filterList(asked, entries, [], (f) => change(f, disabled))
   const sources = SOURCES.filter((s) => entries.some((e) => e.source === s)).map((value) => ({
     value,
     label: SOURCE_LABEL[value],
@@ -86,13 +84,10 @@ export function LibraryPage({
             sources={sources}
             types={types}
             filter={filter}
-            onFilter={(f) => onFilter(applicableFilter(f, entries, []), disabled)}
+            onFilter={onFilter}
+            shown={shown.length}
+            noun={noun}
           >
-            <p className="ws-count" aria-live="polite">
-              {filtered
-                ? `${shown.length} of ${plural(entries.length, noun)}`
-                : plural(entries.length, noun)}
-            </p>
             <Form.Check
               type="switch"
               role="switch"
@@ -100,17 +95,9 @@ export function LibraryPage({
               label="Show disabled topics"
               checked={disabled}
               onChange={({ target: { checked } }) =>
-                onFilter(applicableFilter(filter, listed(checked), []), checked)
+                change(applicableFilter(filter, listed(checked), []), checked)
               }
             />
-            <Button
-              variant="link"
-              className="ms-auto"
-              disabled={!filtered}
-              onClick={() => onFilter({}, disabled)}
-            >
-              Clear filters
-            </Button>
           </Filters>
           <section className="ws-panel" aria-label={capital(`${noun}s`)}>
             {shown.length === 0 ? (
