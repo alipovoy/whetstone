@@ -34,6 +34,11 @@
         "group": "Data"
       },
       {
+        "id": "databases-and-indexes",
+        "name": "Databases and indexes",
+        "group": "Data"
+      },
+      {
         "id": "queues-and-async",
         "name": "Queues and async processing",
         "group": "Reliability"
@@ -42,10 +47,134 @@
         "id": "rate-limiting-and-fault-tolerance",
         "name": "Rate limiting and fault tolerance",
         "group": "Reliability"
+      },
+      {
+        "id": "monitoring-and-logging",
+        "name": "Monitoring and logging",
+        "group": "Reliability"
       }
     ]
   },
-  "problems": [],
+  "problems": [
+    {
+      "id": "token-bucket",
+      "concepts": [
+        "rate-limiting-and-fault-tolerance"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "A rate limiter",
+          "statement": "Write a class `RateLimiter(capacity, per_second)` that limits each client with a token\nbucket:\n\n- each client starts with a full bucket of `capacity` tokens\n- a bucket gains `per_second` tokens every second, in fractions too, but never holds\n  more than `capacity`\n- `allow(client, now)` returns `true` and takes one token when the client's bucket\n  has at least one; otherwise it returns `false`\n\n`now` is the time in seconds, passed in so that tests control the clock; it never\ndecreases. Buckets of different clients are separate.",
+          "examples": [
+            {
+              "input": "RateLimiter(2, 1): allow(\"a\", 0) three times, then allow(\"a\", 1)",
+              "output": "true, true, false, true"
+            }
+          ],
+          "constraints": [
+            "1 <= capacity <= 1,000",
+            "0 < per_second <= 1,000",
+            "Up to 100,000 calls"
+          ]
+        }
+      ],
+      "starter_code": "class RateLimiter:\n    def __init__(self, capacity, per_second):\n        pass\n\n    def allow(self, client, now):\n        pass",
+      "reference_solution": "class RateLimiter:\n    \"\"\"A token bucket per client.\"\"\"\n\n    def __init__(self, capacity, per_second):\n        self._capacity = capacity\n        self._rate = per_second\n        # client -> (tokens, time they were counted)\n        self._buckets = {}\n\n    def allow(self, client, now):\n        tokens, counted = self._buckets.get(client, (self._capacity, now))\n        tokens = min(self._capacity, tokens + (now - counted) * self._rate)\n        allowed = tokens >= 1\n        self._buckets[client] = (tokens - allowed, now)\n        return allowed",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"A burst up to the capacity, then one token after a second.\"\"\"\n    limiter = RateLimiter(2, 1)\n    assert [limiter.allow('a', 0) for _ in range(3)] == [True, True, False]\n    assert limiter.allow('a', 1) is True\n\n\ndef test_clients_apart():\n    \"\"\"One client's burst does not limit another.\"\"\"\n    limiter = RateLimiter(1, 1)\n    assert limiter.allow('a', 0) is True\n    assert limiter.allow('a', 0) is False\n    assert limiter.allow('b', 0) is True\n\n\ndef test_capped_refill():\n    \"\"\"A long pause fills the bucket only up to the capacity.\"\"\"\n    limiter = RateLimiter(3, 1)\n    for _ in range(3):\n        limiter.allow('a', 0)\n    assert [limiter.allow('a', 1000) for _ in range(4)] == [True, True, True, False]\n\n\ndef test_fractional_refill():\n    \"\"\"Half a token per second: a new request every two seconds.\"\"\"\n    limiter = RateLimiter(1, 0.5)\n    assert limiter.allow('a', 0) is True\n    assert limiter.allow('a', 1) is False\n    assert limiter.allow('a', 2) is True\n\n\ndef test_refused_requests_take_nothing():\n    \"\"\"Refused requests do not use up the refill.\"\"\"\n    limiter = RateLimiter(1, 1)\n    limiter.allow('a', 0)\n    for _ in range(5):\n        assert limiter.allow('a', 0.5) is False\n    assert limiter.allow('a', 1) is True\n\n\ndef test_steady_rate():\n    \"\"\"A request every 0.25 s with 2 tokens per second: about half get through.\"\"\"\n    limiter = RateLimiter(1, 2)\n    allowed = sum(limiter.allow('a', i / 4) for i in range(100000))\n    assert 49999 <= allowed <= 50001",
+      "visible_tests": [
+        "test_example_1"
+      ],
+      "hints": [
+        "Instead of adding tokens on a timer, what can you compute when a request arrives?",
+        "Store per client the number of tokens and the time they were counted. On each request, add (now - then) * per_second, capped at the capacity.",
+        "If at least one token is left, take it and allow; either way, store the new count and time. O(1) per call and no background work. Redis-based limiters keep the same two numbers per client."
+      ],
+      "summary": "Limit requests per client with a token bucket",
+      "source": "built-in"
+    },
+    {
+      "id": "hash-ring",
+      "concepts": [
+        "partitioning-and-replication"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "A consistent hash ring",
+          "statement": "Write a class `HashRing(replicas)` that spreads keys over nodes:\n\n- `add(node)` places the node at `replicas` points of the ring, the points\n  `point(f\"{node}#{i}\")` for `i` from 0 to `replicas - 1`\n- `remove(node)` takes all its points away\n- `node_for(key)` returns the node of the first point at or after `point(key)`,\n  going round to the smallest point after the largest; `null` when the ring is empty\n\n`point(text)`, in the starter code, maps a text to an integer from 0 to 2³² - 1.\n`add` is only called with a node not on the ring and `remove` with one on it.\n`node_for` must take O(log n) time for n points.",
+          "examples": [
+            {
+              "input": "replicas = 100: add(\"a\"), add(\"b\"), node_for(\"user:1\")",
+              "output": "\"a\" or \"b\", the same every time"
+            },
+            {
+              "input": "an empty ring: node_for(\"x\")",
+              "output": "null"
+            }
+          ],
+          "constraints": [
+            "1 <= replicas <= 200",
+            "Up to 50 nodes",
+            "Up to 100,000 calls"
+          ]
+        }
+      ],
+      "starter_code": "import hashlib\n\n\ndef point(text):\n    return int(hashlib.sha256(text.encode()).hexdigest()[:8], 16)\n\n\nclass HashRing:\n    def __init__(self, replicas):\n        pass\n\n    def add(self, node):\n        pass\n\n    def remove(self, node):\n        pass\n\n    def node_for(self, key):\n        pass",
+      "reference_solution": "import bisect\nimport hashlib\n\n\ndef point(text):\n    return int(hashlib.sha256(text.encode()).hexdigest()[:8], 16)\n\n\nclass HashRing:\n    \"\"\"Keys go to the node of the next point clockwise on the ring.\"\"\"\n\n    def __init__(self, replicas):\n        self._replicas = replicas\n        self._points = []\n        self._nodes = {}\n\n    def add(self, node):\n        for i in range(self._replicas):\n            at = point(f'{node}#{i}')\n            bisect.insort(self._points, at)\n            self._nodes[at] = node\n\n    def remove(self, node):\n        for i in range(self._replicas):\n            at = point(f'{node}#{i}')\n            self._points.pop(bisect.bisect_left(self._points, at))\n            del self._nodes[at]\n\n    def node_for(self, key):\n        if not self._points:\n            return None\n        i = bisect.bisect_left(self._points, point(key)) % len(self._points)\n        return self._nodes[self._points[i]]",
+      "tests": "from solution import *\n\nKEYS = [f'user:{i}' for i in range(10000)]\n\n\ndef expected(nodes, replicas, key):\n    \"\"\"The node for key, found by scanning every point.\"\"\"\n    points = sorted((point(f'{node}#{i}'), node) for node in nodes for i in range(replicas))\n    target = point(key)\n    return next((node for at, node in points if at >= target), points[0][1])\n\n\ndef test_example_1():\n    \"\"\"A key always goes to the same node.\"\"\"\n    ring = HashRing(100)\n    ring.add('a')\n    ring.add('b')\n    assert ring.node_for('user:1') in ('a', 'b')\n    assert ring.node_for('user:1') == ring.node_for('user:1')\n\n\ndef test_example_2():\n    \"\"\"An empty ring has no node.\"\"\"\n    assert HashRing(10).node_for('x') is None\n\n\ndef test_points():\n    \"\"\"Keys go to the next point clockwise.\"\"\"\n    ring = HashRing(5)\n    for node in ('a', 'b', 'c'):\n        ring.add(node)\n    for key in KEYS[:500]:\n        assert ring.node_for(key) == expected(['a', 'b', 'c'], 5, key)\n\n\ndef test_one_node():\n    \"\"\"One node takes every key.\"\"\"\n    ring = HashRing(3)\n    ring.add('only')\n    assert {ring.node_for(key) for key in KEYS[:100]} == {'only'}\n\n\ndef test_adding_moves_keys_only_to_the_new_node():\n    \"\"\"Keys either stay or move to the added node.\"\"\"\n    ring = HashRing(100)\n    for node in ('a', 'b', 'c'):\n        ring.add(node)\n    before = {key: ring.node_for(key) for key in KEYS}\n    ring.add('d')\n    moved = [key for key in KEYS if ring.node_for(key) != before[key]]\n    assert all(ring.node_for(key) == 'd' for key in moved)\n    assert 1500 < len(moved) < 3500\n\n\ndef test_removing_moves_only_its_keys():\n    \"\"\"Only the removed node's keys move.\"\"\"\n    ring = HashRing(100)\n    for node in ('a', 'b', 'c', 'd'):\n        ring.add(node)\n    before = {key: ring.node_for(key) for key in KEYS}\n    ring.remove('b')\n    for key in KEYS:\n        if before[key] != 'b':\n            assert ring.node_for(key) == before[key]\n        else:\n            assert ring.node_for(key) != 'b'\n\n\ndef test_spread():\n    \"\"\"With 100 points per node, each of 4 nodes gets 15% to 35% of the keys.\"\"\"\n    ring = HashRing(100)\n    for node in ('a', 'b', 'c', 'd'):\n        ring.add(node)\n    counts = {}\n    for key in KEYS:\n        node = ring.node_for(key)\n        counts[node] = counts.get(node, 0) + 1\n    assert all(1500 <= count <= 3500 for count in counts.values())",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Keep the points of all nodes in order. How do you find the first one at or after a given value quickly?",
+        "In a sorted list, bisect.bisect_left(points, value) gives that position in O(log n). Past the end, wrap around to index 0. A dict maps each point to its node.",
+        "add inserts each point with bisect.insort and records its node; remove finds each point with bisect_left and pops it. Many points per node even out the share of each node."
+      ],
+      "summary": "Build a consistent hash ring with a sorted list and binary search",
+      "source": "built-in"
+    },
+    {
+      "id": "expiring-cache",
+      "concepts": [
+        "caching"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "A cache whose entries expire",
+          "statement": "Write a class `TTLCache(ttl)`, a cache whose entries live `ttl` seconds:\n\n- `set(key, value, now)` stores the value at time `now`; setting a key again replaces\n  its value and restarts its time\n- `get(key, now)` returns the value, or `null` when the key was never set or was set\n  `ttl` or more seconds before `now`\n- `size(now)` returns the number of keys that have not expired at `now`\n\n`now` is the time in seconds, passed in so that tests control the clock; it never\ndecreases. Values are never `null`. Every call must take O(1) time, amortized.",
+          "examples": [
+            {
+              "input": "TTLCache(10): set(\"a\", 1, 0), get(\"a\", 9), get(\"a\", 10)",
+              "output": "1, null"
+            }
+          ],
+          "constraints": [
+            "0 < ttl <= 1,000,000",
+            "Up to 200,000 calls"
+          ]
+        }
+      ],
+      "starter_code": "class TTLCache:\n    def __init__(self, ttl):\n        pass\n\n    def set(self, key, value, now):\n        pass\n\n    def get(self, key, now):\n        pass\n\n    def size(self, now):\n        pass",
+      "reference_solution": "from collections import deque\n\n\nclass TTLCache:\n    \"\"\"A cache whose entries expire ttl seconds after they are set.\"\"\"\n\n    def __init__(self, ttl):\n        self._ttl = ttl\n        self._entries = {}\n        # (time set, key), oldest first: with one ttl, also the order of expiry.\n        self._order = deque()\n\n    def set(self, key, value, now):\n        self._entries[key] = (value, now)\n        self._order.append((now, key))\n\n    def get(self, key, now):\n        self._expire(now)\n        entry = self._entries.get(key)\n        return None if entry is None else entry[0]\n\n    def size(self, now):\n        self._expire(now)\n        return len(self._entries)\n\n    def _expire(self, now):\n        while self._order and now - self._order[0][0] >= self._ttl:\n            time, key = self._order.popleft()\n            # A key set again has a newer entry; only its latest setting expires it.\n            entry = self._entries.get(key)\n            if entry is not None and entry[1] == time:\n                del self._entries[key]",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"Alive just before ttl, gone at ttl.\"\"\"\n    cache = TTLCache(10)\n    cache.set('a', 1, 0)\n    assert cache.get('a', 9) == 1\n    assert cache.get('a', 10) is None\n\n\ndef test_missing_key():\n    \"\"\"A key never set.\"\"\"\n    assert TTLCache(5).get('x', 0) is None\n\n\ndef test_set_again_restarts():\n    \"\"\"Setting a key again replaces its value and its time.\"\"\"\n    cache = TTLCache(10)\n    cache.set('a', 1, 0)\n    cache.set('a', 2, 8)\n    assert cache.get('a', 12) == 2\n    assert cache.get('a', 18) is None\n\n\ndef test_size():\n    \"\"\"Only live keys count.\"\"\"\n    cache = TTLCache(10)\n    cache.set('a', 1, 0)\n    cache.set('b', 2, 5)\n    cache.set('a', 3, 6)\n    assert cache.size(6) == 2\n    assert cache.size(15) == 1\n    assert cache.size(16) == 0\n\n\ndef test_same_time():\n    \"\"\"A key set twice at one moment.\"\"\"\n    cache = TTLCache(1)\n    cache.set('a', 1, 0)\n    cache.set('a', 2, 0)\n    assert cache.get('a', 0) == 2\n    assert cache.size(1) == 0\n\n\ndef test_many_calls():\n    \"\"\"100,000 sets, each followed by a size.\"\"\"\n    cache = TTLCache(100)\n    for now in range(100000):\n        cache.set(now % 1000, now, now)\n        assert cache.size(now) == min(now + 1, 100)",
+      "visible_tests": [
+        "test_example_1"
+      ],
+      "hints": [
+        "Checking every entry for expiry on each call is O(n). In which order do entries expire?",
+        "With one ttl for all, entries expire in the order they were set. Keep a queue of (time, key) in that order and drop expired ones from its front, lazily, on each call.",
+        "A key set again leaves an old item in the queue: when it reaches the front, delete the key only if the time stored with its current value is that old time. Each item is added and removed once: O(1) amortized."
+      ],
+      "summary": "Expire cache entries lazily with a queue in time order",
+      "source": "built-in"
+    }
+  ],
   "questions": [
     {
       "id": "q-clarify-first",
@@ -555,6 +684,134 @@
       ],
       "explanation": "Immediate retries add load to a service that is already failing. Backoff spreads retries\nout, randomness keeps clients from retrying all at the same moment, and a circuit breaker\ngives the service time to recover.",
       "summary": "Retrying without overloading a service",
+      "source": "built-in"
+    },
+    {
+      "id": "q-index-cost",
+      "type": "multiple",
+      "difficulty": "Medium",
+      "concepts": [
+        "databases-and-indexes"
+      ],
+      "wordings": [
+        {
+          "text": "An index is added on `orders.customer_id`. What changes? Choose all that apply.",
+          "options": [
+            "Finding a customer's orders reads a few index pages instead of scanning the table",
+            "Each insert, and each update of `customer_id`, also updates the index",
+            "The index takes disk space",
+            "Queries on other columns become faster too"
+          ]
+        }
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "An index is a sorted structure, usually a B-tree, from column values to rows. It speeds\nup lookups and sorting on its columns at the cost of slower writes and more storage, so\nindexes go where queries need them.",
+      "summary": "What an index costs and gives",
+      "source": "built-in"
+    },
+    {
+      "id": "q-transaction",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "databases-and-indexes",
+        "consistency-and-cap"
+      ],
+      "wordings": [
+        {
+          "text": "A transfer takes 100 from one account and adds it to another. The server crashes between the two updates. What prevents money from disappearing?",
+          "options": [
+            "Doing both updates in one transaction: either both are kept or neither",
+            "An index on the account id",
+            "A cache in front of the database",
+            "Replicas of the database"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Atomicity, the A of ACID, makes a group of changes all-or-nothing. Indexes speed up\nreads, caches serve copies, and replicas copy whatever was written, half-done or not.",
+      "summary": "Transactions keep related changes together",
+      "source": "built-in"
+    },
+    {
+      "id": "q-n-plus-one",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "databases-and-indexes"
+      ],
+      "wordings": [
+        {
+          "text": "A page lists 50 posts with their authors. The code loads the posts in one query, then each author in its own query. What is the problem and the usual fix?",
+          "options": [
+            "51 queries for one page; load the authors with a join or one query for all 50 ids",
+            "The page shows stale authors; cache the authors",
+            "Too much data per query; load the posts one by one",
+            "None: 51 small queries cost the same as one"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Each query has a round trip and overhead, so the N + 1 pattern grows with the page. ORMs\noften cause it through lazy loading; they offer eager loading to fetch related rows at\nonce.",
+      "summary": "The N + 1 query problem",
+      "source": "built-in"
+    },
+    {
+      "id": "q-percentile-latency",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "monitoring-and-logging"
+      ],
+      "wordings": [
+        {
+          "text": "Why do teams watch the 99th percentile of response time and not only the average?",
+          "options": [
+            "The average hides the slow tail: 1% of requests taking 5 s barely moves it",
+            "The average is harder to compute",
+            "The 99th percentile is always lower",
+            "Percentiles need no monitoring system"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Users who make many requests meet the slow ones often, and the tail shows overload and\nproblems first. Percentiles such as p50, p95 and p99 describe the spread that one\naverage loses.",
+      "summary": "Tail latency and percentiles",
+      "source": "built-in"
+    },
+    {
+      "id": "q-which-signal",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "monitoring-and-logging"
+      ],
+      "wordings": [
+        {
+          "text": "A request passes through five services and is sometimes slow. Which tool shows how long each service took for one request?",
+          "options": [
+            "Distributed tracing",
+            "A metric of requests per second",
+            "The error log of the first service",
+            "A health check"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A trace follows one request across services with a shared id and times each step.\nMetrics show totals and trends over many requests, and logs record events; the three\ncomplement each other.",
+      "summary": "Metrics, logs and traces",
       "source": "built-in"
     }
   ]

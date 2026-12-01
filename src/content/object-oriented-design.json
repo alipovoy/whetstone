@@ -42,6 +42,11 @@
         "id": "state-machines",
         "name": "State machines",
         "group": "Modelling"
+      },
+      {
+        "id": "value-objects",
+        "name": "Immutability and value objects",
+        "group": "Modelling"
       }
     ]
   },
@@ -130,6 +135,89 @@
         "Keep the list of states the order has been in; its last entry is the current state. history() returns a copy of that list."
       ],
       "summary": "Model an order as a table of allowed state transitions",
+      "source": "built-in"
+    },
+    {
+      "id": "event-bus",
+      "concepts": [
+        "behavioural-patterns",
+        "encapsulation-and-interfaces"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "An event bus",
+          "statement": "Write a class `EventBus` that lets parts of a program react to events without knowing\nabout each other:\n\n- `subscribe(event, handler)` registers `handler`, a function of one argument, for the\n  event name `event`, and returns a function of no arguments that unsubscribes it\n- `publish(event, payload)` calls every handler of `event` with `payload`, in the order\n  they subscribed, and returns how many were called\n\nA handler subscribed twice is called twice, and each subscription is undone by its own\nfunction. Unsubscribing again does nothing. Handlers that subscribe or unsubscribe\nwhile an event is published take effect from the next `publish`.",
+          "examples": [
+            {
+              "input": "subscribe(\"saved\", print), publish(\"saved\", 42)",
+              "output": "42 is printed; publish returns 1"
+            },
+            {
+              "input": "publish(\"unknown\", 1)",
+              "output": "0"
+            }
+          ],
+          "constraints": [
+            "Event names are strings"
+          ]
+        }
+      ],
+      "starter_code": "class EventBus:\n    def subscribe(self, event, handler):\n        pass\n\n    def publish(self, event, payload):\n        pass",
+      "reference_solution": "class EventBus:\n    \"\"\"Calls the handlers subscribed to an event when it is published.\"\"\"\n\n    def __init__(self):\n        self._subscriptions = {}\n\n    def subscribe(self, event, handler):\n        token = object()\n        self._subscriptions.setdefault(event, []).append((token, handler))\n\n        def unsubscribe():\n            self._subscriptions[event] = [\n                entry for entry in self._subscriptions[event] if entry[0] is not token\n            ]\n\n        return unsubscribe\n\n    def publish(self, event, payload):\n        handlers = [handler for _, handler in self._subscriptions.get(event, [])]\n        for handler in handlers:\n            handler(payload)\n        return len(handlers)",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"A subscribed handler gets the payload.\"\"\"\n    bus, seen = EventBus(), []\n    bus.subscribe('saved', seen.append)\n    assert bus.publish('saved', 42) == 1\n    assert seen == [42]\n\n\ndef test_example_2():\n    \"\"\"An event nobody subscribed to.\"\"\"\n    assert EventBus().publish('unknown', 1) == 0\n\n\ndef test_order_and_events():\n    \"\"\"Handlers run in order, and only for their event.\"\"\"\n    bus, seen = EventBus(), []\n    bus.subscribe('a', lambda p: seen.append(('first', p)))\n    bus.subscribe('b', lambda p: seen.append(('other', p)))\n    bus.subscribe('a', lambda p: seen.append(('second', p)))\n    bus.publish('a', 1)\n    assert seen == [('first', 1), ('second', 1)]\n\n\ndef test_unsubscribe():\n    \"\"\"An unsubscribed handler is no longer called; a second unsubscribe is harmless.\"\"\"\n    bus, seen = EventBus(), []\n    stop = bus.subscribe('a', seen.append)\n    stop()\n    stop()\n    assert bus.publish('a', 1) == 0 and seen == []\n\n\ndef test_same_handler_twice():\n    \"\"\"Each subscription is undone on its own.\"\"\"\n    bus, seen = EventBus(), []\n    first = bus.subscribe('a', seen.append)\n    bus.subscribe('a', seen.append)\n    bus.publish('a', 1)\n    first()\n    bus.publish('a', 2)\n    assert seen == [1, 1, 2]\n\n\ndef test_changes_during_publish():\n    \"\"\"A handler that unsubscribes another, and subscribes a third, during a publish.\"\"\"\n    bus, seen = EventBus(), []\n    stops = []\n\n    def first(payload):\n        seen.append('first')\n        stops[0]()\n        bus.subscribe('a', lambda p: seen.append('late'))\n\n    bus.subscribe('a', first)\n    stops.append(bus.subscribe('a', lambda p: seen.append('second')))\n    assert bus.publish('a', None) == 2\n    assert seen == ['first', 'second']\n    seen.clear()\n    bus.publish('a', None)\n    assert seen == ['first', 'late']",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "What must the bus store for each event, and how does an unsubscribe function know which subscription it belongs to?",
+        "Keep a list of subscriptions per event name. Give each subscription its own identity, such as a new object(), so the same handler subscribed twice can be removed once; the returned closure remembers it.",
+        "In publish, copy the list of handlers before calling them, so changes made by handlers apply only to the next publish. This is the observer pattern: publishers and subscribers know only the bus."
+      ],
+      "summary": "Decouple publishers and subscribers with an event bus",
+      "source": "built-in"
+    },
+    {
+      "id": "undo-editor",
+      "concepts": [
+        "behavioural-patterns"
+      ],
+      "difficulty": "Medium",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "A text editor with undo",
+          "statement": "Write a class `Editor` that holds a text, empty at first:\n\n- `text()` returns the text\n- `insert(position, chars)` inserts `chars` before index `position`\n- `delete(position, count)` deletes `count` characters from index `position`, or up to\n  the end when fewer are left\n- `undo()` reverses the last edit not yet undone and returns `true`, or returns\n  `false` when there is none\n- `redo()` repeats the last undone edit and returns `true`, or returns `false` when\n  there is none\n\nA new edit after an undo clears what could be redone. `position` is always from 0 to\nthe length of the text.",
+          "examples": [
+            {
+              "input": "insert(0, \"hello\"), insert(5, \" world\"), undo(), text()",
+              "output": "\"hello\""
+            },
+            {
+              "input": "insert(0, \"abc\"), delete(1, 1), undo(), redo(), text()",
+              "output": "\"ac\""
+            }
+          ],
+          "constraints": [
+            "Up to 10,000 calls"
+          ]
+        }
+      ],
+      "starter_code": "class Editor:\n    def text(self):\n        pass\n\n    def insert(self, position, chars):\n        pass\n\n    def delete(self, position, count):\n        pass\n\n    def undo(self):\n        pass\n\n    def redo(self):\n        pass",
+      "reference_solution": "class Editor:\n    \"\"\"Text with edits that can be undone and redone.\"\"\"\n\n    def __init__(self):\n        self._text = ''\n        # Edits as ('insert' or 'delete', position, characters).\n        self._done = []\n        self._undone = []\n\n    def text(self):\n        return self._text\n\n    def insert(self, position, chars):\n        self._edit(('insert', position, chars))\n\n    def delete(self, position, count):\n        self._edit(('delete', position, self._text[position : position + count]))\n\n    def undo(self):\n        if not self._done:\n            return False\n        kind, position, chars = edit = self._done.pop()\n        self._apply(('delete' if kind == 'insert' else 'insert', position, chars))\n        self._undone.append(edit)\n        return True\n\n    def redo(self):\n        if not self._undone:\n            return False\n        edit = self._undone.pop()\n        self._apply(edit)\n        self._done.append(edit)\n        return True\n\n    def _edit(self, edit):\n        self._apply(edit)\n        self._done.append(edit)\n        self._undone.clear()\n\n    def _apply(self, edit):\n        kind, position, chars = edit\n        if kind == 'insert':\n            self._text = self._text[:position] + chars + self._text[position:]\n        else:\n            self._text = self._text[:position] + self._text[position + len(chars) :]",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"Undo the second insert.\"\"\"\n    editor = Editor()\n    editor.insert(0, 'hello')\n    editor.insert(5, ' world')\n    assert editor.undo() is True\n    assert editor.text() == 'hello'\n\n\ndef test_example_2():\n    \"\"\"Undo a delete, then redo it.\"\"\"\n    editor = Editor()\n    editor.insert(0, 'abc')\n    editor.delete(1, 1)\n    editor.undo()\n    assert editor.text() == 'abc'\n    assert editor.redo() is True\n    assert editor.text() == 'ac'\n\n\ndef test_nothing_to_undo():\n    \"\"\"A new editor has nothing to undo or redo.\"\"\"\n    editor = Editor()\n    assert editor.undo() is False\n    assert editor.redo() is False\n    assert editor.text() == ''\n\n\ndef test_undo_all():\n    \"\"\"Undo every edit, in reverse order.\"\"\"\n    editor = Editor()\n    editor.insert(0, 'ab')\n    editor.insert(1, 'X')\n    editor.delete(0, 2)\n    assert editor.text() == 'b'\n    assert [editor.undo(), editor.text()] == [True, 'aXb']\n    assert [editor.undo(), editor.text()] == [True, 'ab']\n    assert [editor.undo(), editor.text()] == [True, '']\n    assert editor.undo() is False\n\n\ndef test_delete_past_end():\n    \"\"\"Deleting more than is left stops at the end, and undo restores it.\"\"\"\n    editor = Editor()\n    editor.insert(0, 'abcdef')\n    editor.delete(4, 10)\n    assert editor.text() == 'abcd'\n    editor.undo()\n    assert editor.text() == 'abcdef'\n\n\ndef test_new_edit_clears_redo():\n    \"\"\"After an undo, a new edit leaves nothing to redo.\"\"\"\n    editor = Editor()\n    editor.insert(0, 'a')\n    editor.undo()\n    editor.insert(0, 'b')\n    assert editor.redo() is False\n    assert editor.text() == 'b'\n\n\ndef test_many_edits():\n    \"\"\"10,000 edits, all undone, then all redone.\"\"\"\n    editor = Editor()\n    for i in range(5000):\n        editor.insert(0, 'x')\n    for i in range(5000):\n        editor.delete(0, 1)\n    while editor.undo():\n        pass\n    assert editor.text() == ''\n    while editor.redo():\n        pass\n    assert editor.text() == ''\n    editor.undo()\n    assert editor.text() == 'x'",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "What does an edit need to remember so that it can be reversed later?",
+        "Make each edit a small object or tuple: what was done, where, and with which characters. A delete must store the characters it removed, not only the count. This is the command pattern.",
+        "Keep two stacks. An edit applies itself, goes on the done stack and clears the undone stack. undo pops from done, applies the reverse (insert ↔ delete) and pushes onto undone; redo does the opposite."
+      ],
+      "summary": "Undo and redo edits with the command pattern",
       "source": "built-in"
     }
   ],
@@ -539,6 +627,184 @@
       ],
       "explanation": "Three flags allow 8 combinations, and only some of them make sense. One state field can\nonly hold a valid state, and a table of allowed moves keeps every change in one place\nwhere it is easy to check.",
       "summary": "Replacing flags with one state and allowed transitions",
+      "source": "built-in"
+    },
+    {
+      "id": "q-builder",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "creational-patterns"
+      ],
+      "wordings": [
+        {
+          "text": "An HTTP request object has a URL and many optional parts: headers, a body, a timeout, retries. Code builds it step by step: `Request.to(url).header(\"A\", \"1\").timeout(5).build()`. Which pattern is it?",
+          "options": [
+            "Builder",
+            "Factory",
+            "Prototype",
+            "Singleton"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A builder assembles an object with many optional parts step by step and returns it at\nthe end, instead of a constructor with a long list of arguments. In Python, keyword\narguments with defaults often do the same job.",
+      "summary": "The builder pattern",
+      "source": "built-in"
+    },
+    {
+      "id": "q-facade",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "structural-patterns"
+      ],
+      "wordings": [
+        {
+          "text": "Sending an order takes calls to stock, payment, invoicing and shipping classes. A new `Checkout` class offers one method, `place(order)`, which makes those calls. Which pattern is it?",
+          "options": [
+            "Facade",
+            "Adapter",
+            "Proxy",
+            "Composite"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A facade gives one simple entry point to a group of classes. An adapter changes one\ninterface into another that callers expect; a proxy stands in for one object with the\nsame interface.",
+      "summary": "The facade pattern",
+      "source": "built-in"
+    },
+    {
+      "id": "q-proxy",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "structural-patterns"
+      ],
+      "wordings": [
+        {
+          "text": "An `Image` loads a large file in its constructor. A `LazyImage` has the same methods but loads the real image only when `draw()` is first called. Which pattern is it?",
+          "options": [
+            "Proxy",
+            "Decorator",
+            "Facade",
+            "Flyweight"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "A proxy has the interface of the object it stands for and controls access to it: it\nloads it late, checks permissions, or reaches it over a network. A decorator adds\nbehaviour around an object that already exists.",
+      "summary": "The proxy pattern",
+      "source": "built-in"
+    },
+    {
+      "id": "q-template-method",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "behavioural-patterns",
+        "composition-vs-inheritance"
+      ],
+      "wordings": [
+        {
+          "text": "A base class `Report` has `render()`, which calls `header()`, `rows()` and `footer()` in that order. Subclasses override only `rows()`. Which pattern is it?",
+          "options": [
+            "Template method",
+            "Strategy",
+            "Command",
+            "Visitor"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "The base class fixes the steps of an algorithm and subclasses fill in some of them.\nStrategy reaches a similar goal with composition: the varying step is an object passed\nin.",
+      "summary": "The template method pattern",
+      "source": "built-in"
+    },
+    {
+      "id": "q-command-undo",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "behavioural-patterns"
+      ],
+      "wordings": [
+        {
+          "text": "An editor keeps every user action as an object with `run()` and `undo()`, on a stack. Which pattern is it?",
+          "options": [
+            "Command",
+            "Memento",
+            "Observer",
+            "State"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Turning an action into an object lets it be stored, queued, logged and undone. A memento\nstores snapshots of state instead, which is simpler but takes more memory.",
+      "summary": "The command pattern",
+      "source": "built-in"
+    },
+    {
+      "id": "q-value-object",
+      "type": "multiple",
+      "difficulty": "Easy",
+      "concepts": [
+        "value-objects"
+      ],
+      "wordings": [
+        {
+          "text": "Which properties suit a `Money(amount, currency)` value object? Choose all that apply.",
+          "options": [
+            "Two objects with the same amount and currency are equal",
+            "It can not change; operations such as adding return a new object",
+            "Adding amounts in different currencies raises an error",
+            "Each object has an id, so two equal amounts stay different"
+          ]
+        }
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "A value object is defined by its values, not by an identity, so equality compares the\nvalues and the object never changes. It also guards its own rules, such as currencies\nmatching. Entities, such as a customer, have identity.",
+      "summary": "Value objects",
+      "source": "built-in"
+    },
+    {
+      "id": "q-immutable-sharing",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "value-objects"
+      ],
+      "wordings": [
+        {
+          "text": "Why can immutable objects be shared freely between threads, caches and callers?",
+          "options": [
+            "Nobody can change them, so no copies or locks are needed and no one sees a change they did not make",
+            "Python stores them in faster memory",
+            "They are copied automatically when shared",
+            "They can not be shared: each user needs its own copy"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Bugs from shared state come from changes. An object that can not change can be passed\nanywhere and used as a dict key; a \"change\" makes a new object, as with str and tuple.",
+      "summary": "Sharing immutable objects",
       "source": "built-in"
     }
   ]

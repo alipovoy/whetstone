@@ -22,10 +22,109 @@
         "id": "debugging",
         "name": "Debugging approach",
         "group": "Practice"
+      },
+      {
+        "id": "tdd-and-coverage",
+        "name": "TDD and coverage",
+        "group": "Practice"
+      },
+      {
+        "id": "pytest",
+        "name": "pytest",
+        "group": "Tools"
+      },
+      {
+        "id": "mocking",
+        "name": "unittest.mock",
+        "group": "Tools"
       }
     ]
   },
-  "problems": [],
+  "problems": [
+    {
+      "id": "fix-median",
+      "concepts": [
+        "debugging",
+        "choosing-test-cases"
+      ],
+      "difficulty": "Easy",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "Fix the median",
+          "statement": "The starter code has `median(values)`, which should return the median of a non-empty\nlist of numbers: the middle value, or the average of the two middle values when their\ncount is even. It must not change the list it is given.\n\nUsers report wrong medians, and lists that come back changed. Find the cases that\nfail, then fix the function.",
+          "examples": [
+            {
+              "input": "values = [3, 1, 2]",
+              "output": "2"
+            },
+            {
+              "input": "values = [4, 1, 3, 2]",
+              "output": "2.5"
+            }
+          ],
+          "constraints": [
+            "1 <= length of values <= 100,000"
+          ]
+        }
+      ],
+      "starter_code": "def median(values):\n    \"\"\"Return the median of a non-empty list of numbers, leaving the list unchanged.\"\"\"\n    values.sort()\n    middle = len(values) // 2\n    return values[middle]",
+      "reference_solution": "def median(values):\n    \"\"\"Return the median of a non-empty list of numbers, leaving the list unchanged.\"\"\"\n    ordered = sorted(values)\n    middle = len(ordered) // 2\n    if len(ordered) % 2:\n        return ordered[middle]\n    return (ordered[middle - 1] + ordered[middle]) / 2",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"An odd count: the middle value.\"\"\"\n    assert median([3, 1, 2]) == 2\n\n\ndef test_example_2():\n    \"\"\"An even count: the average of the two middle values.\"\"\"\n    assert median([4, 1, 3, 2]) == 2.5\n\n\ndef test_one_value():\n    \"\"\"A single value is its own median.\"\"\"\n    assert median([7]) == 7\n\n\ndef test_two_values():\n    \"\"\"The smallest even count.\"\"\"\n    assert median([10, 0]) == 5\n\n\ndef test_list_unchanged():\n    \"\"\"The given list keeps its order.\"\"\"\n    values = [3, 1, 2]\n    median(values)\n    assert values == [3, 1, 2]\n\n\ndef test_negative_and_repeated():\n    \"\"\"Negative and repeated values.\"\"\"\n    assert median([-5, -1, -5, 2]) == -3\n\n\ndef test_long_list():\n    \"\"\"100,000 values.\"\"\"\n    assert median(list(range(100000, 0, -1))) == 50000.5",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "Before changing the code, list the kinds of input it might get wrong. What about the length of the list, and the list itself after the call?",
+        "Two bugs: an even count returns one of the middle values instead of their average, and values.sort() sorts the caller's list in place.",
+        "Sort a copy with sorted(values). For an even count, return (ordered[middle - 1] + ordered[middle]) / 2. Each failing case is worth keeping as a test, so the bug can not come back."
+      ],
+      "summary": "Find and fix the bugs in a median function",
+      "source": "built-in"
+    },
+    {
+      "id": "in-memory-store",
+      "concepts": [
+        "test-doubles"
+      ],
+      "difficulty": "Easy",
+      "language": "python",
+      "wordings": [
+        {
+          "title": "A fake user store",
+          "statement": "The real user store saves users in a database, which is slow to use in tests. Write\n`InMemoryUserStore`, a fake that keeps users in memory and behaves like the real\nstore:\n\n- `add(email, name)` stores a user and returns its id: 1 for the first user, then 2,\n  3, and so on. It raises `DuplicateEmail` when a user with that email is already\n  stored; emails compare without regard to case\n- `get(user_id)` returns the user as a dict `{\"id\": ..., \"email\": ..., \"name\": ...}`;\n  changing that dict doesn't change the store. An unknown id raises `KeyError`\n- `find_by_email(email)` returns the user the same way, or `null` when there is none\n\n`DuplicateEmail` is a subclass of `ValueError`; the starter code defines it.",
+          "examples": [
+            {
+              "input": "add(\"ann@example.com\", \"Ann\"), get(1)",
+              "output": "{\"id\": 1, \"email\": \"ann@example.com\", \"name\": \"Ann\"}"
+            },
+            {
+              "input": "add(\"ann@example.com\", \"Ann\"), add(\"ANN@example.com\", \"Annie\")",
+              "output": "DuplicateEmail"
+            }
+          ],
+          "constraints": [
+            "Up to 10,000 users"
+          ]
+        }
+      ],
+      "starter_code": "class DuplicateEmail(ValueError):\n    \"\"\"A user with this email is already stored.\"\"\"\n\n\nclass InMemoryUserStore:\n    def add(self, email, name):\n        pass\n\n    def get(self, user_id):\n        pass\n\n    def find_by_email(self, email):\n        pass",
+      "reference_solution": "class DuplicateEmail(ValueError):\n    \"\"\"A user with this email is already stored.\"\"\"\n\n\nclass InMemoryUserStore:\n    \"\"\"Users kept in memory, with the behaviour of the real store.\"\"\"\n\n    def __init__(self):\n        self._users = {}\n        self._ids_by_email = {}\n\n    def add(self, email, name):\n        key = email.lower()\n        if key in self._ids_by_email:\n            raise DuplicateEmail(email)\n        user_id = len(self._users) + 1\n        self._users[user_id] = {'id': user_id, 'email': email, 'name': name}\n        self._ids_by_email[key] = user_id\n        return user_id\n\n    def get(self, user_id):\n        return dict(self._users[user_id])\n\n    def find_by_email(self, email):\n        user_id = self._ids_by_email.get(email.lower())\n        return None if user_id is None else self.get(user_id)",
+      "tests": "from solution import *\n\n\ndef register(store, email, name):\n    \"\"\"The code under test: signs a user up once, whatever the case of the email.\"\"\"\n    existing = store.find_by_email(email)\n    if existing is not None:\n        return existing['id'], False\n    return store.add(email, name), True\n\n\ndef test_example_1():\n    \"\"\"A stored user comes back by id.\"\"\"\n    store = InMemoryUserStore()\n    assert store.add('ann@example.com', 'Ann') == 1\n    assert store.get(1) == {'id': 1, 'email': 'ann@example.com', 'name': 'Ann'}\n\n\ndef test_example_2():\n    \"\"\"The same email in another case is a duplicate.\"\"\"\n    store = InMemoryUserStore()\n    store.add('ann@example.com', 'Ann')\n    try:\n        store.add('ANN@example.com', 'Annie')\n    except DuplicateEmail as error:\n        assert isinstance(error, ValueError)\n    else:\n        raise AssertionError('no DuplicateEmail was raised')\n\n\ndef test_ids_count_up():\n    \"\"\"Ids are 1, 2, 3.\"\"\"\n    store = InMemoryUserStore()\n    assert [store.add(f'u{i}@x.io', 'U') for i in range(3)] == [1, 2, 3]\n\n\ndef test_unknown_id():\n    \"\"\"An unknown id raises KeyError.\"\"\"\n    try:\n        InMemoryUserStore().get(1)\n    except KeyError:\n        return\n    raise AssertionError('no KeyError was raised')\n\n\ndef test_find_by_email():\n    \"\"\"Found in any case, None when missing.\"\"\"\n    store = InMemoryUserStore()\n    store.add('Bob@Example.com', 'Bob')\n    assert store.find_by_email('bob@example.com')['name'] == 'Bob'\n    assert store.find_by_email('carl@example.com') is None\n\n\ndef test_returned_dict_is_a_copy():\n    \"\"\"Changing a returned user leaves the store as it was.\"\"\"\n    store = InMemoryUserStore()\n    store.add('ann@example.com', 'Ann')\n    store.get(1)['name'] = 'Changed'\n    store.find_by_email('ann@example.com')['name'] = 'Changed'\n    assert store.get(1)['name'] == 'Ann'\n\n\ndef test_stores_apart():\n    \"\"\"Each store starts empty.\"\"\"\n    InMemoryUserStore().add('ann@example.com', 'Ann')\n    assert InMemoryUserStore().find_by_email('ann@example.com') is None\n\n\ndef test_with_the_code_under_test():\n    \"\"\"register signs up once, through the fake.\"\"\"\n    store = InMemoryUserStore()\n    assert register(store, 'ann@example.com', 'Ann') == (1, True)\n    assert register(store, 'Ann@Example.com', 'Ann') == (1, False)\n    assert register(store, 'bob@example.com', 'Bob') == (2, True)\n\n\ndef test_many_users():\n    \"\"\"10,000 users.\"\"\"\n    store = InMemoryUserStore()\n    for i in range(10000):\n        store.add(f'user{i}@example.com', f'User {i}')\n    assert store.find_by_email('USER9999@example.com')['id'] == 10000",
+      "visible_tests": [
+        "test_example_1",
+        "test_example_2"
+      ],
+      "hints": [
+        "A fake is only useful if code that works with it also works with the real thing. Which behaviours of the real store must the fake copy?",
+        "All of the contract: ids from 1, the duplicate check without regard to case, the errors, and returning copies so tests can not change stored data by accident.",
+        "Keep users in a dict by id and a second dict from lowercase email to id, so both lookups are O(1). Return dict(user) for a copy. Unlike a mock, a fake works: it needs no setup per test."
+      ],
+      "summary": "Write an in-memory fake that keeps the real contract",
+      "source": "built-in"
+    }
+  ],
   "questions": [
     {
       "id": "q-test-pyramid",
@@ -282,6 +381,185 @@
       ],
       "explanation": "Test the commit in the middle: the result shows which half holds the cause. Halving 200\nreaches one commit in about log₂ 200 ≈ 8 steps; version control tools can drive this\nsearch, for example `git bisect`.",
       "summary": "Finding the commit that caused a bug by binary search",
+      "source": "built-in"
+    },
+    {
+      "id": "q-parametrize",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "pytest"
+      ],
+      "wordings": [
+        {
+          "text": "What does `@pytest.mark.parametrize(\"text, expected\", [(\"a\", 1), (\"\", 0)])` do to the test function under it?",
+          "options": [
+            "Runs it once per pair, with text and expected set from the pair, each reported as its own test",
+            "Runs it once with both pairs in a list",
+            "Skips it unless both pairs pass",
+            "Marks it to run in parallel"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Parametrizing turns one test into several cases, so a failure names the case that\nfailed and the others still run, unlike a loop inside one test.",
+      "summary": "Parametrized tests in pytest",
+      "source": "built-in"
+    },
+    {
+      "id": "q-fixture-scope",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "pytest"
+      ],
+      "wordings": [
+        {
+          "text": "A pytest fixture that opens a database connection is declared with `@pytest.fixture(scope=\"module\")`. Ten tests in one file use it. How often is it set up?",
+          "options": [
+            "Once for the file",
+            "Ten times",
+            "Once for the whole test run",
+            "Only if a test fails"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "The default scope is \"function\": a fresh fixture for each test. Wider scopes, \"module\"\nor \"session\", share one, which is faster but lets tests affect each other through it.",
+      "summary": "Fixture scope in pytest",
+      "source": "built-in"
+    },
+    {
+      "id": "q-patch-where-used",
+      "type": "single",
+      "difficulty": "Hard",
+      "concepts": [
+        "mocking"
+      ],
+      "wordings": [
+        {
+          "text": "`shop/orders.py` has `from shop.mail import send` and calls `send(...)`. A test of `orders` must replace `send` with a mock. What should it patch?",
+          "options": [
+            "`shop.orders.send`",
+            "`shop.mail.send`",
+            "`send`",
+            "`shop.mail`"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`from shop.mail import send` copies the name into `shop.orders` at import time, so\n`orders` looks it up there. Patching `shop.mail.send` changes the name in the other\nmodule only. Patch where a name is looked up, not where it is defined.",
+      "summary": "Patch where the name is used",
+      "source": "built-in"
+    },
+    {
+      "id": "q-mock-side-effect",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "mocking"
+      ],
+      "wordings": [
+        {
+          "text": "A test needs a mocked `fetch` to fail with `TimeoutError` on its first call and return `\"ok\"` on its second. Which setup does that?",
+          "options": [
+            "`fetch = Mock(side_effect=[TimeoutError(), \"ok\"])`",
+            "`fetch = Mock(return_value=[TimeoutError(), \"ok\"])`",
+            "`fetch = Mock(return_value=\"ok\", raises=TimeoutError)`",
+            "`fetch = Mock(); fetch.calls = [TimeoutError(), \"ok\"]`"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "`side_effect` can be an exception to raise, a function to call, or an iterable whose\nitems are used one per call: an exception item is raised, any other is returned.\n`return_value` is returned as it is.",
+      "summary": "Mocks that fail and then succeed",
+      "source": "built-in"
+    },
+    {
+      "id": "q-tdd-cycle",
+      "type": "single",
+      "difficulty": "Easy",
+      "concepts": [
+        "tdd-and-coverage"
+      ],
+      "wordings": [
+        {
+          "text": "In test-driven development, what is the order of one cycle?",
+          "options": [
+            "Write a failing test, make it pass with the simplest code, then refactor",
+            "Write the code, write tests for it, then refactor",
+            "Refactor, write a test, then write the code",
+            "Write all tests for a feature, then all the code"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Red, green, refactor. Seeing the test fail first shows that it can fail; the\nrefactoring step is safe because the tests stay green.",
+      "summary": "The red, green, refactor cycle",
+      "source": "built-in"
+    },
+    {
+      "id": "q-coverage-limits",
+      "type": "multiple",
+      "difficulty": "Medium",
+      "concepts": [
+        "tdd-and-coverage",
+        "choosing-test-cases"
+      ],
+      "wordings": [
+        {
+          "text": "A module has 100% line coverage. Which can still be wrong? Choose all that apply.",
+          "options": [
+            "A branch condition that is never false in any test",
+            "A boundary such as `<` written where `<=` is needed",
+            "A test that runs the code but asserts nothing",
+            "A line that no test runs"
+          ]
+        }
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "explanation": "Coverage shows what ran, not what was checked. Branch coverage finds conditions taken\nonly one way; boundary cases and real assertions still need choosing. Mutation testing\nchecks whether tests notice small changes to the code.",
+      "summary": "What coverage does not show",
+      "source": "built-in"
+    },
+    {
+      "id": "q-property-based",
+      "type": "single",
+      "difficulty": "Medium",
+      "concepts": [
+        "tdd-and-coverage",
+        "choosing-test-cases"
+      ],
+      "wordings": [
+        {
+          "text": "A property-based test (for example with Hypothesis) checks that `decode(encode(text)) == text`. What does the tool do?",
+          "options": [
+            "Generates many inputs, and shrinks a failing one to a small example",
+            "Runs the test once with a random text",
+            "Proves the property for every possible text",
+            "Checks only the examples in the docstring"
+          ]
+        }
+      ],
+      "answers": [
+        0
+      ],
+      "explanation": "Instead of picking examples, you state a property that must hold for all inputs; the\ntool searches for a counterexample, edge cases first, and reports the smallest one it\nfinds. It finds bugs but proves nothing.",
+      "summary": "Property-based testing",
       "source": "built-in"
     }
   ]
