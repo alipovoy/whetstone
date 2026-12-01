@@ -13,7 +13,13 @@ import { problemStatus } from '@/core/problems'
 import { failureText, hintCap, MAX_HINTS } from '@/core/scoring'
 import type { Problem, Topic } from '@/content/schema'
 import type { Runner } from '@/runner/pyodide'
-import { RUN_LIMIT_MS, type RunnerStatus, type RunResult, type TestResult } from '@/runner/types'
+import {
+  RUN_LIMIT_MS,
+  type RunnerStatus,
+  type RunResult,
+  type TestCaseResult,
+  type TestResult,
+} from '@/runner/types'
 import { CodeEditor } from './CodeEditor'
 import { Countdown } from './Countdown'
 import { Icon } from './icons'
@@ -130,7 +136,7 @@ export function ProblemPage({ topic, problem, initial, attempts, runner, onSave,
     act(async () => {
       const result = await runner.test(attempt.code, problem.tests, [], RUN_LIMIT_MS)
       // Python failing to start is not the solution's fault, so the attempt stays open.
-      if (result.error && !result.timedOut) {
+      if (!result.ran) {
         setOutcome({ kind: 'failed', error: result.error })
         return
       }
@@ -260,21 +266,23 @@ function Hints({ hints, onMore, nextCap, disabled }: HintsProps) {
 }
 
 function testsProblem(result: TestResult): string | undefined {
+  if (!result.ran) return result.error
   return (
     result.error ?? result.loadError ?? (result.testsError && failureText(result.testsError, true))
   )
 }
 
-const passedCount = (tests: TestResult['tests']) => tests.filter((t) => t.passed).length
+const passedCount = (tests: TestCaseResult[]) => tests.filter((t) => t.passed).length
 
 function outcomeSummary(outcome: Outcome): string {
   if (outcome.kind === 'failed') return 'Grading could not start'
   if (outcome.kind === 'run') {
-    const { stdout, error } = outcome.result
+    const { error } = outcome.result
+    const stdout = outcome.result.ran && outcome.result.stdout
     return error ? 'Run failed' : stdout ? 'Output' : 'No output'
   }
   const { result } = outcome
-  if (testsProblem(result)) return 'Tests could not run'
+  if (!result.ran || testsProblem(result)) return 'Tests could not run'
   return `Tests ${passedCount(result.tests)} of ${result.tests.length} passed`
 }
 
@@ -287,7 +295,8 @@ function OutcomeView({ outcome, visible }: { outcome: Outcome; visible: string[]
     )
   }
   if (outcome.kind === 'run') {
-    const { stdout, error } = outcome.result
+    const { error } = outcome.result
+    const stdout = outcome.result.ran && outcome.result.stdout
     return (
       <section aria-label="Output">
         {stdout && <pre className="bg-body-tertiary p-2 rounded">{stdout}</pre>}
@@ -310,7 +319,7 @@ function OutcomeView({ outcome, visible }: { outcome: Outcome; visible: string[]
           <pre className="mb-0">{problemText}</pre>
         </Alert>
       )}
-      {!problemText && <TestList tests={result.tests} visible={visible} />}
+      {result.ran && !problemText && <TestList tests={result.tests} visible={visible} />}
     </section>
   )
 }
@@ -345,7 +354,7 @@ export function GradeDetails({ grade }: { grade: Grade }) {
   )
 }
 
-function TestList({ tests, visible }: { tests: TestResult['tests']; visible: string[] }) {
+function TestList({ tests, visible }: { tests: TestCaseResult[]; visible: string[] }) {
   const passed = passedCount(tests)
   return (
     <>

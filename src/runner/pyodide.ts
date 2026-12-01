@@ -61,18 +61,23 @@ export class PyodideRunner {
 
   async run(code: string, limitMs: number): Promise<RunResult> {
     const outcome = await this.enqueue({ type: 'run', code }, limitMs)
-    if ('error' in outcome) return { stdout: '', error: outcome.error, timedOut: outcome.timedOut }
+    if ('error' in outcome)
+      return outcome.timedOut
+        ? { ran: true, stdout: '', error: outcome.error }
+        : { ran: false, error: outcome.error }
     const result = JSON.parse(outcome.json) as HarnessRun
-    return { stdout: result.stdout, error: result.error ?? undefined }
+    return { ran: true, stdout: result.stdout, error: result.error ?? undefined }
   }
 
   async test(code: string, tests: string, only: string[], limitMs: number): Promise<TestResult> {
     const outcome = await this.enqueue({ type: 'test', code, tests, only }, limitMs)
-    if ('error' in outcome) {
-      return { tests: [], stdout: '', error: outcome.error, timedOut: outcome.timedOut }
-    }
+    if ('error' in outcome)
+      return outcome.timedOut
+        ? { ran: true, tests: [], stdout: '', error: outcome.error }
+        : { ran: false, error: outcome.error }
     const result = JSON.parse(outcome.json) as HarnessTests
     return {
+      ran: true,
       stdout: result.stdout,
       loadError: result.load_error ?? undefined,
       testsError: result.tests_error ?? undefined,
