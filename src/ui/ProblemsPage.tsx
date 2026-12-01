@@ -23,8 +23,7 @@ interface Props {
   attempts: Attempt[]
   filter: ItemFilter
   onFilter: (filter: ItemFilter) => void
-  onStart: (topic: Topic, problem: Problem) => void
-  onResume: (topic: Topic, problem: Problem) => void
+  onTry: (topic: Topic, problem: Problem) => void
   onDiscard: (topic: Topic, problem: Problem) => void
 }
 
@@ -33,17 +32,16 @@ export function ProblemsPage({
   attempts,
   filter: asked,
   onFilter: change,
-  onStart,
-  onResume,
+  onTry,
   onDiscard,
 }: Props) {
   const entries = useMemo(() => problemEntries(topics, attempts), [topics, attempts])
   const { filter, shown, onFilter } = filterList(asked, entries, PROBLEM_STATUSES, change)
 
-  const open = (e: ProblemEntry) =>
-    e.status === 'in-progress' ? onResume(e.topic, e.problem) : onStart(e.topic, e.problem)
-  // An open attempt is resumed, so a random pick never throws away work.
-  const random = () => open(shown[Math.floor(Math.random() * shown.length)])
+  const random = () => {
+    const pick = shown[Math.floor(Math.random() * shown.length)]
+    onTry(pick.topic, pick.problem)
+  }
 
   return (
     <>
@@ -93,8 +91,7 @@ export function ProblemsPage({
                   <ProblemRow
                     key={`${e.topic.id}/${e.problem.id}`}
                     entry={e}
-                    onStart={() => onStart(e.topic, e.problem)}
-                    onResume={() => onResume(e.topic, e.problem)}
+                    onTry={() => onTry(e.topic, e.problem)}
                     onDiscard={() => {
                       if (confirm(`Discard your work on "${e.title}"?`))
                         onDiscard(e.topic, e.problem)
@@ -112,12 +109,11 @@ export function ProblemsPage({
 
 interface ProblemRowProps {
   entry: ProblemEntry
-  onStart: () => void
-  onResume: () => void
+  onTry: () => void
   onDiscard: () => void
 }
 
-function ProblemRow({ entry, onStart, onResume, onDiscard }: ProblemRowProps) {
+function ProblemRow({ entry, onTry, onDiscard }: ProblemRowProps) {
   const { topic, problem, title, concepts, graded, status } = entry
   const unfinished = status === 'in-progress'
   return (
@@ -143,7 +139,7 @@ function ProblemRow({ entry, onStart, onResume, onDiscard }: ProblemRowProps) {
       <div className="ws-problem-actions">
         {unfinished ? (
           <>
-            <Button size="sm" aria-label={`Resume ${title}`} onClick={onResume}>
+            <Button size="sm" aria-label={`Resume ${title}`} onClick={onTry}>
               Resume
             </Button>
             <Button
@@ -156,12 +152,7 @@ function ProblemRow({ entry, onStart, onResume, onDiscard }: ProblemRowProps) {
             </Button>
           </>
         ) : (
-          <Button
-            size="sm"
-            variant="outline-primary"
-            aria-label={`Start ${title}`}
-            onClick={onStart}
-          >
+          <Button size="sm" variant="outline-primary" aria-label={`Start ${title}`} onClick={onTry}>
             Start
           </Button>
         )}

@@ -106,20 +106,15 @@ export function App({ runner, storage }: Props) {
     [topics],
   )
 
-  // The address of a problem opens its latest attempt, so starting one saves it first.
-  const start = (topic: Topic, problem: Problem) => {
-    attemptRecords.put(
-      startAttempt(crypto.randomUUID(), topic.id, problem, problem.starter_code, Date.now()),
-    )
-    navigate({ page: 'solve', topic: topic.id, problem: problem.id })
-  }
-  const resume = (topic: Topic, problem: Problem) =>
-    navigate({ page: 'solve', topic: topic.id, problem: problem.id })
   // An open attempt is resumed, so trying a problem never throws away work.
+  // The address of a problem opens its latest attempt, so starting one saves it first.
   const tryProblem = (topic: Topic, problem: Problem) => {
     const latest = latestAttempt(attempts, topic.id, problem.id)
-    if (latest && !latest.grade) resume(topic, problem)
-    else start(topic, problem)
+    if (!latest || latest.grade)
+      attemptRecords.put(
+        startAttempt(crypto.randomUUID(), topic.id, problem, problem.starter_code, Date.now()),
+      )
+    navigate({ page: 'solve', topic: topic.id, problem: problem.id })
   }
   // Every open attempt goes: Start over, before Discard replaced it, left one behind the latest.
   const discard = (topic: Topic, problem: Problem) => {
@@ -240,13 +235,7 @@ export function App({ runner, storage }: Props) {
           </div>
         )}
         {route.page === 'home' && (
-          <HomePage
-            topics={enabled}
-            attempts={attempts}
-            quizzes={quizzes}
-            onStart={start}
-            onResume={resume}
-          />
+          <HomePage topics={enabled} attempts={attempts} quizzes={quizzes} onTry={tryProblem} />
         )}
         {route.page === 'solve' &&
           (owner && target ? (
@@ -274,8 +263,7 @@ export function App({ runner, storage }: Props) {
               attempts={attempts}
               filter={route.filter ?? {}}
               onFilter={(filter) => replaceRoute({ page: 'problems', filter })}
-              onStart={start}
-              onResume={resume}
+              onTry={tryProblem}
               onDiscard={discard}
             />
           </div>

@@ -652,6 +652,14 @@ describe('Layout', () => {
     expect(screen.getByRole('button', { name: 'Grade' })).toBeInTheDocument()
   })
 
+  it('resumes the open attempt when Home picks its problem', async () => {
+    const open = startAttempt('open', 't', topic.problems[0], 'def f(x):\n    return 7', 5)
+    renderApp(fakeRunner(), { attempts: [open] }, { page: 'home' })
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Random problem' }))
+    expect(screen.getByRole('textbox', { name: 'Solution code' })).toHaveTextContent('return 7')
+  })
+
   it('opens the latest attempt at the address of a problem, as after a reload', () => {
     const open = startAttempt(
       crypto.randomUUID(),
