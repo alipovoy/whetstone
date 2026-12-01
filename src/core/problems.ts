@@ -134,3 +134,19 @@ export function applicableFilter(
   const type = entries.some((e) => e.type && e.type === filter.type) ? filter.type : undefined
   return { ...filter, topic, offConcepts: off.length ? off : undefined, status, source, type }
 }
+
+// A list as asked to be filtered: the filter as it applies, what it shows, and how to change it
+// so it applies.
+export function filterList<T extends Filterable>(
+  asked: ItemFilter,
+  entries: T[],
+  statuses: readonly ProblemStatus[],
+  onFilter: (filter: ItemFilter) => void,
+) {
+  const filter = applicableFilter(asked, entries, statuses)
+  return {
+    filter,
+    shown: filterEntries(entries, filter),
+    onFilter: (change: ItemFilter) => onFilter(applicableFilter(change, entries, statuses)),
+  }
+}

@@ -3,8 +3,7 @@ import { Button } from 'react-bootstrap'
 import type { Problem, Topic, TopicFile } from '@/content/schema'
 import type { Attempt } from '@/core/attempt'
 import {
-  applicableFilter,
-  filterEntries,
+  filterList,
   problemEntries,
   PROBLEM_STATUSES,
   type ProblemEntry,
@@ -33,15 +32,13 @@ export function ProblemsPage({
   topics,
   attempts,
   filter: asked,
-  onFilter,
+  onFilter: change,
   onStart,
   onResume,
   onDiscard,
 }: Props) {
   const entries = useMemo(() => problemEntries(topics, attempts), [topics, attempts])
-  const filter = applicableFilter(asked, entries)
-  const shown = filterEntries(entries, filter)
-  const filtered = Object.values(filter).some(Boolean)
+  const { filter, shown, onFilter } = filterList(asked, entries, PROBLEM_STATUSES, change)
 
   const open = (e: ProblemEntry) =>
     e.status === 'in-progress' ? onResume(e.topic, e.problem) : onStart(e.topic, e.problem)
@@ -66,26 +63,16 @@ export function ProblemsPage({
             entries={entries}
             statuses={STATUSES}
             filter={filter}
-            onFilter={(f) => onFilter(applicableFilter(f, entries))}
-          >
-            <p className="ws-count" aria-live="polite">
-              {filtered
-                ? `${shown.length} of ${entries.length} problems`
-                : `${entries.length} problems`}
-            </p>
-            <Button
-              variant="link"
-              className="ms-auto"
-              disabled={!filtered}
-              onClick={() => onFilter({})}
-            >
-              Clear filters
-            </Button>
-            <Button onClick={random} disabled={shown.length === 0}>
-              <Icon name="shuffle" />
-              Start a random one
-            </Button>
-          </Filters>
+            onFilter={onFilter}
+            shown={shown.length}
+            noun="problem"
+            actions={
+              <Button onClick={random} disabled={shown.length === 0}>
+                <Icon name="shuffle" />
+                Start a random one
+              </Button>
+            }
+          />
           <section className="ws-panel" aria-label="Problems">
             {shown.length === 0 ? (
               <EmptyState

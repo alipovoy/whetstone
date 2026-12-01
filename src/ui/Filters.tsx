@@ -8,28 +8,48 @@ import {
   type ItemFilter,
   type ProblemStatus,
 } from '@/core/problems'
-import { toggled } from './format'
+import { plural, toggled } from './format'
 
 // Typing writes the address after a pause: browsers limit how often a page may replace it.
 const SEARCH_DELAY_MS = 300
 
 interface Props {
   entries: Filterable[]
-  statuses?: { value: ProblemStatus; label: string }[]
-  sources?: { value: Source; label: string }[]
-  types?: { value: QuestionType; label: string }[]
+  statuses?: Option<ProblemStatus>[]
+  sources?: Option<Source>[]
+  types?: Option<QuestionType>[]
   filter: ItemFilter
   onFilter: (filter: ItemFilter) => void
-  children: ReactNode
+  // How many entries the filter shows, counted in `noun`s.
+  shown: number
+  noun: string
+  // Beside the count, and after Clear filters.
+  children?: ReactNode
+  actions?: ReactNode
 }
 
 // Search, topic, concepts, difficulty, and those of status, type and source given; the topics and
 // concepts are those of the entries.
-export function Filters({ entries, statuses, sources, types, filter, onFilter, children }: Props) {
+export function Filters({
+  entries,
+  statuses,
+  sources,
+  types,
+  filter,
+  onFilter,
+  shown,
+  noun,
+  children,
+  actions,
+}: Props) {
   const id = useId()
-  const topics = [...new Map(entries.map((e) => [e.topic.id, e.topic.name])).entries()]
+  const topics = [...new Map(entries.map((e) => [e.topic.id, e.topic.name])).entries()].map(
+    ([value, label]) => ({ value, label }),
+  )
   const groups = conceptGroups(entries, filter.topic)
   const set = (change: ItemFilter) => onFilter({ ...filter, ...change })
+  const filtered = Object.values(filter).some(Boolean)
+  const total = plural(entries.length, noun)
 
   return (
     <section className="ws-panel ws-filters" aria-label="Filters">
@@ -38,20 +58,13 @@ export function Filters({ entries, statuses, sources, types, filter, onFilter, c
           <Form.Label>Search</Form.Label>
           <SearchField value={filter.search ?? ''} onChange={(search) => set({ search })} />
         </Form.Group>
-        <Form.Group controlId={`${id}-topic`}>
-          <Form.Label>Topic</Form.Label>
-          <Form.Select
-            value={filter.topic ?? ''}
-            onChange={(e) => set({ topic: e.target.value || undefined })}
-          >
-            <option value="">All topics</option>
-            {topics.map(([topicId, name]) => (
-              <option key={topicId} value={topicId}>
-                {name}
-              </option>
-            ))}
-          </Form.Select>
-        </Form.Group>
+        <OptionSelect
+          label="Topic"
+          any="All topics"
+          options={topics}
+          value={filter.topic}
+          onChange={(topic) => set({ topic })}
+        />
         <ConceptsField
           groups={groups}
           off={filter.offConcepts ?? []}
@@ -75,60 +88,89 @@ export function Filters({ entries, statuses, sources, types, filter, onFilter, c
           </div>
         </div>
         {statuses && (
-          <Form.Group controlId={`${id}-status`}>
-            <Form.Label>Status</Form.Label>
-            <Form.Select
-              value={filter.status ?? ''}
-              onChange={(e) =>
-                set({ status: statuses.find((s) => s.value === e.target.value)?.value })
-              }
-            >
-              <option value="">Any status</option>
-              {statuses.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </Form.Select>
-          </Form.Group>
+          <OptionSelect
+            label="Status"
+            any="Any status"
+            options={statuses}
+            value={filter.status}
+            onChange={(status) => set({ status })}
+          />
         )}
         {types && (
-          <Form.Group controlId={`${id}-type`}>
-            <Form.Label>Type</Form.Label>
-            <Form.Select
-              value={filter.type ?? ''}
-              onChange={(e) => set({ type: types.find((t) => t.value === e.target.value)?.value })}
-            >
-              <option value="">Any type</option>
-              {types.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </Form.Select>
-          </Form.Group>
+          <OptionSelect
+            label="Type"
+            any="Any type"
+            options={types}
+            value={filter.type}
+            onChange={(type) => set({ type })}
+          />
         )}
         {sources && (
-          <Form.Group controlId={`${id}-source`}>
-            <Form.Label>Source</Form.Label>
-            <Form.Select
-              value={filter.source ?? ''}
-              onChange={(e) =>
-                set({ source: sources.find((s) => s.value === e.target.value)?.value })
-              }
-            >
-              <option value="">Any source</option>
-              {sources.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </Form.Select>
-          </Form.Group>
+          <OptionSelect
+            label="Source"
+            any="Any source"
+            options={sources}
+            value={filter.source}
+            onChange={(source) => set({ source })}
+          />
         )}
       </div>
-      <div className="ws-filter-foot">{children}</div>
+      <div className="ws-filter-foot">
+        <p className="ws-count" aria-live="polite">
+          {filtered ? `${shown} of ${total}` : total}
+        </p>
+        {children}
+        <Button
+          variant="link"
+          className="ms-auto"
+          disabled={!filtered}
+          onClick={() => onFilter({})}
+        >
+          Clear filters
+        </Button>
+        {actions}
+      </div>
     </section>
+  )
+}
+
+interface Option<V extends string> {
+  value: V
+  label: string
+}
+
+interface OptionSelectProps<V extends string> {
+  label: string
+  // The first choice, which sets no value.
+  any: string
+  options: Option<V>[]
+  value?: V
+  onChange: (value?: V) => void
+}
+
+function OptionSelect<V extends string>({
+  label,
+  any,
+  options,
+  value,
+  onChange,
+}: OptionSelectProps<V>) {
+  const id = useId()
+  return (
+    <Form.Group controlId={id}>
+      <Form.Label>{label}</Form.Label>
+      <Form.Select
+        value={value ?? ''}
+        onChange={(e) => onChange(options.find((o) => o.value === e.target.value)?.value)}
+      >
+        <option value="">{any}</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </Form.Select>
+    </Form.Group>
   )
 }
 

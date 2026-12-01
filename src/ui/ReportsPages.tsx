@@ -3,7 +3,7 @@ import { Button } from 'react-bootstrap'
 import type { Topic } from '@/content/schema'
 import { formatClock, type Attempt, type Grade } from '@/core/attempt'
 import { HISTORY_STATUSES, historyEntries, type HistoryEntry } from '@/core/history'
-import { applicableFilter, filterEntries, type ItemFilter } from '@/core/problems'
+import { filterList, type ItemFilter } from '@/core/problems'
 import { quizTopics, type Quiz } from '@/core/quiz'
 import { Filters } from './Filters'
 import { formatWhen as when, plural } from './format'
@@ -16,7 +16,6 @@ import type { Route } from './route'
 const STATUSES = statusOptions(HISTORY_STATUSES)
 
 const hintsText = (n: number) => (n === 0 ? 'No hints' : plural(n, 'hint'))
-const attemptsText = (n: number) => plural(n, 'graded attempt')
 
 interface CodingProps {
   topics: Topic[]
@@ -25,11 +24,9 @@ interface CodingProps {
   onFilter: (filter: ItemFilter) => void
 }
 
-export function CodingReport({ topics, attempts, filter: asked, onFilter }: CodingProps) {
+export function CodingReport({ topics, attempts, filter: asked, onFilter: change }: CodingProps) {
   const entries = useMemo(() => historyEntries(topics, attempts), [topics, attempts])
-  const filter = applicableFilter(asked, entries, HISTORY_STATUSES)
-  const shown = filterEntries(entries, filter)
-  const filtered = Object.values(filter).some(Boolean)
+  const { filter, shown, onFilter } = filterList(asked, entries, HISTORY_STATUSES, change)
 
   return (
     <section aria-labelledby="report-title" className="ws-report-page">
@@ -48,22 +45,10 @@ export function CodingReport({ topics, attempts, filter: asked, onFilter }: Codi
             entries={entries}
             statuses={STATUSES}
             filter={filter}
-            onFilter={(f) => onFilter(applicableFilter(f, entries, HISTORY_STATUSES))}
-          >
-            <p className="ws-count" aria-live="polite">
-              {filtered
-                ? `${shown.length} of ${attemptsText(entries.length)}`
-                : attemptsText(entries.length)}
-            </p>
-            <Button
-              variant="link"
-              className="ms-auto"
-              disabled={!filtered}
-              onClick={() => onFilter({})}
-            >
-              Clear filters
-            </Button>
-          </Filters>
+            onFilter={onFilter}
+            shown={shown.length}
+            noun="graded attempt"
+          />
           <section className="ws-panel" aria-label="Graded attempts">
             {shown.length === 0 ? (
               <EmptyState
