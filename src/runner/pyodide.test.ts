@@ -93,7 +93,7 @@ describe('PyodideRunner', () => {
       id: latest().lastJob.id,
       json: runJson({ stdout: '1\n', ms: 3 }),
     })
-    expect(await result).toEqual({ stdout: '1\n', error: undefined })
+    expect(await result).toEqual({ ran: true, stdout: '1\n', error: undefined })
   })
 
   it('returns the user error from a run', async () => {
@@ -106,7 +106,10 @@ describe('PyodideRunner', () => {
       id: latest().lastJob.id,
       json: runJson({ error: 'ZeroDivisionError: division by zero' }),
     })
-    expect((await result).error).toBe('ZeroDivisionError: division by zero')
+    expect(await result).toMatchObject({
+      ran: true,
+      error: 'ZeroDivisionError: division by zero',
+    })
   })
 
   it('runs tests and maps the results', async () => {
@@ -133,6 +136,7 @@ describe('PyodideRunner', () => {
     latest().send({ type: 'result', id: latest().lastJob.id, json: JSON.stringify(harness) })
 
     expect(await result).toEqual({
+      ran: true,
       stdout: 'loaded\n',
       loadError: undefined,
       testsError: undefined,
@@ -168,8 +172,8 @@ describe('PyodideRunner', () => {
 
     expect(workers[0].terminated).toBe(true)
     expect(await first).toEqual({
+      ran: true,
       stdout: '',
-      timedOut: true,
       error:
         'Time limit exceeded: stopped after 12 s. Check for an infinite loop or an inefficient algorithm.',
     })
@@ -180,7 +184,7 @@ describe('PyodideRunner', () => {
     latest().send({ type: 'ready' })
     await settle()
     latest().send({ type: 'result', id: latest().lastJob.id, json: runJson({ stdout: '2\n' }) })
-    expect((await second).stdout).toBe('2\n')
+    expect(await second).toMatchObject({ ran: true, stdout: '2\n' })
   })
 
   it('does not count time spent fetching packages against the run limit', async () => {
@@ -193,7 +197,7 @@ describe('PyodideRunner', () => {
     expect(latest().terminated).toBe(false)
     latest().send({ type: 'started', id: latest().lastJob.id })
     latest().send({ type: 'result', id: latest().lastJob.id, json: runJson({}) })
-    expect((await result).timedOut).toBeUndefined()
+    expect(await result).toMatchObject({ ran: true, error: undefined })
   })
 
   it('gives up when packages never finish loading', async () => {
@@ -203,9 +207,8 @@ describe('PyodideRunner', () => {
     await settle()
     await vi.advanceTimersByTimeAsync(90_000)
     expect(await result).toEqual({
-      stdout: '',
+      ran: false,
       error: 'Timed out while loading Python packages.',
-      timedOut: undefined,
     })
   })
 
@@ -222,7 +225,7 @@ describe('PyodideRunner', () => {
     expect(latest().lastJob).toMatchObject({ code: 'b' })
     latest().send({ type: 'result', id: latest().lastJob.id, json: runJson({ stdout: 'b' }) })
 
-    expect([(await first).stdout, (await second).stdout]).toEqual(['a', 'b'])
+    expect([await first, await second]).toMatchObject([{ stdout: 'a' }, { stdout: 'b' }])
   })
 
   it('ignores a result for a job that was already stopped', async () => {
@@ -244,18 +247,14 @@ describe('PyodideRunner', () => {
       id: workers[1].lastJob.id,
       json: runJson({ stdout: 'fresh' }),
     })
-    expect((await second).stdout).toBe('fresh')
+    expect(await second).toMatchObject({ ran: true, stdout: 'fresh' })
   })
 
   it('reports a failed load and tries again on the next run', async () => {
     const { runner, workers } = setup()
     const first = runner.run('print(1)', 1000)
     workers[0].send({ type: 'fatal', error: 'network error' })
-    expect(await first).toEqual({
-      stdout: '',
-      error: 'Python failed to load: network error',
-      timedOut: undefined,
-    })
+    expect(await first).toEqual({ ran: false, error: 'Python failed to load: network error' })
     expect(runner.status()).toEqual({ state: 'failed', detail: 'network error' })
     expect(workers[0].terminated).toBe(true)
 
@@ -265,14 +264,17 @@ describe('PyodideRunner', () => {
     workers[1].send({ type: 'ready' })
     await settle()
     workers[1].send({ type: 'result', id: workers[1].lastJob.id, json: runJson({ stdout: '1\n' }) })
-    expect((await second).stdout).toBe('1\n')
+    expect(await second).toMatchObject({ ran: true, stdout: '1\n' })
   })
 
   it('fails the load when it takes too long', async () => {
     const { runner } = setup({ loadTimeoutMs: 5000 })
     const result = runner.run('print(1)', 1000)
     await vi.advanceTimersByTimeAsync(5000)
-    expect((await result).error).toBe('Python failed to load: loading took longer than 5 s')
+    expect(await result).toEqual({
+      ran: false,
+      error: 'Python failed to load: loading took longer than 5 s',
+    })
   })
 
   it('recovers when the worker crashes during a run', async () => {
@@ -281,7 +283,7 @@ describe('PyodideRunner', () => {
     workers[0].send({ type: 'ready' })
     await settle()
     workers[0].onerror?.({ message: 'out of memory' })
-    expect((await first).error).toBe('Python stopped working: out of memory')
+    expect(await first).toEqual({ ran: false, error: 'Python stopped working: out of memory' })
 
     const second = runner.run('print(1)', 1000)
     await settle()
@@ -289,6 +291,6 @@ describe('PyodideRunner', () => {
     workers[1].send({ type: 'ready' })
     await settle()
     workers[1].send({ type: 'result', id: workers[1].lastJob.id, json: runJson({ stdout: 'ok' }) })
-    expect((await second).stdout).toBe('ok')
+    expect(await second).toMatchObject({ ran: true, stdout: 'ok' })
   })
 })

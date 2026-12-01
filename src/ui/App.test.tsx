@@ -4,7 +4,7 @@ import { EditorView } from 'codemirror'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Question, TopicFile } from '@/content/schema'
 import { makeProblem, makeQuestion } from '@/test-fixtures'
-import type { RunnerStatus, RunResult, TestResult } from '@/runner/types'
+import type { RunnerStatus, RunResult, TestRun } from '@/runner/types'
 import { AttemptSchema, gradeAttempt, startAttempt, type Attempt } from '@/core/attempt'
 import { candidates, startQuiz, submitQuiz, type Quiz } from '@/core/quiz'
 import { itemText, topicFromFile, type TopicRecord } from '@/core/topics'
@@ -74,7 +74,8 @@ const quizOf = (types: ('single' | 'multiple')[], timed = false) => ({
   timed,
 })
 
-const graded: TestResult = {
+const graded: TestRun = {
+  ran: true,
   stdout: '',
   tests: [
     { name: 'test_a', doc: 'Visible case', passed: true, stdout: '' },
@@ -95,7 +96,7 @@ function fakeRunner(): Runner & { test: ReturnType<typeof vi.fn> } {
     warmUp: vi.fn(),
     status: () => ready,
     subscribe: () => () => undefined,
-    run: vi.fn(async () => ({ stdout: 'hello\n' })),
+    run: vi.fn(async (): Promise<RunResult> => ({ ran: true, stdout: 'hello\n' })),
     test: vi.fn(async () => graded),
   }
 }
@@ -208,10 +209,10 @@ describe('App', () => {
   it('scores a grade that runs out of time as 0', async () => {
     const runner = fakeRunner()
     runner.test.mockResolvedValueOnce({
+      ran: true,
       tests: [],
       stdout: '',
       error: 'Time limit exceeded',
-      timedOut: true,
     })
     await startFirst(runner)
     await userEvent.click(screen.getByRole('button', { name: 'Grade' }))
@@ -220,9 +221,20 @@ describe('App', () => {
     expect(grade).toHaveTextContent('Time limit exceeded')
   })
 
+  it('keeps the attempt open when Python cannot start a grade', async () => {
+    const runner = fakeRunner()
+    runner.test.mockResolvedValueOnce({ ran: false, error: 'Python failed to load: offline' })
+    await startFirst(runner)
+    await userEvent.click(screen.getByRole('button', { name: 'Grade' }))
+    expect(await screen.findByText('Python failed to load: offline')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Grade' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Grade' })).toBeEnabled()
+  })
+
   it('shows only the first line of an error in the tests module', async () => {
     const runner = fakeRunner()
     runner.test.mockResolvedValueOnce({
+      ran: true,
       tests: [],
       stdout: '',
       testsError: "ImportError: cannot import name 'f'\n  hidden_tests.py, line 1, in <module>",
@@ -785,7 +797,8 @@ describe('Layout', () => {
     const runner = fakeRunner()
     let finish = () => {}
     runner.run = vi.fn(
-      () => new Promise<RunResult>((resolve) => (finish = () => resolve({ stdout: '' }))),
+      () =>
+        new Promise<RunResult>((resolve) => (finish = () => resolve({ ran: true, stdout: '' }))),
     )
     await startFirst(runner)
     const at = window.location.hash
@@ -806,7 +819,7 @@ describe('Layout', () => {
 })
 
 describe('Topics', () => {
-  const allPass: TestResult = {
+  const allPass: TestRun = {
     ...graded,
     tests: graded.tests.map((t) => ({ ...t, passed: true })),
   }
