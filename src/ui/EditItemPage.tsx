@@ -9,7 +9,7 @@ import { CodeEditor } from './CodeEditor'
 import type { Check } from './check'
 import { KINDS, type Kind } from './kinds'
 import { Link } from './Link'
-import { guardLeaving, type Route } from './route'
+import { useHold, useLeaveGuard, type Route } from './route'
 import { SplitView } from './SplitView'
 
 interface Props {
@@ -18,7 +18,6 @@ interface Props {
   entry: LibraryEntry
   runner: Check
   back: Route
-  onBusy: (busy: boolean) => void
   onSave: (record: TopicRecord) => void
 }
 
@@ -38,7 +37,6 @@ function EditItem<T>({
   entry,
   runner,
   back,
-  onBusy,
   onSave,
 }: Omit<Props, 'list'> & { kind: Kind<T> }) {
   const { noun } = kind
@@ -53,21 +51,14 @@ function EditItem<T>({
     unsaved.current = changed
   }, [changed])
 
-  // Save leaves the page as its check ends, before an effect could report the end.
+  useHold(checking)
+  useLeaveGuard(() => !unsaved.current || confirm('Leave without saving your changes?'))
   useEffect(() => {
-    onBusy(checking)
-    return () => onBusy(false)
-  }, [checking, onBusy])
-  useEffect(() => {
-    guardLeaving(() => !unsaved.current || confirm('Leave without saving your changes?'))
     const unload = (event: BeforeUnloadEvent) => {
       if (unsaved.current) event.preventDefault()
     }
     window.addEventListener('beforeunload', unload)
-    return () => {
-      guardLeaving(null)
-      window.removeEventListener('beforeunload', unload)
-    }
+    return () => window.removeEventListener('beforeunload', unload)
   }, [])
 
   // The preview follows the text while it reads as an item, and keeps the last one that did.
@@ -169,7 +160,7 @@ function EditItem<T>({
         <h1 id="edit-title" className="h4 mb-0 me-auto">
           Edit {entry.title}
         </h1>
-        <Link className="btn btn-outline-secondary" to={back} held={checking}>
+        <Link className="btn btn-outline-secondary" to={back}>
           Back to the {noun}
         </Link>
         <Button variant="outline-primary" onClick={() => void check()} disabled={checking}>

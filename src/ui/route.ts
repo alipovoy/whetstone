@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { DIFFICULTIES, QUESTION_TYPES, SOURCES, type Difficulty } from '@/content/schema'
 import type { ItemList } from '@/core/topics'
 import { conceptGroups, PROBLEM_STATUSES, type Filterable, type ItemFilter } from '@/core/problems'
@@ -241,10 +241,41 @@ export function sectionOf(route: Route): Section {
 
 const listeners = new Set<() => void>()
 
+// While Python checks code, the page is held: links are off and a change of address is undone.
+let holds = 0
+const holdListeners = new Set<() => void>()
+const setHolds = (n: number) => {
+  holds = n
+  holdListeners.forEach((l) => l())
+}
+
+export function useHold(held: boolean): void {
+  useEffect(() => {
+    if (!held) return
+    setHolds(holds + 1)
+    return () => setHolds(holds - 1)
+  }, [held])
+}
+
+const onHolds = (listener: () => void) => {
+  holdListeners.add(listener)
+  return () => holdListeners.delete(listener)
+}
+export const useHeld = (): boolean => useSyncExternalStore(onHolds, () => holds > 0)
+
 // A page with unsaved work asks before it is left; false keeps it.
 let mayLeave: (() => boolean) | null = null
-export function guardLeaving(guard: (() => boolean) | null): void {
-  mayLeave = guard
+export function useLeaveGuard(guard: () => boolean): void {
+  const latest = useRef(guard)
+  useEffect(() => {
+    latest.current = guard
+  })
+  useEffect(() => {
+    mayLeave = () => latest.current()
+    return () => {
+      mayLeave = null
+    }
+  }, [])
 }
 
 // The app's own navigation passed the guard already, and may come as a check ends, before the
@@ -266,21 +297,17 @@ export function replaceRoute(route: Route): void {
   listeners.forEach((l) => l())
 }
 
-// While `held`, or when the page asks to stay, a change of address (Back, a typed URL) is
+// While held, or when the page asks to stay, a change of address (Back, a typed URL) is
 // undone, so a running check or unsaved work is not left behind. pushState does not fire
 // hashchange, so undoing does not loop.
-export function useRoute(held: boolean): Route {
+export function useRoute(): Route {
   const [hash, setHash] = useState(() => window.location.hash)
   const shown = useRef(hash)
-  const holding = useRef(held)
-  useEffect(() => {
-    holding.current = held
-  }, [held])
   useEffect(() => {
     const onChange = () => {
       const next = window.location.hash
       if (next === shown.current) return
-      if (!navigating && (holding.current || (mayLeave && !mayLeave()))) {
+      if (!navigating && (holds > 0 || (mayLeave && !mayLeave()))) {
         window.history.pushState(null, '', shown.current || '#/')
         return
       }

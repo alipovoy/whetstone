@@ -1,13 +1,12 @@
 import type { AnchorHTMLAttributes } from 'react'
-import { href, navigate, type Route } from './route'
+import { href, navigate, useHeld, type Route } from './route'
 
 interface Props extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
   to: Route
-  // While Python checks code, leaving the page is blocked.
-  held?: boolean
 }
 
-export function Link({ to, held = false, onClick, ...props }: Props) {
+export function Link({ to, onClick, ...props }: Props) {
+  const held = useHeld()
   return (
     <a
       {...props}

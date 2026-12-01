@@ -50,8 +50,7 @@ export function App({ runner, storage }: Props) {
   const [attempts, attemptRecords] = useRecords(storage.attempts, store?.attempts, setSaveError)
   const [topics, topicRecords] = useRecords(storage.topics, store?.topics, setSaveError)
   const [quizzes, quizRecords] = useRecords(storage.quizzes, store?.quizzes, setSaveError)
-  const [busy, setBusy] = useState(false)
-  const route = useRoute(busy)
+  const route = useRoute()
 
   useEffect(() => runner.warmUp(), [runner])
 
@@ -196,7 +195,6 @@ export function App({ runner, storage }: Props) {
       <SubMenuPage
         label="Settings"
         side={{ open: settingsMenu, onToggle: () => setSettingsMenu(!settingsMenu) }}
-        held={busy}
         items={[
           { label: 'Appearance', to: { page: 'appearance' }, current: route.page === 'appearance' },
           {
@@ -219,7 +217,7 @@ export function App({ runner, storage }: Props) {
 
   return (
     <div className="ws-app" data-ws-section={section}>
-      <TopBar section={section} held={busy} />
+      <TopBar section={section} />
       <main className="ws-main">
         {(saveError || storage.skipped > 0) && (
           <div className="ws-page pb-0">
@@ -256,7 +254,6 @@ export function App({ runner, storage }: Props) {
                 attempts={attempts}
                 runner={runner}
                 onSave={attemptRecords.put}
-                onBusy={setBusy}
                 back={list}
               />
             </div>
@@ -402,7 +399,6 @@ export function App({ runner, storage }: Props) {
                 entry={entry}
                 runner={runner}
                 back={itemPage(route.list, entry)}
-                onBusy={setBusy}
                 onSave={(next) => {
                   topicRecords.put({ ...next, updated_at: Date.now() })
                   navigate(itemPage(route.list, entry))
@@ -427,7 +423,6 @@ export function App({ runner, storage }: Props) {
               initial={route}
               runner={runner}
               back={libraries[route.list]}
-              onBusy={setBusy}
               onAdd={(record, count) => addTo(route.list, record, count)}
             />,
           )}
