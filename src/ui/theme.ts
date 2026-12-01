@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { preference } from './preference'
 
 export type ThemeChoice = 'system' | 'light' | 'dark'
 export type Scheme = 'slate' | 'mint' | 'sunset' | 'amber' | 'emerald' | 'rainbow'
@@ -9,33 +10,25 @@ export const SCHEMES: Scheme[] = ['slate', 'mint', 'sunset', 'amber', 'emerald',
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
 const listeners = new Set<() => void>()
 
-// Display preferences of this browser, not practice data, so they live in localStorage.
-function preference<T extends string>(key: string, values: T[]) {
+// One of `values`, the first until another is chosen.
+function setting<T extends string>(key: string, values: T[]) {
+  const stored = preference(key, (s) => values.find((v) => v === s), String)
   let value = values[0]
   return {
     get: () => value,
     load() {
-      try {
-        const stored = localStorage.getItem(key)
-        value = values.find((v) => v === stored) ?? values[0]
-      } catch {
-        value = values[0]
-      }
+      value = stored.load() ?? values[0]
     },
     set(next: T) {
       value = next
-      try {
-        localStorage.setItem(key, next)
-      } catch {
-        // Without storage the choice holds until reload.
-      }
+      stored.save(next)
       changed()
     },
   }
 }
 
-const theme = preference('whetstone.theme', THEME_CHOICES)
-const scheme = preference('whetstone.scheme', SCHEMES)
+const theme = setting('whetstone.theme', THEME_CHOICES)
+const scheme = setting('whetstone.scheme', SCHEMES)
 
 const isDark = () => theme.get() === 'dark' || (theme.get() === 'system' && darkQuery().matches)
 

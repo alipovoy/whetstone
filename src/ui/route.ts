@@ -215,6 +215,13 @@ export function addItemsFor(list: ItemList, filter: ItemFilter, entries: Filtera
   }
 }
 
+// The last route shown of those `of` takes, for the way back to it as it was filtered.
+export function useLastRoute(route: Route, initial: Route, of: (route: Route) => boolean): Route {
+  const [last, setLast] = useState(initial)
+  if (of(route) && href(route) !== href(last)) setLast(route)
+  return last
+}
+
 export function sectionOf(route: Route): Section {
   switch (route.page) {
     case 'home':

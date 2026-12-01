@@ -22,6 +22,7 @@ import { plural, toggled } from './format'
 import { EmptyState } from './EmptyState'
 import { Icon } from './icons'
 import { Link } from './Link'
+import { preference } from './preference'
 import { TYPE_LABEL } from './progress'
 
 const DEFAULT_SIZE = 10
@@ -77,31 +78,19 @@ export function QuizzesPage({ topics, quizzes, onStart, onOpen, onDiscard }: Pro
   )
 }
 
-const CHOICES_KEY = 'whetstone.quiz-choices'
-
-// The choices of the last quiz started: a preference of this browser, like the theme.
-function loadChoices(): QuizChoices | undefined {
-  try {
-    return QuizChoicesSchema.safeParse(JSON.parse(localStorage.getItem(CHOICES_KEY) ?? 'null')).data
-  } catch {
-    return undefined
-  }
-}
-
-function saveChoices(choices: QuizChoices) {
-  try {
-    localStorage.setItem(CHOICES_KEY, JSON.stringify(choices))
-  } catch {
-    // Without storage the next quiz starts from everything.
-  }
-}
+// The choices of the last quiz started.
+const lastChoices = preference(
+  'whetstone.quiz-choices',
+  (stored) => QuizChoicesSchema.safeParse(JSON.parse(stored)).data,
+  (choices: QuizChoices) => JSON.stringify(choices),
+)
 
 function NewQuiz({ topics, onStart }: Pick<Props, 'topics' | 'onStart'>) {
   const id = useId()
   const offered = topics.filter((t) => t.questions.length > 0)
   const [choices, setChoices] = useState<QuizChoices>(
     () =>
-      loadChoices() ?? {
+      lastChoices.load() ?? {
         scope: Object.fromEntries(offered.map((t) => [t.topic.id, true])),
         types: [...QUESTION_TYPES],
         difficulties: [...DIFFICULTIES],
@@ -144,7 +133,7 @@ function NewQuiz({ topics, onStart }: Pick<Props, 'topics' | 'onStart'>) {
       aria-label="New quiz"
       onSubmit={(event) => {
         event.preventDefault()
-        saveChoices(choices)
+        lastChoices.save(choices)
         onStart({ questions, timed: choices.timed })
       }}
     >

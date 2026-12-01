@@ -17,6 +17,9 @@ interface Schema extends DBSchema {
 
 type StoreName = 'attempts' | 'topics' | 'quizzes'
 
+// The topics store while the database upgrades.
+type UpgradingTopics = IDBPObjectStore<Schema, StoreName[], 'topics', 'versionchange'>
+
 interface Connection {
   db: IDBPDatabase<Schema>
   stopped: string | null
@@ -76,9 +79,7 @@ export async function openDatabase(name = DATABASE_NAME): Promise<Database> {
 }
 
 // The first built-in topic was a placeholder: the first built-in set replaces it and its items.
-async function replacePlaceholder(
-  topics: IDBPObjectStore<Schema, StoreName[], 'topics', 'versionchange'>,
-) {
+async function replacePlaceholder(topics: UpgradingTopics) {
   await topics.delete(PLACEHOLDER_ID)
   await addBuiltIns(topics, [
     'data-structures',
@@ -88,10 +89,7 @@ async function replacePlaceholder(
   ])
 }
 
-async function addBuiltIns(
-  topics: IDBPObjectStore<Schema, StoreName[], 'topics', 'versionchange'>,
-  ids: string[],
-) {
+async function addBuiltIns(topics: UpgradingTopics, ids: string[]) {
   const now = Date.now()
   for (const id of ids) {
     const file = builtInTopics.find((f) => f.topic.id === id)
@@ -101,9 +99,7 @@ async function addBuiltIns(
 }
 
 // Questions became graded by difficulty: stored ones start as Easy.
-async function addQuestionDifficulty(
-  topics: IDBPObjectStore<Schema, StoreName[], 'topics', 'versionchange'>,
-) {
+async function addQuestionDifficulty(topics: UpgradingTopics) {
   for (const stored of (await topics.getAll()) as StoredTopic[]) {
     // A record of another shape is left for the schema to skip, not allowed to fail the upgrade.
     if (!Array.isArray(stored?.questions)) continue
@@ -116,9 +112,7 @@ async function addQuestionDifficulty(
 }
 
 // Items got a list of concepts: a list of their one concept.
-async function listConcepts(
-  topics: IDBPObjectStore<Schema, StoreName[], 'topics', 'versionchange'>,
-) {
+async function listConcepts(topics: UpgradingTopics) {
   const single = (item: unknown): item is { concept: unknown } =>
     typeof item === 'object' && item !== null && 'concept' in item
   for (const stored of (await topics.getAll()) as StoredTopic[]) {
