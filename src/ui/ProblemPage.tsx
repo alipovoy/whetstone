@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Alert, Badge, Button, ListGroup } from 'react-bootstrap'
 import {
   gradeAttempt,
@@ -56,6 +56,47 @@ const resultsShown = preference(
   (shown) => (shown ? 'shown' : 'collapsed'),
 )
 
+// Hints, grades and new attempts are saved at once, code within a second, the clock every 10 s,
+// and whatever is left when the page is hidden or left.
+const SAVE_CODE_MS = 1000
+const SAVE_CLOCK_MS = 10_000
+
+function useSave(attempt: Attempt, initial: Attempt | undefined, onSave: (a: Attempt) => void) {
+  const saved = useRef(initial)
+  const latest = useRef(attempt)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const flush = useCallback(() => {
+    clearTimeout(timer.current)
+    timer.current = undefined
+    if (saved.current === latest.current) return
+    saved.current = latest.current
+    onSave(latest.current)
+  }, [onSave])
+
+  useEffect(() => {
+    latest.current = attempt
+    const before = saved.current
+    if (
+      before?.id !== attempt.id ||
+      before.hints_used !== attempt.hints_used ||
+      before.grade !== attempt.grade
+    )
+      flush()
+    else if (before.code !== attempt.code) timer.current ??= setTimeout(flush, SAVE_CODE_MS)
+  }, [attempt, flush])
+
+  useEffect(() => {
+    const clock = setInterval(flush, SAVE_CLOCK_MS)
+    const hidden = () => document.visibilityState === 'hidden' && flush()
+    document.addEventListener('visibilitychange', hidden)
+    return () => {
+      clearInterval(clock)
+      document.removeEventListener('visibilitychange', hidden)
+      flush()
+    }
+  }, [flush])
+}
+
 // Only the toggle saves it: a new result opens the panel for this problem alone.
 function useResultsShown() {
   const [shown, setShown] = useState(() => resultsShown.load() ?? true)
@@ -88,7 +129,7 @@ export function ProblemPage({ topic, problem, initial, attempts, runner, onSave,
     setAttempt((a) => ({ ...update(openAttempt(a, problem, nextId, now), now), updated_at: now }))
   }
 
-  useEffect(() => onSave(attempt), [attempt, onSave])
+  useSave(attempt, initial, onSave)
   useHold(busy)
 
   useEffect(() => {

@@ -34,6 +34,12 @@ const problem = (id: string, title: string) =>
     hints: ['1', '2', '3'],
   })
 
+// jsdom cannot type into CodeMirror, so the text goes in through the editor itself.
+function enter(label: string, text: string) {
+  const view = EditorView.findFromDOM(screen.getByRole('textbox', { name: label }))!
+  act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }))
+}
+
 const conceptsToggle = () => screen.getByRole('button', { name: /^Concepts / })
 
 const topic: TopicFile = {
@@ -144,6 +150,7 @@ const problemRow = (title: string) =>
 
 describe('App', () => {
   afterEach(() => {
+    vi.useRealTimers()
     localStorage.removeItem('whetstone.panes')
     localStorage.removeItem('whetstone.results')
   })
@@ -597,6 +604,40 @@ describe('App', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Grade' })).toBeInTheDocument()
   })
+
+  it('saves code within a second, the clock every 10 s, and the rest when hidden or left', () => {
+    vi.useFakeTimers()
+    const open = startAttempt(crypto.randomUUID(), 't', topic.problems[0], 'pass', 5)
+    const put = renderApp(
+      fakeRunner(),
+      { attempts: [open] },
+      { page: 'solve', topic: 't', problem: 'one' },
+    )
+    const saved = () => put.mock.lastCall![0]
+    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+
+    enter('Solution code', 'a')
+    wait(999)
+    expect(put).not.toHaveBeenCalled()
+    wait(1)
+    expect(saved().code).toBe('a')
+
+    wait(8_999)
+    expect(put).toHaveBeenCalledTimes(1)
+    wait(1)
+    expect(put).toHaveBeenCalledTimes(2)
+    expect(saved().elapsed_ms).toBeGreaterThanOrEqual(9_000)
+
+    enter('Solution code', 'b')
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    Reflect.deleteProperty(document, 'visibilityState')
+    expect(saved().code).toBe('b')
+
+    enter('Solution code', 'c')
+    act(() => navigate({ page: 'problems' }))
+    expect(saved().code).toBe('c')
+  })
 })
 
 describe('Layout', () => {
@@ -846,12 +887,6 @@ describe('Topics', () => {
   // jsdom cannot type into CodeMirror, so the text goes in through the editor itself.
   const problemEditor = () =>
     EditorView.findFromDOM(screen.getByRole('textbox', { name: 'Problem JSON' }))!
-
-  // jsdom cannot type into CodeMirror, so the text goes in through the editor itself.
-  function enter(label: string, text: string) {
-    const view = EditorView.findFromDOM(screen.getByRole('textbox', { name: label }))!
-    act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }))
-  }
 
   it('creates a topic, adds checked problems from a chat answer and serves them', async () => {
     const runner = fakeRunner()
