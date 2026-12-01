@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Alert, Button, Form, Tab, Tabs } from 'react-bootstrap'
 import { errorText } from '@/core/errors'
 import type { Difficulty } from '@/content/schema'
@@ -12,7 +12,7 @@ import type { Check } from './check'
 import { KINDS, type Kind } from './kinds'
 import { EmptyState } from './EmptyState'
 import { Link } from './Link'
-import type { Route } from './route'
+import { useHold, type Route } from './route'
 
 interface Props {
   list: ItemList
@@ -21,7 +21,6 @@ interface Props {
   initial: { topic?: string; concepts?: string[]; difficulty?: Difficulty; special?: string }
   runner: Check
   back: Route
-  onBusy: (busy: boolean) => void
   // The topic with the items added, and how many.
   onAdd: (record: TopicRecord, count: number) => void
 }
@@ -49,7 +48,6 @@ function AddItems<T>({
   initial,
   runner,
   back,
-  onBusy,
   onAdd,
 }: Omit<Props, 'list'> & { kind: Kind<T> }) {
   const { noun } = kind
@@ -73,7 +71,7 @@ function AddItems<T>({
   const [error, setError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
 
-  useEffect(() => onBusy(checking), [checking, onBusy])
+  useHold(checking)
 
   const record = ordered.find((t) => t.id === order.topic)
   if (!record)
@@ -139,7 +137,7 @@ function AddItems<T>({
         <h1 id="add-title" className="h3 mb-0 me-auto">
           Add {noun}s
         </h1>
-        <Link className="btn btn-outline-secondary" to={back} held={checking}>
+        <Link className="btn btn-outline-secondary" to={back}>
           Back to {kind.title.toLowerCase()}
         </Link>
       </div>

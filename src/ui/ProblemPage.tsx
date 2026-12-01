@@ -19,7 +19,7 @@ import { Countdown } from './Countdown'
 import { Icon } from './icons'
 import { Link } from './Link'
 import { StatusPill, TestMarks } from './progress'
-import type { Route } from './route'
+import { useHold, type Route } from './route'
 import { SplitView } from './SplitView'
 import { Statement } from './Statement'
 
@@ -36,7 +36,6 @@ interface Props {
   attempts: Attempt[]
   runner: Runner
   onSave: (attempt: Attempt) => void
-  onBusy: (busy: boolean) => void
   back: Route
 }
 
@@ -67,16 +66,7 @@ function useResultsShown() {
   return { shown, toggle, show: () => setShown(true) }
 }
 
-export function ProblemPage({
-  topic,
-  problem,
-  initial,
-  attempts,
-  runner,
-  onSave,
-  onBusy,
-  back,
-}: Props) {
+export function ProblemPage({ topic, problem, initial, attempts, runner, onSave, back }: Props) {
   const [attempt, setAttempt] = useState(
     () =>
       initial ??
@@ -99,7 +89,7 @@ export function ProblemPage({
   }
 
   useEffect(() => onSave(attempt), [attempt, onSave])
-  useEffect(() => onBusy(busy), [busy, onBusy])
+  useHold(busy)
 
   useEffect(() => {
     if (!open) return
@@ -206,7 +196,7 @@ export function ProblemPage({
           </span>
         )}
         {!open && (
-          <Link className="btn btn-outline-secondary ms-auto" to={back} held={busy}>
+          <Link className="btn btn-outline-secondary ms-auto" to={back}>
             Back to problems
           </Link>
         )}

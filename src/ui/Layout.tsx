@@ -24,14 +24,12 @@ export const THEME_LABEL: Record<ThemeChoice, string> = {
 
 interface TopBarProps {
   section: Section
-  // While Python checks code, leaving the page is blocked.
-  held: boolean
 }
 
-export function TopBar({ section, held }: TopBarProps) {
+export function TopBar({ section }: TopBarProps) {
   return (
     <header className="ws-bar">
-      <Link className="ws-brand" to={{ page: 'home' }} held={held}>
+      <Link className="ws-brand" to={{ page: 'home' }}>
         <Logo />
         Whetstone
       </Link>
@@ -40,7 +38,6 @@ export function TopBar({ section, held }: TopBarProps) {
           <Link
             key={item.section}
             to={item.to}
-            held={held}
             data-ws-section={item.section}
             aria-current={item.section === section ? 'page' : undefined}
           >
@@ -79,21 +76,15 @@ interface SubMenuPageProps {
   items: { label: string; to: Route; current: boolean }[]
   // A side menu, which can be collapsed, in place of the tabs.
   side?: { open: boolean; onToggle: () => void }
-  held?: boolean
   children: ReactNode
 }
 
-export function SubMenuPage({ label, items, side, held = false, children }: SubMenuPageProps) {
+export function SubMenuPage({ label, items, side, children }: SubMenuPageProps) {
   const id = useId()
   const nav = (
     <nav id={id} className="ws-sub-menu" aria-label={label}>
       {items.map((item) => (
-        <Link
-          key={item.label}
-          to={item.to}
-          held={held}
-          aria-current={item.current ? 'page' : undefined}
-        >
+        <Link key={item.label} to={item.to} aria-current={item.current ? 'page' : undefined}>
           {item.label}
         </Link>
       ))}

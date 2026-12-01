@@ -790,6 +790,7 @@ describe('Layout', () => {
     await startFirst(runner)
     const at = window.location.hash
     await userEvent.click(screen.getByRole('button', { name: 'Run' }))
+    expect(mainLink('Coding problems')).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(mainLink('Coding problems'))
     act(() => {
       window.history.replaceState(null, '', '#/quizzes')
@@ -798,6 +799,7 @@ describe('Layout', () => {
     expect(window.location.hash).toBe(at)
     expect(screen.getByRole('button', { name: 'Grade' })).toBeInTheDocument()
     await act(async () => finish())
+    expect(mainLink('Coding problems')).not.toHaveAttribute('aria-disabled')
     await userEvent.click(mainLink('Coding problems'))
     expect(problemRow('First problem')).toBeInTheDocument()
   })
