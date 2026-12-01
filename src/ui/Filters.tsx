@@ -1,14 +1,14 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Button, Dropdown, Form } from 'react-bootstrap'
+import { Button, Form } from 'react-bootstrap'
 import { DIFFICULTIES, type QuestionType, type Source } from '@/content/schema'
 import {
   conceptGroups,
-  type ConceptGroup,
   type Filterable,
   type ItemFilter,
   type ProblemStatus,
 } from '@/core/problems'
-import { plural, toggled } from './format'
+import { ConceptPicker } from './ConceptPicker'
+import { plural } from './format'
 
 // Typing writes the address after a pause: browsers limit how often a page may replace it.
 const SEARCH_DELAY_MS = 300
@@ -47,6 +47,9 @@ export function Filters({
     ([value, label]) => ({ value, label }),
   )
   const groups = conceptGroups(entries, filter.topic)
+  // An entry shows while any of its concepts is checked; all checked is no filter.
+  const names = [...new Set(groups.flatMap((g) => g.names))]
+  const checked = names.filter((n) => !filter.offConcepts?.includes(n))
   const set = (change: ItemFilter) => onFilter({ ...filter, ...change })
   const filtered = Object.values(filter).some(Boolean)
   const total = plural(entries.length, noun)
@@ -65,10 +68,23 @@ export function Filters({
           value={filter.topic}
           onChange={(topic) => set({ topic })}
         />
-        <ConceptsField
+        <ConceptPicker
           groups={groups}
-          off={filter.offConcepts ?? []}
-          onChange={(offConcepts) => set({ offConcepts })}
+          checked={checked}
+          onChange={(on) => set({ offConcepts: names.filter((n) => !on.includes(n)) })}
+          summary={
+            checked.length === names.length
+              ? 'All concepts'
+              : checked.length === 0
+                ? 'No concepts'
+                : checked.length === 1
+                  ? checked[0]
+                  : `${checked.length} of ${names.length}`
+          }
+          links={[
+            { label: 'All', checked: names },
+            { label: 'Clear', checked: [] },
+          ]}
         />
         <div>
           <span className="form-label d-block" id={`${id}-difficulty`}>
@@ -171,97 +187,6 @@ function OptionSelect<V extends string>({
         ))}
       </Form.Select>
     </Form.Group>
-  )
-}
-
-interface ConceptsFieldProps {
-  groups: ConceptGroup[]
-  off: string[]
-  onChange: (off?: string[]) => void
-}
-
-// A problem shows while any of its concepts is checked; all checked is no filter. An area's box
-// checks or unchecks all of its concepts.
-function ConceptsField({ groups, off, onChange }: ConceptsFieldProps) {
-  const id = useId()
-  const names = [...new Set(groups.flatMap((g) => g.names))]
-  const checked = names.filter((n) => !off.includes(n))
-  const toggle = (name: string) => onChange(toggled(off, name))
-  const toggleArea = (group: string[], on: boolean) =>
-    onChange(on ? off.filter((n) => !group.includes(n)) : [...new Set([...off, ...group])])
-  const summary =
-    checked.length === names.length
-      ? 'All concepts'
-      : checked.length === 0
-        ? 'No concepts'
-        : checked.length === 1
-          ? checked[0]
-          : `${checked.length} of ${names.length}`
-  return (
-    <div>
-      <span className="form-label d-block" id={`${id}-label`}>
-        Concepts
-      </span>
-      <Dropdown autoClose="outside">
-        <Dropdown.Toggle
-          as="button"
-          type="button"
-          id={`${id}-toggle`}
-          className="form-select ws-concepts-toggle"
-          aria-labelledby={`${id}-label ${id}-toggle`}
-        >
-          {summary}
-        </Dropdown.Toggle>
-        <Dropdown.Menu className="ws-concepts-menu">
-          <div className="ws-concepts-links">
-            <Button
-              variant="link"
-              size="sm"
-              disabled={checked.length === names.length}
-              onClick={() => onChange(undefined)}
-            >
-              All
-            </Button>
-            <Button
-              variant="link"
-              size="sm"
-              disabled={checked.length === 0}
-              onClick={() => onChange(names)}
-            >
-              Clear
-            </Button>
-          </div>
-          {groups.map((group, g) => {
-            const shown = group.names.filter((n) => !off.includes(n)).length
-            const all = shown === group.names.length
-            return (
-              <fieldset key={group.area ?? ''}>
-                <legend>
-                  <Form.Check
-                    id={`${id}-${g}`}
-                    label={group.area ?? 'No area'}
-                    checked={all}
-                    ref={(box: HTMLInputElement | null) => {
-                      if (box) box.indeterminate = shown > 0 && !all
-                    }}
-                    onChange={() => toggleArea(group.names, !all)}
-                  />
-                </legend>
-                {group.names.map((name, n) => (
-                  <Form.Check
-                    key={name}
-                    id={`${id}-${g}-${n}`}
-                    label={name}
-                    checked={!off.includes(name)}
-                    onChange={() => toggle(name)}
-                  />
-                ))}
-              </fieldset>
-            )
-          })}
-        </Dropdown.Menu>
-      </Dropdown>
-    </div>
   )
 }
 

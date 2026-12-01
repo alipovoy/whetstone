@@ -1009,6 +1009,12 @@ describe('Topics', () => {
     expect(copy).not.toHaveBeenLastCalledWith(
       expect.stringContaining('style of current interviews'),
     )
+
+    await userEvent.click(conceptsToggle())
+    await userEvent.click(screen.getByRole('checkbox', { name: 'G' }))
+    expect(conceptsToggle()).toHaveTextContent('2 concepts')
+    await userEvent.click(screen.getByRole('button', { name: 'Any' }))
+    expect(conceptsToggle()).toHaveTextContent('Any concept')
   })
 
   it('opens Add questions from the quiz builder', async () => {
