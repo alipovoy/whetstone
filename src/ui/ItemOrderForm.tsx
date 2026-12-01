@@ -1,9 +1,9 @@
 import { useId } from 'react'
-import { Button, Dropdown, Form } from 'react-bootstrap'
+import { Form } from 'react-bootstrap'
 import { DIFFICULTIES } from '@/content/schema'
 import { MAX_ITEMS, STYLES, type ItemOrder } from '@/core/bridge'
-import type { TopicRecord } from '@/core/topics'
-import { toggled } from './format'
+import { conceptMap, type TopicRecord } from '@/core/topics'
+import { ConceptPicker } from './ConceptPicker'
 
 export interface Order extends ItemOrder {
   topic: string
@@ -38,10 +38,23 @@ export function ItemOrderForm({ topics, value, onChange, disabled }: Props) {
           ))}
         </Form.Select>
       </Form.Group>
-      <FocusField
-        concepts={topic?.concepts ?? []}
-        focus={value.focus}
+      {/* None chosen means any concept of the topic. */}
+      <ConceptPicker
+        groups={conceptMap(topic?.concepts ?? []).map(({ area, concepts }) => ({
+          area,
+          names: concepts.map((c) => c.name),
+        }))}
+        checked={value.focus}
         onChange={(focus) => set({ focus })}
+        summary={
+          value.focus.length === 0
+            ? 'Any concept'
+            : value.focus.length === 1
+              ? value.focus[0]
+              : `${value.focus.length} concepts`
+        }
+        links={[{ label: 'Any', checked: [] }]}
+        disabled={!topic?.concepts.length}
       />
       <Choice
         className="ws-order-difficulty"
@@ -99,69 +112,6 @@ function Choice<T extends string>({ className, label, options, value, onChange }
           </button>
         ))}
       </div>
-    </div>
-  )
-}
-
-interface FocusProps {
-  concepts: TopicRecord['concepts']
-  focus: string[]
-  onChange: (focus: string[]) => void
-}
-
-// None chosen means any concept of the topic.
-function FocusField({ concepts, focus, onChange }: FocusProps) {
-  const id = useId()
-  const areas = [...new Set(concepts.map((c) => c.group))]
-  const toggle = (name: string) => onChange(toggled(focus, name))
-  const summary =
-    focus.length === 0 ? 'Any concept' : focus.length === 1 ? focus[0] : `${focus.length} concepts`
-  return (
-    <div>
-      <span className="form-label d-block" id={`${id}-label`}>
-        Concepts
-      </span>
-      <Dropdown autoClose="outside">
-        <Dropdown.Toggle
-          as="button"
-          type="button"
-          id={`${id}-toggle`}
-          className="form-select ws-concepts-toggle"
-          aria-labelledby={`${id}-label ${id}-toggle`}
-          disabled={concepts.length === 0}
-        >
-          {summary}
-        </Dropdown.Toggle>
-        <Dropdown.Menu className="ws-concepts-menu">
-          <div className="ws-concepts-links">
-            <Button
-              variant="link"
-              size="sm"
-              disabled={focus.length === 0}
-              onClick={() => onChange([])}
-            >
-              Any
-            </Button>
-          </div>
-          {areas.map((area, a) => (
-            <fieldset key={area}>
-              <legend>{area}</legend>
-              {concepts
-                .filter((c) => c.group === area)
-                .toSorted((x, y) => x.name.localeCompare(y.name))
-                .map((c) => (
-                  <Form.Check
-                    key={c.id}
-                    id={`${id}-${a}-${c.id}`}
-                    label={c.name}
-                    checked={focus.includes(c.name)}
-                    onChange={() => toggle(c.name)}
-                  />
-                ))}
-            </fieldset>
-          ))}
-        </Dropdown.Menu>
-      </Dropdown>
     </div>
   )
 }
