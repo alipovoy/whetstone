@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Icon } from './icons'
+import { preference } from './preference'
 
 type Side = 'left' | 'right'
 
@@ -16,7 +17,6 @@ interface Layout {
   collapsed: Side | null
 }
 
-const KEY = 'whetstone.panes'
 const MIN = 25
 const MAX = 75
 const STEP = 5
@@ -24,11 +24,11 @@ const DEFAULT: Layout = { leftPercent: 50, collapsed: null }
 
 const clamp = (n: number) => Math.min(MAX, Math.max(MIN, Math.round(n * 10) / 10))
 
-// A display preference of this browser, like the theme, so it lives in localStorage.
-function loadLayout(): Layout {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    if (typeof stored !== 'object' || stored === null) return DEFAULT
+const panes = preference(
+  'whetstone.panes',
+  (text): Layout | undefined => {
+    const stored: unknown = JSON.parse(text)
+    if (typeof stored !== 'object' || stored === null) return undefined
     const { leftPercent, collapsed } = stored as Record<string, unknown>
     return {
       leftPercent:
@@ -37,10 +37,9 @@ function loadLayout(): Layout {
           : DEFAULT.leftPercent,
       collapsed: collapsed === 'left' || collapsed === 'right' ? collapsed : null,
     }
-  } catch {
-    return DEFAULT
-  }
-}
+  },
+  JSON.stringify,
+)
 
 interface Pane {
   label: string
@@ -53,7 +52,7 @@ interface Props {
 }
 
 export function SplitView({ left, right }: Props) {
-  const [layout, setLayout] = useState(loadLayout)
+  const [layout, setLayout] = useState(() => panes.load() ?? DEFAULT)
   const box = useRef<HTMLDivElement>(null)
   // Where in the divider it was grabbed, so it does not jump to the pointer.
   const [grab, setGrab] = useState<number | null>(null)
@@ -63,12 +62,7 @@ export function SplitView({ left, right }: Props) {
   const controls = useRef(new Map<string, HTMLElement | null>())
 
   useEffect(() => {
-    if (dragging) return
-    try {
-      localStorage.setItem(KEY, JSON.stringify(layout))
-    } catch {
-      // Without storage the layout holds until reload.
-    }
+    if (!dragging) panes.save(layout)
   }, [layout, dragging])
 
   useEffect(() => {

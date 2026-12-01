@@ -18,7 +18,15 @@ import { KINDS } from './kinds'
 import { LibraryPage, LibraryProblem, LibraryQuestion } from './LibraryPages'
 import { plural } from './format'
 import { Link } from './Link'
-import { href, navigate, replaceRoute, sectionOf, useRoute, type Route } from './route'
+import {
+  href,
+  navigate,
+  replaceRoute,
+  sectionOf,
+  useLastRoute,
+  useRoute,
+  type Route,
+} from './route'
 import { AttemptReport, CodingReport, QuizReport } from './ReportsPages'
 import { AppearancePage } from './SectionPages'
 import { AddItemsPage } from './AddItemsPage'
@@ -125,21 +133,18 @@ export function App({ runner, storage }: Props) {
   const target =
     route.page === 'solve' ? owner?.problems.find((p) => p.id === route.problem) : undefined
 
-  // The list as last filtered, for the way back from a problem.
-  const [list, setList] = useState<Route>({ page: 'problems' })
-  if (route.page === 'problems' && href(route) !== href(list)) setList(route)
-  // The same for the graded attempts.
-  const [history, setHistory] = useState<Route>({ page: 'reports', section: 'coding' })
-  if (route.page === 'reports' && route.section === 'coding' && href(route) !== href(history))
-    setHistory(route)
-
-  // The same for each library.
-  const [libraries, setLibraries] = useState<Record<ItemList, Route>>({
-    problems: { page: 'library', list: 'problems' },
-    questions: { page: 'library', list: 'questions' },
-  })
-  if (route.page === 'library' && href(route) !== href(libraries[route.list]))
-    setLibraries({ ...libraries, [route.list]: route })
+  const list = useLastRoute(route, { page: 'problems' }, (r) => r.page === 'problems')
+  const history = useLastRoute(
+    route,
+    { page: 'reports', section: 'coding' },
+    (r) => r.page === 'reports' && r.section === 'coding',
+  )
+  const library = (of: ItemList): Route => ({ page: 'library', list: of })
+  const isLibrary = (of: ItemList) => (r: Route) => r.page === 'library' && r.list === of
+  const libraries: Record<ItemList, Route> = {
+    problems: useLastRoute(route, library('problems'), isLibrary('problems')),
+    questions: useLastRoute(route, library('questions'), isLibrary('questions')),
+  }
   const storedProblems = useMemo(() => KINDS.problems.library(topics), [topics])
   const storedQuestions = useMemo(() => KINDS.questions.library(topics), [topics])
   // Said on the library page it was left for, until that page changes.

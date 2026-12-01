@@ -24,6 +24,7 @@ import { CodeEditor } from './CodeEditor'
 import { Countdown } from './Countdown'
 import { Icon } from './icons'
 import { Link } from './Link'
+import { preference } from './preference'
 import { StatusPill, TestMarks } from './progress'
 import { useHold, type Route } from './route'
 import { SplitView } from './SplitView'
@@ -49,24 +50,17 @@ interface Props {
 const TICK_MS = 1000
 const MAX_TICK_MS = 2 * TICK_MS
 
-const RESULTS_KEY = 'whetstone.results'
+const resultsShown = preference(
+  'whetstone.results',
+  (stored) => stored !== 'collapsed',
+  (shown) => (shown ? 'shown' : 'collapsed'),
+)
 
-// A display preference of this browser, like the pane layout, so it lives in localStorage. Only
-// the toggle saves it: a new result opens the panel for this problem alone.
+// Only the toggle saves it: a new result opens the panel for this problem alone.
 function useResultsShown() {
-  const [shown, setShown] = useState(() => {
-    try {
-      return localStorage.getItem(RESULTS_KEY) !== 'collapsed'
-    } catch {
-      return true
-    }
-  })
+  const [shown, setShown] = useState(() => resultsShown.load() ?? true)
   const toggle = () => {
-    try {
-      localStorage.setItem(RESULTS_KEY, shown ? 'collapsed' : 'shown')
-    } catch {
-      // Without storage the choice holds until reload.
-    }
+    resultsShown.save(!shown)
     setShown(!shown)
   }
   return { shown, toggle, show: () => setShown(true) }
