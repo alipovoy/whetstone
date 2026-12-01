@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from 'idb'
 import type { z } from 'zod'
-import { builtInTopics } from '@/content'
+import type { TopicFile } from '@/content/schema'
 import { AttemptSchema, type Attempt } from '@/core/attempt'
 import { QuizSchema, type Quiz } from '@/core/quiz'
 import { topicFromFile, TopicRecordSchema, type TopicRecord } from '@/core/topics'
@@ -32,6 +32,11 @@ export interface Database {
 }
 
 export async function openDatabase(name = DATABASE_NAME): Promise<Database> {
+  // Built-in topics are loaded only to create or upgrade the database; a browser without
+  // databases() always loads them.
+  const known = indexedDB.databases ? await indexedDB.databases() : []
+  const version = known.find((d) => d.name === name)?.version ?? 0
+  const builtIns = version < DATABASE_VERSION ? (await import('@/content')).builtInTopics : []
   let connection: Connection | undefined
   const db = await openDB<Schema>(name, DATABASE_VERSION, {
     // Each database version adds its stores; later steps append a branch, never edit one.
@@ -53,14 +58,14 @@ export async function openDatabase(name = DATABASE_NAME): Promise<Database> {
       }
       // Built-in topics are added once, by the version that brings them: one the user deleted
       // stays deleted.
-      if (oldVersion < 7) changes = changes.then(() => replacePlaceholder(topics()))
+      if (oldVersion < 7) changes = changes.then(() => replacePlaceholder(topics(), builtIns))
       if (oldVersion < 8) {
         const python = ['python-basics', 'python-standard-library', 'python-advanced']
-        changes = changes.then(() => addBuiltIns(topics(), python))
+        changes = changes.then(() => addBuiltIns(topics(), builtIns, python))
       }
       if (oldVersion < 9) {
         const design = ['object-oriented-design', 'testing', 'system-design']
-        changes = changes.then(() => addBuiltIns(topics(), design))
+        changes = changes.then(() => addBuiltIns(topics(), builtIns, design))
       }
       changes.catch(() => transaction.abort())
     },
@@ -79,9 +84,9 @@ export async function openDatabase(name = DATABASE_NAME): Promise<Database> {
 }
 
 // The first built-in topic was a placeholder: the first built-in set replaces it and its items.
-async function replacePlaceholder(topics: UpgradingTopics) {
+async function replacePlaceholder(topics: UpgradingTopics, builtIns: TopicFile[]) {
   await topics.delete(PLACEHOLDER_ID)
-  await addBuiltIns(topics, [
+  await addBuiltIns(topics, builtIns, [
     'data-structures',
     'algorithms',
     'complexity-analysis',
@@ -89,10 +94,10 @@ async function replacePlaceholder(topics: UpgradingTopics) {
   ])
 }
 
-async function addBuiltIns(topics: UpgradingTopics, ids: string[]) {
+async function addBuiltIns(topics: UpgradingTopics, builtIns: TopicFile[], ids: string[]) {
   const now = Date.now()
   for (const id of ids) {
-    const file = builtInTopics.find((f) => f.topic.id === id)
+    const file = builtIns.find((f) => f.topic.id === id)
     if (!file) throw new Error(`No built-in topic ${id}`)
     await topics.put(topicFromFile(file, now))
   }

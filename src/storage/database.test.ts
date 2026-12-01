@@ -33,6 +33,20 @@ describe('openDatabase', () => {
     })
   })
 
+  it('loads the built-in topics only to create or upgrade the database', async () => {
+    const name = freshName()
+    await openDatabase(name)
+    vi.doMock('@/content', () => {
+      throw new Error('Built-in topics loaded')
+    })
+    try {
+      const { topics } = await openDatabase(name)
+      expect((await topics.all()).records).toHaveLength(builtInTopics.length)
+    } finally {
+      vi.doUnmock('@/content')
+    }
+  })
+
   it('skips records it cannot read instead of failing', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const name = freshName()
