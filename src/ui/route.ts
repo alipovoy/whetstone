@@ -28,6 +28,7 @@ export type Route =
       topic?: string
       concepts?: string[]
       difficulty?: Difficulty
+      special?: string
     }
 
 export type Section = 'home' | 'coding' | 'quizzes' | 'reports' | 'settings'
@@ -123,6 +124,7 @@ export function href(route: Route): string {
       if (route.topic) params.set('topic', route.topic)
       for (const name of route.concepts ?? []) params.append(CONCEPT, name)
       if (route.difficulty) params.set('difficulty', route.difficulty)
+      if (route.special) params.set('special', route.special)
       return path('settings', route.list, ADD) + queryText(params)
     }
   }
@@ -166,6 +168,8 @@ function addRoute(list: ItemList, query: string): Route {
   if (concepts.length) route.concepts = concepts
   const difficulty = DIFFICULTIES.find((d) => d === params.get('difficulty'))
   if (difficulty) route.difficulty = difficulty
+  const special = params.get('special')
+  if (special) route.special = special
   return route
 }
 

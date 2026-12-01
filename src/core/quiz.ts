@@ -11,6 +11,7 @@ import {
   type TopicFile,
 } from '@/content/schema'
 import { choiceScore, quizScore } from './scoring'
+import { hasWords, searchWords } from './search'
 
 // Bumped when the stored shape changes; records of another version are skipped, not migrated.
 export const QUIZ_VERSION = 2
@@ -120,7 +121,13 @@ export interface ScopeTopic {
   name: string
   // Questions of the chosen types and difficulties, in the topic and in each area.
   count: number
-  areas: { name: string; count: number }[]
+  areas: ScopeArea[]
+}
+
+export interface ScopeArea {
+  name: string
+  count: number
+  concepts: string[]
 }
 
 // The areas that have questions, in the topic's order. An area belongs to its topic: the same
@@ -137,8 +144,35 @@ export function scopeTree(topics: TopicFile[], filter: Omit<QuizFilter, 'scope'>
       count: shown.length,
       areas: [...new Set(topic.concepts.map((c) => c.group))]
         .filter((area) => used.has(area))
-        .map((name) => ({ name, count: counted.filter((a) => a === name).length })),
+        .map((name) => ({
+          name,
+          count: counted.filter((a) => a === name).length,
+          concepts: topic.concepts.filter((c) => c.group === name).map((c) => c.name),
+        })),
     }
+  })
+}
+
+export interface Found {
+  topic: ScopeTopic
+  // Found by an area or a concept, not by the topic's name.
+  inside: boolean
+  areas: (ScopeArea & { hits: string[] })[]
+}
+
+// A topic whose name has every word comes with all its areas; otherwise an area comes when its
+// topic, its name and its concepts together have every word, with the concepts that have one.
+export function searchScope(tree: ScopeTopic[], text: string): Found[] {
+  const words = searchWords(text)
+  const hits = (area: ScopeArea) => area.concepts.filter((c) => words.some((w) => hasWords(c, [w])))
+  return tree.flatMap((topic): Found[] => {
+    if (hasWords(topic.name, words)) {
+      return [{ topic, inside: false, areas: topic.areas.map((a) => ({ ...a, hits: [] })) }]
+    }
+    const areas = topic.areas
+      .filter((a) => hasWords([topic.name, a.name, ...a.concepts].join(' '), words))
+      .map((a) => ({ ...a, hits: hits(a) }))
+    return areas.length ? [{ topic, inside: true, areas }] : []
   })
 }
 

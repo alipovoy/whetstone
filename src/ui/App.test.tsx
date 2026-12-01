@@ -1687,29 +1687,34 @@ describe('Topics', () => {
       expect(lastSaved(put).deadline).toBeUndefined()
     })
 
+    const inArea = (id: string, concept: string) => ({
+      ...choiceQuestion(id, 'single', ['x', 'y'], [0]),
+      concepts: [concept],
+    })
+    const python: TopicFile = {
+      topic: {
+        id: 'p',
+        name: 'Python',
+        concepts: [
+          { id: 'c', name: 'Type hints', group: 'Types' },
+          { id: 'd', name: 'Decorators', group: 'Syntax' },
+        ],
+      },
+      problems: [],
+      questions: [inArea('p1', 'c'), inArea('p2', 'c'), inArea('p3', 'd')],
+    }
+    const advanced: TopicFile = {
+      topic: {
+        id: 'a',
+        name: 'Advanced',
+        concepts: [{ id: 'c', name: 'Generics', group: 'Types' }],
+      },
+      problems: [],
+      questions: [inArea('a1', 'c')],
+    }
+    const stored = { topics: [topicFromFile(python, 0), topicFromFile(advanced, 1)] }
+
     it('chooses areas within a topic, and starts from the choices of the last quiz', async () => {
-      const inArea = (id: string, concept: string) => ({
-        ...choiceQuestion(id, 'single', ['x', 'y'], [0]),
-        concepts: [concept],
-      })
-      const python: TopicFile = {
-        topic: {
-          id: 'p',
-          name: 'Python',
-          concepts: [
-            { id: 'c', name: 'C', group: 'Types' },
-            { id: 'd', name: 'D', group: 'Syntax' },
-          ],
-        },
-        problems: [],
-        questions: [inArea('p1', 'c'), inArea('p2', 'c'), inArea('p3', 'd')],
-      }
-      const advanced: TopicFile = {
-        topic: { id: 'a', name: 'Advanced', concepts: [{ id: 'c', name: 'C', group: 'Types' }] },
-        problems: [],
-        questions: [inArea('a1', 'c')],
-      }
-      const stored = { topics: [topicFromFile(python, 0), topicFromFile(advanced, 1)] }
       const put = renderApp(fakeRunner(), stored, { page: 'quizzes' })
       const form = within(screen.getByRole('form', { name: 'New quiz' }))
       expect(form.getByText('4 questions match')).toBeInTheDocument()
@@ -1739,6 +1744,28 @@ describe('Topics', () => {
       expect(again.getByRole('list', { name: 'Areas of Python' })).toBeInTheDocument()
       expect(again.getByRole('checkbox', { name: 'Syntax 1 question' })).not.toBeChecked()
       expect(again.getByRole('switch', { name: 'Time limit' })).not.toBeChecked()
+    })
+
+    it('searches topics, areas and concepts, and offers to add questions on a missing subject', async () => {
+      renderApp(fakeRunner(), stored, { page: 'quizzes' })
+      const form = within(screen.getByRole('form', { name: 'New quiz' }))
+      const search = form.getByRole('searchbox', { name: 'Search topics, areas and concepts' })
+      await userEvent.type(search, 'decor')
+      expect(form.queryByRole('checkbox', { name: /^Advanced/ })).toBeNull()
+      const areas = within(form.getByRole('list', { name: 'Areas of Python' }))
+      expect(areas.getAllByRole('checkbox')).toHaveLength(1)
+      expect(areas.getByRole('checkbox', { name: /^Syntax/ })).toHaveAccessibleName(
+        'Syntax 1 question Decorators',
+      )
+      await userEvent.click(form.getByRole('button', { name: 'Only Syntax in Python' }))
+      expect(form.getByText('1 question match')).toBeInTheDocument()
+      await userEvent.clear(search)
+      expect(form.getByRole('checkbox', { name: /^Advanced/ })).not.toBeChecked()
+
+      await userEvent.type(search, 'graphql')
+      expect(form.getByText(/No topic, area or concept matches “graphql”/)).toBeInTheDocument()
+      await userEvent.click(form.getByRole('link', { name: 'Add questions about it' }))
+      expect(screen.getByLabelText('Special request')).toHaveValue('graphql')
     })
 
     it('gives a timed quiz of some of the matching questions the limit it showed', async () => {

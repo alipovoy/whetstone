@@ -8,6 +8,7 @@ import {
   type TopicFile,
 } from '@/content/schema'
 import { lastGraded, latestAttempt, type Attempt } from './attempt'
+import { hasWords, searchWords } from './search'
 
 export const SOLVED_SCORE = 90
 
@@ -80,7 +81,7 @@ export function problemEntries(topics: TopicFile[], attempts: Attempt[]): Proble
 }
 
 export function filterEntries<T extends Filterable>(entries: T[], filter: ItemFilter): T[] {
-  const words = (filter.search ?? '').toLowerCase().split(/\s+/).filter(Boolean)
+  const words = searchWords(filter.search ?? '')
   return entries.filter(
     (e) =>
       (!filter.topic || e.topic.id === filter.topic) &&
@@ -89,9 +90,7 @@ export function filterEntries<T extends Filterable>(entries: T[], filter: ItemFi
       (!filter.status || e.status === filter.status) &&
       (!filter.source || e.source === filter.source) &&
       (!filter.type || e.type === filter.type) &&
-      words.every((w) =>
-        [e.title, ...e.concepts.map((c) => c.name)].join(' ').toLowerCase().includes(w),
-      ),
+      hasWords([e.title, ...e.concepts.map((c) => c.name)].join(' '), words),
   )
 }
 

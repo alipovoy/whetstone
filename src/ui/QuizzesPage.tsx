@@ -9,6 +9,7 @@ import {
   QUESTION_MINUTES,
   QuizChoicesSchema,
   scopeTree,
+  searchScope,
   timeLimit,
   withAreas,
   type Quiz,
@@ -272,6 +273,8 @@ function ScopeList({ tree, scope, onChange }: ScopeListProps) {
       })
       .map((t) => t.id),
   )
+  const [search, setSearch] = useState('')
+  const found = searchScope(tree, search)
   return (
     <div role="group" aria-labelledby={`${id}-label`}>
       <div className="ws-scope-head">
@@ -289,11 +292,29 @@ function ScopeList({ tree, scope, onChange }: ScopeListProps) {
           None
         </Button>
       </div>
-      <ul className="ws-scope">
-        {tree.map((topic, t) => {
+      <Form.Control
+        type="search"
+        className="ws-scope-search"
+        aria-label="Search topics, areas and concepts"
+        placeholder="Search topics, areas and concepts, like decorators"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      {found.length === 0 && (
+        <p className="ws-scope-none">
+          No topic, area or concept matches “{search.trim()}”.{' '}
+          <Link to={{ page: 'add-items', list: 'questions', special: search.trim() }}>
+            Add questions about it
+          </Link>
+        </p>
+      )}
+      <ul className="ws-scope" hidden={found.length === 0}>
+        {found.map(({ topic, inside, areas }) => {
+          const t = tree.indexOf(topic)
           const chosen = chosenAreas(scope, topic)
           const all = chosen.length === topic.areas.length
-          const expanded = open.includes(topic.id)
+          // Areas found by the search stay open while it lasts.
+          const expanded = inside || open.includes(topic.id)
           return (
             <li key={topic.id}>
               <div className="ws-scope-row">
@@ -302,6 +323,7 @@ function ScopeList({ tree, scope, onChange }: ScopeListProps) {
                   className="ws-scope-open"
                   aria-expanded={expanded}
                   aria-label={`Areas of ${topic.name}`}
+                  disabled={inside}
                   onClick={() => setOpen(toggled(open, topic.id))}
                 >
                   <Icon name={expanded ? 'chevron-down' : 'chevron-right'} />
@@ -321,13 +343,14 @@ function ScopeList({ tree, scope, onChange }: ScopeListProps) {
               </div>
               {expanded && (
                 <ul className="ws-scope-areas" aria-label={`Areas of ${topic.name}`}>
-                  {topic.areas.map((area, a) => (
+                  {areas.map((area) => (
                     <li key={area.name} className="ws-scope-row">
                       <ScopeCheck
-                        id={`${id}-${t}-${a}`}
+                        id={`${id}-${t}-${topic.areas.findIndex((x) => x.name === area.name)}`}
                         label={area.name}
                         count={area.count}
                         checked={chosen.includes(area.name)}
+                        hits={area.hits}
                         onChange={() =>
                           onChange(withAreas(scope, topic, toggled(chosen, area.name)))
                         }
@@ -354,10 +377,12 @@ interface ScopeCheckProps {
   count: number
   checked: boolean
   mixed?: boolean
+  // Concepts the search found in the area.
+  hits?: string[]
   onChange: () => void
 }
 
-function ScopeCheck({ id, label, count, checked, mixed = false, onChange }: ScopeCheckProps) {
+function ScopeCheck({ id, label, count, checked, mixed, hits, onChange }: ScopeCheckProps) {
   return (
     <Form.Check
       id={id}
@@ -365,7 +390,7 @@ function ScopeCheck({ id, label, count, checked, mixed = false, onChange }: Scop
       checked={checked}
       // Only a property makes a checkbox show "some".
       ref={(input: HTMLInputElement | null) => {
-        if (input) input.indeterminate = mixed
+        if (input) input.indeterminate = mixed ?? false
       }}
       onChange={onChange}
       label={
@@ -374,7 +399,8 @@ function ScopeCheck({ id, label, count, checked, mixed = false, onChange }: Scop
           <span className="ws-scope-count" aria-hidden="true">
             {count}
           </span>
-          <span className="visually-hidden">{plural(count, 'question')}</span>
+          <span className="visually-hidden">{plural(count, 'question')}</span>{' '}
+          {hits && hits.length > 0 && <span className="ws-scope-hits">{hits.join(', ')}</span>}
         </>
       }
     />

@@ -13,6 +13,7 @@ import {
   timeLeft,
   timeLimit,
   scopeTree,
+  searchScope,
   toggleFlag,
   withAreas,
   type QuizFilter,
@@ -108,18 +109,64 @@ describe('choosing questions', () => {
 
   it('lists each topic with the areas that have questions, counted by type and difficulty', () => {
     expect(scopeTree(topics, everything)).toEqual([
-      { id: 't1', name: 'T1', count: 2, areas: [{ name: 'G', count: 2 }] },
-      { id: 't2', name: 'T2', count: 1, areas: [{ name: 'H', count: 1 }] },
+      { id: 't1', name: 'T1', count: 2, areas: [{ name: 'G', count: 2, concepts: ['Concept'] }] },
+      { id: 't2', name: 'T2', count: 1, areas: [{ name: 'H', count: 1, concepts: ['Other'] }] },
     ])
     expect(scopeTree(topics, { ...everything, types: ['multiple'] })).toEqual([
-      { id: 't1', name: 'T1', count: 1, areas: [{ name: 'G', count: 1 }] },
-      { id: 't2', name: 'T2', count: 0, areas: [{ name: 'H', count: 0 }] },
+      { id: 't1', name: 'T1', count: 1, areas: [{ name: 'G', count: 1, concepts: ['Concept'] }] },
+      { id: 't2', name: 'T2', count: 0, areas: [{ name: 'H', count: 0, concepts: ['Other'] }] },
     ])
     // The topic's order, not the order of first use.
     const late = [
       topic('t', [question('d1', 'single', [0], 'Easy', ['d']), question('c1', 'single', [0])]),
     ]
     expect(scopeTree(late, everything)[0].areas.map((a) => a.name)).toEqual(['G', 'H'])
+  })
+
+  it('finds topics by name, and areas by their name, their topic and their concepts', () => {
+    const python: TopicFile = {
+      topic: {
+        id: 'py',
+        name: 'Python',
+        concepts: [
+          { id: 'c', name: 'Decorators', group: 'Functions' },
+          { id: 'd', name: 'Generic types', group: 'Types' },
+        ],
+      },
+      problems: [],
+      questions: [question('a', 'single', [0]), question('b', 'single', [0], 'Easy', ['d'])],
+    }
+    const tree = scopeTree([python, topics[0]], everything)
+    const shown = (text: string) =>
+      searchScope(tree, text).map((f) => [
+        f.topic.id,
+        f.inside,
+        f.areas.map((a) => [a.name, a.hits]),
+      ])
+    expect(shown(' ')).toEqual([
+      [
+        'py',
+        false,
+        [
+          ['Functions', []],
+          ['Types', []],
+        ],
+      ],
+      ['t1', false, [['G', []]]],
+    ])
+    expect(shown('PYTHON')).toEqual([
+      [
+        'py',
+        false,
+        [
+          ['Functions', []],
+          ['Types', []],
+        ],
+      ],
+    ])
+    expect(shown('decor')).toEqual([['py', true, [['Functions', ['Decorators']]]]])
+    expect(shown('python types')).toEqual([['py', true, [['Types', ['Generic types']]]]])
+    expect(shown('nothing')).toEqual([])
   })
 
   it('chooses some areas of a topic, the whole topic with all of them, none without any', () => {
