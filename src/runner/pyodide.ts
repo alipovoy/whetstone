@@ -151,8 +151,13 @@ export class PyodideRunner {
       const worker = this.options.createWorker()
       this.worker = worker
       worker.onmessage = (event) => this.onMessage(event.data)
+      // A worker file the browser cannot load, such as one a deploy replaced, comes without a
+      // message.
       worker.onerror = (event) =>
-        this.fail(event.message || 'the browser stopped the Python worker')
+        this.fail(
+          event.message ||
+            'the browser could not run the Python worker. Reload the page; the site may have been updated.',
+        )
       this.loadTimer = setTimeout(
         () => this.fail(`loading took longer than ${this.options.loadTimeoutMs / 1000} s`),
         this.options.loadTimeoutMs,

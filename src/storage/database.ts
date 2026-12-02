@@ -6,7 +6,8 @@ import { QuizSchema, type Quiz } from '@/core/quiz'
 import { topicFromFile, TopicRecordSchema, type TopicRecord } from '@/core/topics'
 
 export const DATABASE_NAME = 'whetstone'
-const DATABASE_VERSION = 9
+// Also bumped when built-in content changes, which reaches the topics the user has not changed.
+export const DATABASE_VERSION = 10
 const PLACEHOLDER_ID = 'algorithms'
 
 interface Schema extends DBSchema {
@@ -58,10 +59,7 @@ export async function openDatabase(name = DATABASE_NAME): Promise<Database> {
       }
       // The first built-in topics replace the placeholder.
       if (oldVersion < 7) changes = changes.then(() => topics().delete(PLACEHOLDER_ID))
-      // Built-in topics are added once, by the version that brings them: one the user deleted
-      // stays deleted.
-      const added = builtIns.filter((file) => file.since > oldVersion)
-      changes = changes.then(() => addBuiltIns(topics(), added))
+      changes = changes.then(() => putBuiltIns(topics(), builtIns, oldVersion))
       changes.catch(() => transaction.abort())
     },
     // A newer version of the app opened in another tab: let its upgrade through.
@@ -78,9 +76,20 @@ export async function openDatabase(name = DATABASE_NAME): Promise<Database> {
   }
 }
 
-async function addBuiltIns(topics: UpgradingTopics, files: BuiltInTopic[]) {
+// A built-in topic is added by the version that brings it, so one the user deleted stays deleted.
+// Later versions bring their content to it while the user has not changed it, keeping its place.
+async function putBuiltIns(topics: UpgradingTopics, files: BuiltInTopic[], oldVersion: number) {
   const now = Date.now()
-  for (const file of files) await topics.put(topicFromFile(file, now))
+  for (const file of files) {
+    if (file.since > oldVersion) {
+      await topics.put(topicFromFile(file, now))
+      continue
+    }
+    const stored = (await topics.get(file.topic.id)) as StoredTopic | undefined
+    const created = stored?.created_at
+    if (typeof created === 'number' && stored?.updated_at === created)
+      await topics.put(topicFromFile(file, created))
+  }
 }
 
 // Questions became graded by difficulty: stored ones start as Easy.
@@ -123,6 +132,8 @@ async function listConcepts(topics: UpgradingTopics) {
 
 interface StoredTopic {
   id: string
+  created_at?: unknown
+  updated_at?: unknown
   problems?: unknown
   questions?: unknown
 }

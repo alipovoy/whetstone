@@ -12,6 +12,17 @@ import { applyTheme } from './ui/theme'
 
 applyTheme()
 
+// A deploy replaces the files of the build an open tab uses, so a file it loads late is gone; the
+// tab reloads for the new build. A browser may serve the old page for a while, so it does not
+// reload again within a minute; offline, the file is missing for another reason.
+const RELOADED_AT = 'whetstone-reloaded-at'
+window.addEventListener('vite:preloadError', (event) => {
+  if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem(RELOADED_AT)) < 60_000) return
+  event.preventDefault()
+  sessionStorage.setItem(RELOADED_AT, String(Date.now()))
+  window.location.reload()
+})
+
 async function openStorage(): Promise<AppStorage> {
   try {
     const store = await openDatabase()

@@ -5,7 +5,7 @@ import { builtInTopics } from '@/content'
 import { startAttempt } from '@/core/attempt'
 import { startQuiz } from '@/core/quiz'
 import { topicFromFile, type TopicRecord } from '@/core/topics'
-import { openDatabase } from './database'
+import { DATABASE_VERSION, openDatabase } from './database'
 
 const [builtIn] = builtInTopics
 const problem = builtIn.problems[0]
@@ -94,7 +94,7 @@ describe('openDatabase', () => {
   it('closes its connection when a newer version opens the database', async () => {
     const name = freshName()
     const { attempts } = await openDatabase(name)
-    const newer = await openDB(name, 10)
+    const newer = await openDB(name, DATABASE_VERSION + 1)
     newer.close()
     await expect(attempts.put(startAttempt(ID, 't', problem, '', 1))).rejects.toThrow(
       'updated in another tab',
@@ -168,7 +168,7 @@ describe('openDatabase', () => {
       builtInTopics.find((f) => f.topic.id === 'algorithms')!,
       1,
     )
-    await old.put('topics', { ...algorithms, name: 'Renamed' })
+    await old.put('topics', { ...algorithms, name: 'Renamed', updated_at: 2 })
     await old.put('topics', own)
     old.close()
 
@@ -187,6 +187,32 @@ describe('openDatabase', () => {
     const { records } = await (await openDatabase(name)).topics.all()
     expect(records.map((t) => t.id)).toEqual(['own', ...design].toSorted())
     expectBuiltIns(records, design)
+  })
+
+  it('brings new built-in content to the built-in topics the user has not changed', async () => {
+    const name = freshName()
+    const old = await openVersion(name, 9)
+    const stored = (id: string) =>
+      topicFromFile(
+        builtInTopics.find((f) => f.topic.id === id)!,
+        5,
+      )
+    await old.put('topics', { ...stored('algorithms'), problems: [], questions: [] })
+    await old.put('topics', { ...stored('testing'), problems: [], updated_at: 6 })
+    old.close()
+
+    const { records } = await (await openDatabase(name)).topics.all()
+    expect(records.map((t) => t.id)).toEqual(['algorithms', 'testing'])
+    expect(records[0]).toEqual(stored('algorithms'))
+    expect(records[1].problems).toEqual([])
+  })
+
+  // Changed built-in content reaches existing databases only with a new database version.
+  it('has a database version for the built-in content: bump it, then update the checksum', () => {
+    let checksum = 0
+    for (const char of JSON.stringify(builtInTopics))
+      checksum = (checksum * 31 + char.charCodeAt(0)) | 0
+    expect(`${DATABASE_VERSION} ${checksum}`).toBe('10 621461364')
   })
 
   it('gives stored questions a difficulty of Easy', async () => {
