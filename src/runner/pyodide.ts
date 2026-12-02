@@ -1,5 +1,5 @@
 import type { FromWorker, HarnessRun, HarnessTests, ToWorker } from './protocol'
-import type { RunnerStatus, RunResult, TestResult } from './types'
+import { RUN_LIMIT_MS, type RunnerStatus, type RunResult, type TestResult } from './types'
 import { errorText } from '@/core/errors'
 
 export interface WorkerLike {
@@ -9,12 +9,8 @@ export interface WorkerLike {
   onerror: ((event: { message?: string }) => void) | null
 }
 
-export interface PyodideRunnerOptions {
-  createWorker: () => WorkerLike
-  harness: string
-  loadTimeoutMs?: number
-  packageTimeoutMs?: number
-}
+const LOAD_TIMEOUT_MS = 60_000
+const PACKAGE_TIMEOUT_MS = 90_000
 
 type JobMessage =
   { type: 'run'; code: string } | { type: 'test'; code: string; tests: string; only: string[] }
@@ -23,7 +19,6 @@ type JobOutcome = { json: string } | { error: string; timedOut?: boolean }
 
 interface Pending {
   id: number
-  limitMs: number
   resolve(outcome: JobOutcome): void
   timer?: ReturnType<typeof setTimeout>
 }
@@ -42,10 +37,10 @@ export class PyodideRunner {
   private nextId = 1
   private current: RunnerStatus = { state: 'idle' }
   private readonly listeners = new Set<() => void>()
-  private readonly options: Required<PyodideRunnerOptions>
+  private readonly createWorker: () => WorkerLike
 
-  constructor(options: PyodideRunnerOptions) {
-    this.options = { loadTimeoutMs: 60_000, packageTimeoutMs: 90_000, ...options }
+  constructor(createWorker: () => WorkerLike) {
+    this.createWorker = createWorker
   }
 
   status = (): RunnerStatus => this.current
@@ -59,8 +54,8 @@ export class PyodideRunner {
     this.start().catch(() => undefined)
   }
 
-  async run(code: string, limitMs: number): Promise<RunResult> {
-    const outcome = await this.enqueue({ type: 'run', code }, limitMs)
+  async run(code: string): Promise<RunResult> {
+    const outcome = await this.enqueue({ type: 'run', code })
     if ('error' in outcome)
       return outcome.timedOut
         ? { ran: true, stdout: '', error: outcome.error }
@@ -69,8 +64,8 @@ export class PyodideRunner {
     return { ran: true, stdout: result.stdout, error: result.error ?? undefined }
   }
 
-  async test(code: string, tests: string, only: string[], limitMs: number): Promise<TestResult> {
-    const outcome = await this.enqueue({ type: 'test', code, tests, only }, limitMs)
+  async test(code: string, tests: string, only: string[]): Promise<TestResult> {
+    const outcome = await this.enqueue({ type: 'test', code, tests, only })
     if ('error' in outcome)
       return outcome.timedOut
         ? { ran: true, tests: [], stdout: '', error: outcome.error }
@@ -91,18 +86,18 @@ export class PyodideRunner {
     }
   }
 
-  private enqueue(message: JobMessage, limitMs: number): Promise<JobOutcome> {
+  private enqueue(message: JobMessage): Promise<JobOutcome> {
     this.warmUp()
-    const job = this.queue.then(() => this.execute(message, limitMs))
+    const job = this.queue.then(() => this.execute(message))
     this.queue = job.catch(() => undefined)
     return job
   }
 
-  private async execute(message: JobMessage, limitMs: number): Promise<JobOutcome> {
+  private async execute(message: JobMessage): Promise<JobOutcome> {
     try {
       await this.start()
     } catch (error) {
-      return { error: `Python failed to load: ${(error as Error).message}` }
+      return { error: `Python failed to load: ${errorText(error)}` }
     }
     const worker = this.worker
     if (!worker) return { error: 'Interrupted' }
@@ -110,7 +105,6 @@ export class PyodideRunner {
       const id = this.nextId++
       const pending: Pending = {
         id,
-        limitMs,
         resolve: (outcome) => {
           clearTimeout(pending.timer)
           if (this.pending === pending) this.pending = null
@@ -121,7 +115,7 @@ export class PyodideRunner {
       // against the run's time limit.
       pending.timer = setTimeout(
         () => this.stopJob(pending, 'Timed out while loading Python packages.', false),
-        this.options.packageTimeoutMs,
+        PACKAGE_TIMEOUT_MS,
       )
       this.pending = pending
       worker.postMessage({ ...message, id })
@@ -148,7 +142,7 @@ export class PyodideRunner {
     })
     this.setStatus({ state: 'loading', detail: 'creating the worker' })
     try {
-      const worker = this.options.createWorker()
+      const worker = this.createWorker()
       this.worker = worker
       worker.onmessage = (event) => this.onMessage(event.data)
       // A worker file the browser cannot load, such as one a deploy replaced, comes without a
@@ -159,10 +153,9 @@ export class PyodideRunner {
             'the browser could not run the Python worker. Reload the page; the site may have been updated.',
         )
       this.loadTimer = setTimeout(
-        () => this.fail(`loading took longer than ${this.options.loadTimeoutMs / 1000} s`),
-        this.options.loadTimeoutMs,
+        () => this.fail(`loading took longer than ${LOAD_TIMEOUT_MS / 1000} s`),
+        LOAD_TIMEOUT_MS,
       )
-      worker.postMessage({ type: 'init', harness: this.options.harness })
     } catch (error) {
       this.fail(errorText(error))
     }
@@ -191,11 +184,11 @@ export class PyodideRunner {
           () =>
             this.stopJob(
               pending,
-              `Time limit exceeded: stopped after ${pending.limitMs / 1000} s. ` +
+              `Time limit exceeded: stopped after ${RUN_LIMIT_MS / 1000} s. ` +
                 'Check for an infinite loop or an inefficient algorithm.',
               true,
             ),
-          pending.limitMs,
+          RUN_LIMIT_MS,
         )
         return
       }

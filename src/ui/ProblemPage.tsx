@@ -13,7 +13,6 @@ import { failureText, hintCap, MAX_HINTS } from '@/core/scoring'
 import type { Problem, Topic } from '@/content/schema'
 import type { Runner } from '@/runner/pyodide'
 import {
-  RUN_LIMIT_MS,
   type RunnerStatus,
   type RunResult,
   type TestCaseResult,
@@ -156,19 +155,17 @@ export function ProblemPage({ topic, problem, initial, last, runner, onSave, bac
   }
 
   const run = () =>
-    act(async () =>
-      setOutcome({ kind: 'run', result: await runner.run(attempt.code, RUN_LIMIT_MS) }),
-    )
+    act(async () => setOutcome({ kind: 'run', result: await runner.run(attempt.code) }))
   const runTests = () =>
     act(async () =>
       setOutcome({
         kind: 'tests',
-        result: await runner.test(attempt.code, problem.tests, problem.visible_tests, RUN_LIMIT_MS),
+        result: await runner.test(attempt.code, problem.tests, problem.visible_tests),
       }),
     )
   const grade = () =>
     act(async () => {
-      const result = await runner.test(attempt.code, problem.tests, [], RUN_LIMIT_MS)
+      const result = await runner.test(attempt.code, problem.tests, [])
       // Python failing to start is not the solution's fault, so the attempt stays open.
       if (!result.ran) {
         setOutcome({ kind: 'failed', error: result.error })

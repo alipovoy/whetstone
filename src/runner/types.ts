@@ -1,5 +1,5 @@
 // Python could not run the code: it failed to load or stopped, which says nothing about the code.
-export interface NotRun {
+interface NotRun {
   ran: false
   error: string
 }
