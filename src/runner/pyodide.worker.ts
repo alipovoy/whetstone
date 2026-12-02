@@ -43,7 +43,9 @@ scope.onmessage = async (event) => {
     const { py, runCode, runTests } = await ready
     const tests = message.type === 'test' ? message.tests : ''
     // A package that fails to load surfaces later as an ordinary ImportError in the user's code.
-    await py.loadPackagesFromImports(`${message.code}\n${tests}`).catch(() => undefined)
+    await py.loadPackagesFromImports(`${message.code}\n${tests}`).catch((error: unknown) => {
+      if (isFatal(error)) throw error
+    })
     scope.postMessage({ type: 'started', id: message.id })
     const json: string =
       message.type === 'run'
@@ -51,8 +53,28 @@ scope.onmessage = async (event) => {
         : runTests(message.code, message.tests, JSON.stringify(message.only))
     scope.postMessage({ type: 'result', id: message.id, json })
   } catch (error) {
-    scope.postMessage({ type: 'result', id: message.id, error: errorText(error) })
+    // After a fatal error Pyodide refuses every later call, so the runner replaces this worker.
+    if (isFatal(error)) scope.postMessage({ type: 'fatal', error: crashText(error) })
+    else scope.postMessage({ type: 'result', id: message.id, error: errorText(error) })
   }
+}
+
+// Python the code left running, such as an asyncio task, can crash after its job has ended.
+self.addEventListener('unhandledrejection', (event) => {
+  if (isFatal(event.reason)) scope.postMessage({ type: 'fatal', error: crashText(event.reason) })
+})
+
+function isFatal(error: unknown): boolean {
+  return !!(error as { pyodide_fatal_error?: boolean } | null)?.pyodide_fatal_error
+}
+
+// The WebAssembly stack runs out below Python's recursion limit, also when Python frees a long
+// chain of linked objects, which no line of the code shows. Browsers word it differently.
+function crashText(error: unknown): string {
+  const text = errorText(error)
+  return /call stack|too much recursion/i.test(text)
+    ? `${text.replace(/\.$/, '')}. The code went too deep: recursion, or a long chain of linked objects.`
+    : text
 }
 
 // Code pasted from a chat runs here, and Python reaches the worker's globals through `import js`.

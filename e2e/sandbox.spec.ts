@@ -36,3 +36,41 @@ test('Python in the worker cannot reach stored data or the network', async ({ pa
   }
   await expect(output).toContainText('fetch blocked')
 })
+
+// Freeing a long chain of objects exhausts the WebAssembly stack, after which Pyodide refuses
+// every call.
+const crash = `class Node:
+    def __init__(self, next=None):
+        self.next = next
+
+def build(n):
+    head = None
+    for _ in range(n):
+        head = Node(head)
+
+build(100000)
+`
+
+test('Python works again after code crashes it', async ({ page }) => {
+  await page.goto('./#/coding')
+  await page
+    .getByRole('button', { name: /^Start / })
+    .first()
+    .click()
+  await expect(page.getByText('Python is ready')).toBeVisible({ timeout: 90_000 })
+  const editor = page.getByRole('textbox', { name: 'Solution code' })
+  const run = async (code: string) => {
+    await editor.click()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.insertText(code)
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Run', exact: true }).click()
+  }
+  const output = page.getByRole('region', { name: 'Output' })
+
+  await run(crash)
+  await expect(output).toContainText('Python crashed and is starting again')
+  await expect(output).toContainText('long chain of linked objects')
+  await run('print("hello")')
+  await expect(output).toContainText('hello', { timeout: 90_000 })
+})

@@ -206,11 +206,17 @@ export class PyodideRunner {
 
   private fail(reason: string): void {
     this.stopWorker()
-    this.setStatus({ state: 'failed', detail: reason })
-    if (this.settleReady) this.settleReady.reject(new Error(reason))
-    else this.ready = null
+    const loading = this.settleReady
     this.settleReady = null
-    this.pending?.resolve({ error: `Python stopped working: ${reason}` })
+    if (loading) {
+      this.setStatus({ state: 'failed', detail: reason })
+      loading.reject(new Error(reason))
+      return
+    }
+    // A worker that crashed after loading is replaced at once, so the next run works.
+    this.ready = null
+    this.pending?.resolve({ error: `Python crashed and is starting again: ${reason}` })
+    this.warmUp()
   }
 
   private stopWorker(): void {
