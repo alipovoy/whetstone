@@ -1090,6 +1090,16 @@ a[aria-disabled='true'] {
   align-items: center;
   gap: 0.5rem 0.75rem;
 }
+/* A key hint inside a button, in the button's own colours. */
+.ws-key {
+  margin-left: 0.35em;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.8em;
+  opacity: 0.75;
+}
 .ws-cap {
   color: var(--ws-muted);
   font-size: 0.875rem;

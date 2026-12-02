@@ -39,3 +39,18 @@ test('solve a problem: run the visible tests, then grade to 100', async ({ page 
     'Solved',
   )
 })
+
+test('run the tests and grade from the keyboard', async ({ page }) => {
+  await page.goto('./#/coding')
+  await page.getByRole('button', { name: `Start ${problem.wordings[0].title}` }).click()
+  await expect(page.getByText('Python is ready')).toBeVisible({ timeout: 90_000 })
+  const editor = page.getByRole('textbox', { name: 'Solution code' })
+  const code = await editor.textContent()
+  await editor.click()
+
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await expect(page.getByRole('region', { name: 'Test results' })).toContainText('tests passed')
+  await page.keyboard.press('ControlOrMeta+Shift+Enter')
+  await expect(page.getByRole('region', { name: 'Grade' })).toContainText('Score:')
+  await expect(editor).toHaveText(code!)
+})

@@ -213,6 +213,33 @@ describe('App', () => {
     expect(grade).not.toHaveTextContent('Secret case')
   })
 
+  it('runs the visible tests on Ctrl+Enter and grades on Ctrl+Shift+Enter in the editor', async () => {
+    const runner = fakeRunner()
+    await startFirst(runner)
+    expect(screen.getByRole('button', { name: 'Run tests' })).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Control+Enter',
+    )
+    expect(screen.getByRole('button', { name: 'Grade' })).toHaveTextContent('Ctrl+Shift+Enter')
+    await userEvent.click(screen.getByRole('textbox', { name: 'Solution code' }))
+    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+    expect(runner.test).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.any(String),
+      ['test_a'],
+      12_000,
+    )
+    await userEvent.keyboard('{Control>}{Shift>}{Enter}{/Shift}{/Control}')
+    expect(await screen.findByRole('region', { name: 'Grade' })).toHaveTextContent('Score: 50')
+    // Neither key reached the editor, where Mod-Enter would insert a blank line.
+    expect(runner.test).toHaveBeenLastCalledWith(
+      'def f(x):\n    pass',
+      expect.any(String),
+      [],
+      12_000,
+    )
+  })
+
   it('scores a grade that runs out of time as 0', async () => {
     const runner = fakeRunner()
     runner.test.mockResolvedValueOnce({

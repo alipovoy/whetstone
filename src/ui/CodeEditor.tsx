@@ -2,7 +2,7 @@ import { indentWithTab } from '@codemirror/commands'
 import { indentUnit } from '@codemirror/language'
 import { json } from '@codemirror/lang-json'
 import { python } from '@codemirror/lang-python'
-import { Compartment, EditorState } from '@codemirror/state'
+import { Compartment, EditorState, Prec } from '@codemirror/state'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { keymap } from '@codemirror/view'
 import { basicSetup, EditorView } from 'codemirror'
@@ -16,6 +16,8 @@ interface Props {
   readOnly?: boolean
   language?: keyof typeof LANGUAGES
   className?: string
+  // CodeMirror key names, such as Mod-Enter; the keys are read once, the actions on every press.
+  shortcuts?: Record<string, () => void>
 }
 
 const LANGUAGES = {
@@ -36,8 +38,13 @@ export function CodeEditor({
   readOnly = false,
   language = 'python',
   className,
+  shortcuts,
 }: Props) {
   const host = useRef<HTMLDivElement>(null)
+  const actions = useRef(shortcuts)
+  useEffect(() => {
+    actions.current = shortcuts
+  })
   const [view, setView] = useState<EditorView | null>(null)
   const [theme] = useState(() => new Compartment())
   const [editable] = useState(() => new Compartment())
@@ -53,6 +60,18 @@ export function CodeEditor({
         LANGUAGES[language](),
         // Tab indents, so keyboard users leave the editor with Esc, then Tab (CodeMirror's escape hatch).
         keymap.of([indentWithTab]),
+        // Above the default keymap, where Mod-Enter inserts a blank line.
+        Prec.highest(
+          keymap.of(
+            Object.keys(shortcuts ?? {}).map((key) => ({
+              key,
+              run: () => {
+                actions.current?.[key]?.()
+                return true
+              },
+            })),
+          ),
+        ),
         theme.of([]),
         editable.of([]),
         EditorView.contentAttributes.of({ 'aria-label': label, 'aria-describedby': hintId }),
