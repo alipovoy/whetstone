@@ -83,14 +83,22 @@ function servedItems<T>(items: unknown[], read: ItemReader<T>, concepts: Set<str
   })
 }
 
+// Records are replaced, not changed in place, so each is read once.
+const servedFiles = new WeakMap<TopicRecord, TopicFile>()
+
 // The topic as practised: only the items that follow the current rules.
 export function served(record: TopicRecord): TopicFile {
-  const concepts = new Set(record.concepts.map((c) => c.id))
-  return {
-    topic: { id: record.id, name: record.name, concepts: record.concepts },
-    problems: servedItems(record.problems, readProblem, concepts),
-    questions: servedItems(record.questions, readQuestion, concepts),
+  let file = servedFiles.get(record)
+  if (!file) {
+    const concepts = new Set(record.concepts.map((c) => c.id))
+    file = {
+      topic: { id: record.id, name: record.name, concepts: record.concepts },
+      problems: servedItems(record.problems, readProblem, concepts),
+      questions: servedItems(record.questions, readQuestion, concepts),
+    }
+    servedFiles.set(record, file)
   }
+  return file
 }
 
 // The authoring shape: without the fields the app assigns, with the concepts named. A stored item

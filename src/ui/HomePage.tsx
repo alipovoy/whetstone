@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from 'react-bootstrap'
 import type { Problem, Topic, TopicFile } from '@/content/schema'
-import { latestAttempt, type Attempt } from '@/core/attempt'
+import { problemAttempts, type Attempt } from '@/core/attempt'
 import { answeredCount, quizTopics, type Quiz } from '@/core/quiz'
 import { plural } from './format'
 import { Icon } from './icons'
@@ -30,8 +30,9 @@ export function HomePage({ topics, attempts, quizzes, onTry }: Props) {
     return file && problem && { topic: file.topic, problem }
   }
   // Only the latest attempt of a problem can be continued: its address opens that one.
+  const attemptsOf = problemAttempts(attempts)
   const unfinished = attempts
-    .filter((a) => !a.grade && latestAttempt(attempts, a.topic, a.problem) === a)
+    .filter((a) => !a.grade && attemptsOf(a.topic, a.problem).latest === a)
     .toSorted((a, b) => b.updated_at - a.updated_at)
     .flatMap((attempt) => {
       const found = find(attempt)

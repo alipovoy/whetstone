@@ -2,7 +2,6 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { Alert, Badge, Button, ListGroup } from 'react-bootstrap'
 import {
   gradeAttempt,
-  lastGraded,
   openAttempt,
   remainingMs,
   startAttempt,
@@ -40,7 +39,8 @@ interface Props {
   problem: Problem
   // Without an attempt, a new one starts.
   initial?: Attempt
-  attempts: Attempt[]
+  // The latest graded attempt: its score shows, and the reference solution with it.
+  last?: Attempt
   runner: Runner
   onSave: (attempt: Attempt) => void
   back: Route
@@ -107,7 +107,7 @@ function useResultsShown() {
   return { shown, toggle, show: () => setShown(true) }
 }
 
-export function ProblemPage({ topic, problem, initial, attempts, runner, onSave, back }: Props) {
+export function ProblemPage({ topic, problem, initial, last, runner, onSave, back }: Props) {
   const [attempt, setAttempt] = useState(
     () =>
       initial ??
@@ -118,7 +118,6 @@ export function ProblemPage({ topic, problem, initial, attempts, runner, onSave,
   const results = useResultsShown()
   const resultsId = useId()
   const wording = problem.wordings[0]
-  const last = lastGraded(attempts, topic.id, problem.id)
   const open = !attempt.grade
   const hintsShown = open ? attempt.hints_used : 0
 
