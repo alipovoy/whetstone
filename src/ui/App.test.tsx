@@ -190,12 +190,9 @@ describe('App', () => {
     const runner = fakeRunner()
     await startFirst(runner)
     await userEvent.click(screen.getByRole('button', { name: 'Run tests' }))
-    expect(runner.test).toHaveBeenCalledWith(
-      'def f(x):\n    pass',
-      topic.problems[0].tests,
-      ['test_a'],
-      12_000,
-    )
+    expect(runner.test).toHaveBeenCalledWith('def f(x):\n    pass', topic.problems[0].tests, [
+      'test_a',
+    ])
   })
 
   it('grades all tests, shows the score and only the first line of a hidden failure', async () => {
@@ -203,7 +200,7 @@ describe('App', () => {
     await startFirst(runner)
     await userEvent.click(screen.getByRole('button', { name: 'Grade' }))
     const grade = await screen.findByRole('region', { name: 'Grade' })
-    expect(runner.test).toHaveBeenCalledWith(expect.any(String), expect.any(String), [], 12_000)
+    expect(runner.test).toHaveBeenCalledWith(expect.any(String), expect.any(String), [])
     expect(within(grade).getByRole('heading')).toHaveTextContent('Score: 50 / 100')
     expect(grade).toHaveTextContent('1 of 2 tests passed')
     expect(grade).toHaveTextContent('test_a — Visible case')
@@ -227,21 +224,11 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Grade' })).toHaveTextContent('Ctrl+Shift+Enter')
     await userEvent.click(screen.getByRole('textbox', { name: 'Solution code' }))
     await userEvent.keyboard('{Control>}{Enter}{/Control}')
-    expect(runner.test).toHaveBeenLastCalledWith(
-      expect.any(String),
-      expect.any(String),
-      ['test_a'],
-      12_000,
-    )
+    expect(runner.test).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), ['test_a'])
     await userEvent.keyboard('{Control>}{Shift>}{Enter}{/Shift}{/Control}')
     expect(await screen.findByRole('region', { name: 'Grade' })).toHaveTextContent('Score: 50')
     // Neither key reached the editor, where Mod-Enter would insert a blank line.
-    expect(runner.test).toHaveBeenLastCalledWith(
-      'def f(x):\n    pass',
-      expect.any(String),
-      [],
-      12_000,
-    )
+    expect(runner.test).toHaveBeenLastCalledWith('def f(x):\n    pass', expect.any(String), [])
     await userEvent.keyboard('{Control>}{Shift>}{Enter}{/Shift}{/Control}')
     expect(runner.test).toHaveBeenCalledTimes(2)
   })
@@ -1006,14 +993,12 @@ describe('Topics', () => {
       topic.problems[0].reference_solution,
       topic.problems[0].tests,
       [],
-      12_000,
     )
     expect(runner.test).toHaveBeenNthCalledWith(
       2,
       topic.problems[0].starter_code,
       topic.problems[0].tests,
       [],
-      12_000,
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'Add 2 problems' }))

@@ -47,7 +47,6 @@ class RunCode(unittest.TestCase):
         r = json.loads(harness.run_code('print("hello")\nprint("world")'))
         self.assertEqual(r['stdout'], 'hello\nworld\n')
         self.assertIsNone(r['error'])
-        self.assertIsInstance(r['ms'], float)
 
     def test_runs_as_main(self):
         r = json.loads(harness.run_code('if __name__ == "__main__":\n    print("main")'))

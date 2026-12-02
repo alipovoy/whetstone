@@ -1,5 +1,4 @@
 export type ToWorker =
-  | { type: 'init'; harness: string }
   | { type: 'run'; id: number; code: string }
   | { type: 'test'; id: number; code: string; tests: string; only: string[] }
 
@@ -13,7 +12,6 @@ export type FromWorker =
 export interface HarnessRun {
   stdout: string
   error: string | null
-  ms: number
 }
 
 export interface HarnessTests {

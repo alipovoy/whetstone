@@ -85,7 +85,6 @@ def run_code(user_code):
     _register_source(SOLUTION_FILE, user_code)
     out = io.StringIO()
     error = None
-    started = time.perf_counter()
     with _Capture(out):
         try:
             exec(compile(user_code, SOLUTION_FILE, 'exec'), {'__name__': '__main__'})
@@ -94,7 +93,6 @@ def run_code(user_code):
     return json.dumps({
         'stdout': out.getvalue()[-MAX_OUTPUT:],
         'error': error,
-        'ms': round((time.perf_counter() - started) * 1000, 1),
     })
 
 

@@ -1,6 +1,7 @@
 import { loadPyodide, version, type PyodideInterface } from 'pyodide'
 import type { FromWorker, ToWorker } from './protocol'
 import { errorText } from '@/core/errors'
+import harness from './python/harness.py?raw'
 
 const scope = self as unknown as {
   postMessage(message: FromWorker): void
@@ -15,9 +16,7 @@ interface Harness {
   py: PyodideInterface
 }
 
-let ready: Promise<Harness> | null = null
-
-async function init(harness: string): Promise<Harness> {
+async function init(): Promise<Harness> {
   scope.postMessage({ type: 'phase', text: 'starting the Python runtime' })
   const py = await loadPyodide({ indexURL })
   lockDown()
@@ -26,20 +25,16 @@ async function init(harness: string): Promise<Harness> {
   return { py, runCode: py.globals.get('run_code'), runTests: py.globals.get('run_tests') }
 }
 
+// Loading starts with the worker; the runner posts jobs once it is ready.
+const ready = init()
+ready.then(
+  () => scope.postMessage({ type: 'ready' }),
+  (error: unknown) => scope.postMessage({ type: 'fatal', error: errorText(error) }),
+)
+
 scope.onmessage = async (event) => {
   const message = event.data
-  if (message.type === 'init') {
-    ready = init(message.harness)
-    try {
-      await ready
-      scope.postMessage({ type: 'ready' })
-    } catch (error) {
-      scope.postMessage({ type: 'fatal', error: errorText(error) })
-    }
-    return
-  }
   try {
-    if (!ready) throw new Error('The Python worker was not initialised')
     const { py, runCode, runTests } = await ready
     const tests = message.type === 'test' ? message.tests : ''
     // A package that fails to load surfaces later as an ordinary ImportError in the user's code.
@@ -78,8 +73,10 @@ function crashText(error: unknown): string {
 }
 
 // Code pasted from a chat runs here, and Python reaches the worker's globals through `import js`.
-// So once Pyodide is loaded the worker drops the site's storage and every way out except fetching
-// packages from the pinned CDN. Removed from the prototypes too, where the originals live.
+// So once Pyodide is loaded the worker drops the site's storage and the usual ways out; fetch
+// reaches only the pinned CDN, for packages. Removed from the prototypes too, where the originals
+// live. A dynamic import() still reaches the network, which can send the code and tests being
+// run, and nothing more: a worker of a static site has no header to forbid it.
 const REMOVED = [
   'indexedDB',
   'caches',
