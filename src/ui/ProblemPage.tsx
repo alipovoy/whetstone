@@ -181,6 +181,11 @@ export function ProblemPage({ topic, problem, initial, attempts, runner, onSave,
       )
     })
 
+  // A shortcut does nothing while a button would be disabled.
+  const idle = (job: () => void) => () => {
+    if (!busy) job()
+  }
+
   const status = problemStatus(attempt, attempt)
 
   const statement = (
@@ -220,16 +225,27 @@ export function ProblemPage({ topic, problem, initial, attempts, runner, onSave,
         onChange={(code) => change((a) => ({ ...a, code }))}
         label="Solution code"
         readOnly={busy}
+        shortcuts={{ [TESTS_KEY.code]: idle(runTests), [GRADE_KEY.code]: idle(grade) }}
       />
       <div className="ws-code-actions">
         <Button variant="outline-secondary" onClick={run} disabled={busy}>
           Run
         </Button>
-        <Button variant="outline-primary" onClick={runTests} disabled={busy}>
-          Run tests
+        <Button
+          variant="outline-primary"
+          onClick={runTests}
+          disabled={busy}
+          aria-keyshortcuts={TESTS_KEY.aria}
+        >
+          Run tests <KeyHint keys={TESTS_KEY} />
         </Button>
-        <Button variant="primary" onClick={grade} disabled={busy}>
-          Grade
+        <Button
+          variant="primary"
+          onClick={grade}
+          disabled={busy}
+          aria-keyshortcuts={GRADE_KEY.aria}
+        >
+          Grade <KeyHint keys={GRADE_KEY} />
         </Button>
         {busy && (
           <span role="status" className="text-body-secondary">
@@ -273,6 +289,25 @@ export function ProblemPage({ topic, problem, initial, attempts, runner, onSave,
       left={{ label: 'Problem', content: statement }}
       right={{ label: 'Code', content: editor }}
     />
+  )
+}
+
+// CodeMirror's Mod is Command on Apple devices.
+const MAC = /Mac|iPhone|iPad|iPod/.test(navigator.platform)
+const shortcut = (shift: boolean) => ({
+  code: shift ? 'Mod-Shift-Enter' : 'Mod-Enter',
+  aria: `${MAC ? 'Meta' : 'Control'}+${shift ? 'Shift+' : ''}Enter`,
+  shown: MAC ? `${shift ? '⇧' : ''}⌘↵` : `Ctrl+${shift ? 'Shift+' : ''}Enter`,
+})
+const TESTS_KEY = shortcut(false)
+const GRADE_KEY = shortcut(true)
+
+// Its name is given by aria-keyshortcuts, not read out with the button's.
+function KeyHint({ keys }: { keys: { shown: string } }) {
+  return (
+    <kbd className="ws-key" aria-hidden="true">
+      {keys.shown}
+    </kbd>
   )
 }
 
