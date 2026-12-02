@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore } from 'idb'
 import type { z } from 'zod'
-import type { TopicFile } from '@/content/schema'
+import type { BuiltInTopic } from '@/content'
 import { AttemptSchema, type Attempt } from '@/core/attempt'
 import { QuizSchema, type Quiz } from '@/core/quiz'
 import { topicFromFile, TopicRecordSchema, type TopicRecord } from '@/core/topics'
@@ -56,17 +56,12 @@ export async function openDatabase(name = DATABASE_NAME): Promise<Database> {
         if (oldVersion >= 1) void transaction.objectStore('attempts').clear()
         if (oldVersion >= 4) void transaction.objectStore('quizzes').clear()
       }
+      // The first built-in topics replace the placeholder.
+      if (oldVersion < 7) changes = changes.then(() => topics().delete(PLACEHOLDER_ID))
       // Built-in topics are added once, by the version that brings them: one the user deleted
       // stays deleted.
-      if (oldVersion < 7) changes = changes.then(() => replacePlaceholder(topics(), builtIns))
-      if (oldVersion < 8) {
-        const python = ['python-basics', 'python-standard-library', 'python-advanced']
-        changes = changes.then(() => addBuiltIns(topics(), builtIns, python))
-      }
-      if (oldVersion < 9) {
-        const design = ['object-oriented-design', 'testing', 'system-design']
-        changes = changes.then(() => addBuiltIns(topics(), builtIns, design))
-      }
+      const added = builtIns.filter((file) => file.since > oldVersion)
+      changes = changes.then(() => addBuiltIns(topics(), added))
       changes.catch(() => transaction.abort())
     },
     // A newer version of the app opened in another tab: let its upgrade through.
@@ -83,24 +78,9 @@ export async function openDatabase(name = DATABASE_NAME): Promise<Database> {
   }
 }
 
-// The first built-in topic was a placeholder: the first built-in set replaces it and its items.
-async function replacePlaceholder(topics: UpgradingTopics, builtIns: TopicFile[]) {
-  await topics.delete(PLACEHOLDER_ID)
-  await addBuiltIns(topics, builtIns, [
-    'data-structures',
-    'algorithms',
-    'complexity-analysis',
-    'bits-and-math',
-  ])
-}
-
-async function addBuiltIns(topics: UpgradingTopics, builtIns: TopicFile[], ids: string[]) {
+async function addBuiltIns(topics: UpgradingTopics, files: BuiltInTopic[]) {
   const now = Date.now()
-  for (const id of ids) {
-    const file = builtIns.find((f) => f.topic.id === id)
-    if (!file) throw new Error(`No built-in topic ${id}`)
-    await topics.put(topicFromFile(file, now))
-  }
+  for (const file of files) await topics.put(topicFromFile(file, now))
 }
 
 // Questions became graded by difficulty: stored ones start as Easy.

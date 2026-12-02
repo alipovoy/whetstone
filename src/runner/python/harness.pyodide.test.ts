@@ -2,6 +2,7 @@
 import { loadPyodide, type PyodideInterface } from 'pyodide'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { builtInTopics } from '@/content'
+import { checkErrors, type CheckRun } from '@/core/topics'
 import type { HarnessRun, HarnessTests } from '../protocol'
 import { RUN_LIMIT_MS } from '../types'
 import harness from './harness.py?raw'
@@ -50,22 +51,21 @@ describe('harness inside Pyodide', () => {
   })
 })
 
-// Python in the browser is slower than CPython in CI: reference solutions must stay well inside
-// the time the app allows.
+const checkRun = (result: HarnessTests): CheckRun => ({
+  tests: result.tests,
+  error: result.load_error ?? result.tests_error ?? undefined,
+})
+
+// Built-ins meet the rule added problems meet, and their reference solutions stay well inside the
+// time the app allows.
 describe.each(builtInTopics.flatMap((t) => t.problems).map((p) => [p.id, p] as const))(
   'built-in problem %s inside Pyodide',
   (_, problem) => {
-    it('passes every test with the reference solution, in good time', () => {
-      const result = runTests(problem.reference_solution, problem.tests)
-      expect(result.load_error).toBeNull()
-      expect(result.tests_error).toBeNull()
-      expect(result.tests.filter((t) => !t.passed).map((t) => `${t.name}: ${t.error}`)).toEqual([])
-      expect(result.tests.reduce((sum, t) => sum + t.ms, 0)).toBeLessThan(RUN_LIMIT_MS / 4)
-    })
-
-    it('fails at least one test with the starter code', () => {
-      const result = runTests(problem.starter_code, problem.tests)
-      expect(result.tests.every((t) => t.passed) && !result.load_error).toBe(false)
+    it('passes the check of added problems, in good time', () => {
+      const reference = runTests(problem.reference_solution, problem.tests)
+      const starter = runTests(problem.starter_code, problem.tests)
+      expect(checkErrors(problem, checkRun(reference), checkRun(starter))).toEqual([])
+      expect(reference.tests.reduce((sum, t) => sum + t.ms, 0)).toBeLessThan(RUN_LIMIT_MS / 4)
     })
   },
 )

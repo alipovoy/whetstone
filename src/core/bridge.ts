@@ -85,7 +85,7 @@ export function problemRequest(
     'Rules:',
     `- \`concepts\` lists the 1 to ${MAX_CONCEPTS} different ideas the problem practises. Reuse an existing concept when it fits; otherwise add a new one, with its area as \`group\`.`,
     '- `difficulty` is Easy, Medium or Hard. `statement` is Markdown.',
-    '- `tests` is a Python module: it imports from `solution` and defines functions named `test_*`, each with a one-line docstring and plain `assert`s.',
+    '- `tests` is a Python module: it imports from `solution` and defines functions named `test_*`, each with a one-line docstring and plain `assert`s. There is no pytest: `with raises(SomeError) as caught:` checks that a block raises, and `caught.value` is the error.',
     '- `visible_tests` names some of the tests; at least one test stays hidden.',
     '- The reference solution passes every test; the starter code fails at least one.',
     '- Exactly three hints, from a gentle nudge to nearly the answer.',

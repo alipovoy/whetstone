@@ -1892,13 +1892,9 @@ describe('Topics', () => {
       expect(lastSaved(put).questions).toHaveLength(2)
     })
 
-    it('reports a quiz stored before questions had a difficulty, untimed', async () => {
+    it('reports an untimed quiz', async () => {
       const quiz = startQuiz(crypto.randomUUID(), quizOf(['single']), 0)
-      const old = submitQuiz(
-        { ...quiz, questions: quiz.questions.map(({ difficulty: _difficulty, ...q }) => q) },
-        60_000,
-      )
-      withQuestions([old])
+      withQuestions([submitQuiz(quiz, 60_000)])
       await userEvent.click(screen.getByRole('link', { name: 'Reports' }))
       const menu = screen.getByRole('navigation', { name: 'Reports' })
       await userEvent.click(within(menu).getByRole('link', { name: 'Quizzes' }))

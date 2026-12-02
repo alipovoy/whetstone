@@ -150,6 +150,28 @@ class RunTests(unittest.TestCase):
         r = run_tests()
         self.assertEqual([t['passed'] for t in r['tests']], [True, False, False, False])
 
+    def test_raises_checks_what_a_block_raises(self):
+        tests = '''
+from solution import *
+
+def test_raised():
+    with raises(Exception) as caught:
+        helper()
+    assert str(caught.value) == 'bad input'
+
+def test_not_raised():
+    with raises(ValueError):
+        add(1, 2)
+
+def test_other_error():
+    with raises(KeyError):
+        helper()
+'''
+        r = run_tests(tests=tests)
+        self.assertEqual([t['passed'] for t in r['tests']], [True, False, False])
+        self.assertTrue(r['tests'][1]['error'].startswith('AssertionError: ValueError was not raised\n'))
+        self.assertTrue(r['tests'][2]['error'].startswith('ValueError: bad input\n'))
+
 
 if __name__ == '__main__':
     unittest.main()
