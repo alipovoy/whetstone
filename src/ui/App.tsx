@@ -242,6 +242,15 @@ export function App({ runner, storage }: Props) {
         {route.page === 'home' && (
           <HomePage topics={enabled} attempts={attempts} quizzes={quizzes} onTry={tryProblem} />
         )}
+        {route.page === 'not-found' && (
+          <div className="ws-page">
+            <EmptyState page title="Page not found" text="Nothing is at this address.">
+              <Link className="btn btn-primary" to={{ page: 'home' }}>
+                Go to the home page
+              </Link>
+            </EmptyState>
+          </div>
+        )}
         {route.page === 'solve' &&
           (owner && target ? (
             <div className="ws-solve">

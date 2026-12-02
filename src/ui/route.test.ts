@@ -4,6 +4,7 @@ import { href, parseRoute, sectionOf, type Route } from './route'
 describe('routes', () => {
   const routes: Route[] = [
     { page: 'home' },
+    { page: 'not-found', address: '#/nowhere' },
     { page: 'problems' },
     {
       page: 'problems',
@@ -43,23 +44,30 @@ describe('routes', () => {
     for (const route of routes) expect(parseRoute(href(route))).toEqual(route)
   })
 
-  it('opens Home for an empty or unknown address', () => {
+  it('opens Home for an empty address', () => {
+    for (const hash of ['', '#', '#/', '#/?a=b']) expect(parseRoute(hash)).toEqual({ page: 'home' })
+  })
+
+  it('finds no page for an unknown address, and keeps it', () => {
     for (const hash of [
-      '',
-      '#',
-      '#/',
       '#/nowhere',
+      '#nowhere?a=b',
       '#/coding/only-topic',
       '#/quizzes/a/b',
       '#/reports/quizzes/a',
+      '#/reports/nowhere',
+      '#/settings/nowhere',
+      '#/settings/appearance/a',
       '#/settings/problems/only-topic',
       '#/settings/topics/a/b',
       '#/coding/a/b/c',
       '#/settings/problems/t/p/view',
       '#/settings/problems/t/p/edit/more',
       '#/%E0',
-    ])
-      expect(parseRoute(hash)).toEqual({ page: 'home' })
+    ]) {
+      expect(parseRoute(hash)).toEqual({ page: 'not-found', address: hash })
+      expect(href(parseRoute(hash))).toBe(hash)
+    }
   })
 
   it('opens the first page of a section given without one', () => {

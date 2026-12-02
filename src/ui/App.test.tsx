@@ -738,6 +738,16 @@ describe('Layout', () => {
     )
   })
 
+  it('says when no page is at an address, and links the home page', async () => {
+    renderApp(fakeRunner(), {}, { page: 'not-found', address: '#/nowhere' })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Page not found')
+    await userEvent.click(screen.getByRole('link', { name: 'Go to the home page' }))
+    expect(window.location.hash).toBe('#/')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Practise for the technical',
+    )
+  })
+
   it('switches the theme from the top bar and keeps the choice', async () => {
     renderApp(fakeRunner(), {}, { page: 'appearance' })
     await userEvent.click(screen.getByRole('button', { name: 'Dark theme' }))
