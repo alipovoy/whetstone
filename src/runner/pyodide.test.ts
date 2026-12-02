@@ -277,17 +277,31 @@ describe('PyodideRunner', () => {
     })
   })
 
-  it('recovers when the worker crashes during a run', async () => {
+  it.each([
+    [
+      'the browser stops the worker',
+      (worker: FakeWorker) => worker.onerror?.({ message: 'out of memory' }),
+    ],
+    [
+      'Python fails for good',
+      (worker: FakeWorker) => worker.send({ type: 'fatal', error: 'out of memory' }),
+    ],
+  ])('starts a fresh worker at once when %s during a run', async (_case, crash) => {
     const { runner, workers } = setup()
     const first = runner.run('crash', 1000)
     workers[0].send({ type: 'ready' })
     await settle()
-    workers[0].onerror?.({ message: 'out of memory' })
-    expect(await first).toEqual({ ran: false, error: 'Python stopped working: out of memory' })
+    crash(workers[0])
+    expect(await first).toEqual({
+      ran: false,
+      error: 'Python crashed and is starting again: out of memory',
+    })
+    expect(workers[0].terminated).toBe(true)
+    expect(workers).toHaveLength(2)
+    expect(runner.status()).toEqual({ state: 'loading', detail: 'creating the worker' })
 
     const second = runner.run('print(1)', 1000)
     await settle()
-    expect(workers).toHaveLength(2)
     workers[1].send({ type: 'ready' })
     await settle()
     workers[1].send({ type: 'result', id: workers[1].lastJob.id, json: runJson({ stdout: 'ok' }) })
