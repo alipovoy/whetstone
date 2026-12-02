@@ -59,7 +59,11 @@ export function Filters({
       <div className="ws-filter-fields">
         <Form.Group className="ws-filter-search" controlId={`${id}-search`}>
           <Form.Label>Search</Form.Label>
-          <SearchField value={filter.search ?? ''} onChange={(search) => set({ search })} />
+          <SearchField
+            value={filter.search ?? ''}
+            filtered={filtered}
+            onChange={(search) => set({ search })}
+          />
         </Form.Group>
         <OptionSelect
           label="Topic"
@@ -192,16 +196,18 @@ function OptionSelect<V extends string>({
 
 interface SearchFieldProps {
   value: string
+  // Whether any filter is set, so clearing them all also drops a search not written yet.
+  filtered: boolean
   onChange: (search?: string) => void
 }
 
-function SearchField({ value, onChange }: SearchFieldProps) {
+function SearchField({ value, filtered, onChange }: SearchFieldProps) {
   const [text, setText] = useState(value)
   // A change from outside, such as Clear filters or Back, replaces what was typed.
-  const [outside, setOutside] = useState(value)
-  if (value !== outside) {
-    setOutside(value)
-    setText(value)
+  const [outside, setOutside] = useState({ value, filtered })
+  if (value !== outside.value || filtered !== outside.filtered) {
+    if (value !== outside.value || !filtered) setText(value)
+    setOutside({ value, filtered })
   }
   const latest = useRef(onChange)
   useEffect(() => {

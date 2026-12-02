@@ -177,9 +177,10 @@ function context(kind: string, concepts: PromptRequest['concepts'], existing: st
 }
 
 // Accepts one item, a list of them, or {"problems": [...]} / {"questions": [...]}, bare or in a
-// fenced block.
+// fenced block. The block ends at a fence that ends a line: a fence in the JSON, such as one in a
+// question's code, is inside a string, so a quote or an escaped line break follows it.
 export function readItems(text: string, list: ItemList): { items: unknown[] } | { error: string } {
-  const fenced = /```(?:json)?\s*\n([\s\S]*?)```/.exec(text)
+  const fenced = /```(?:json)?[^\S\n]*\n([\s\S]*?)```[^\S\n]*(?:\n|$)/i.exec(text)
   let json: unknown
   try {
     json = JSON.parse(fenced ? fenced[1] : text)

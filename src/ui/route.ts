@@ -279,19 +279,28 @@ const onHolds = (listener: () => void) => {
 }
 export const useHeld = (): boolean => useSyncExternalStore(onHolds, () => holds > 0)
 
-// A page with unsaved work asks before it is left; false keeps it.
+// A page with unsaved work asks before it is left or closed; false keeps it.
 let mayLeave: (() => boolean) | null = null
-export function useLeaveGuard(guard: () => boolean): void {
-  const latest = useRef(guard)
+// Returns a mark of the work as saved, for a save that leaves the page in the same click.
+export function useUnsavedGuard(unsaved: boolean, question: string): () => void {
+  const latest = useRef({ unsaved, question })
   useEffect(() => {
-    latest.current = guard
+    latest.current = { unsaved, question }
   })
   useEffect(() => {
-    mayLeave = () => latest.current()
+    mayLeave = () => !latest.current.unsaved || confirm(latest.current.question)
+    const unload = (event: BeforeUnloadEvent) => {
+      if (latest.current.unsaved) event.preventDefault()
+    }
+    window.addEventListener('beforeunload', unload)
     return () => {
       mayLeave = null
+      window.removeEventListener('beforeunload', unload)
     }
   }, [])
+  return () => {
+    latest.current.unsaved = false
+  }
 }
 
 // The app's own navigation passed the guard already, and may come as a check ends, before the

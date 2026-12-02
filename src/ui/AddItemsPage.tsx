@@ -11,7 +11,7 @@ import type { Check } from './check'
 import { KINDS, type Kind } from './kinds'
 import { EmptyState } from './EmptyState'
 import { Link } from './Link'
-import { useHold, type Route } from './route'
+import { useHold, useUnsavedGuard, type Route } from './route'
 
 interface Props {
   list: ItemList
@@ -71,6 +71,10 @@ function AddItems<T>({
   const [checking, setChecking] = useState(false)
 
   useHold(checking)
+  const saved = useUnsavedGuard(
+    texts.chat.trim() !== '' || texts.json !== kind.template,
+    `Leave without adding the ${noun}s?`,
+  )
 
   const record = ordered.find((t) => t.id === order.topic)
   if (!record)
@@ -126,8 +130,10 @@ function AddItems<T>({
       ticked.map((c) => c.draft.raw),
       () => crypto.randomUUID(),
     )
-    if (added.ok) onAdd(added.record, added.added.length)
-    else setError(`Could not add: ${added.errors.join('; ')}`)
+    if (added.ok) {
+      saved()
+      onAdd(added.record, added.added.length)
+    } else setError(`Could not add: ${added.errors.join('; ')}`)
   }
 
   return (

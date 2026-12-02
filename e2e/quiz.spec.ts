@@ -54,7 +54,8 @@ test('take a ten-question quiz on two topics, reload and resume it, read the res
   await expect(page.getByLabel('Time limit breakdown')).toHaveText('20 min: 10 medium × 2 min')
   await page.getByRole('button', { name: 'Start quiz' }).click()
   await expect(page.getByText('Question 1 of 10')).toBeVisible()
-  await expect(page.getByTitle('Time left')).toHaveText(/^(20:00|19:\d\d)$/)
+  const status = page.getByRole('complementary', { name: 'Quiz status' })
+  await expect(status.getByTitle('Time left')).toHaveText(/^(20:00|19:\d\d)$/)
 
   await answerCurrent(page)
   await page.getByRole('button', { name: 'Next' }).click()
@@ -68,7 +69,6 @@ test('take a ten-question quiz on two topics, reload and resume it, read the res
   await page.getByRole('button', { name: 'Resume' }).click()
   await expect(page.getByText('Question 3 of 10')).toBeVisible()
 
-  const status = page.getByRole('complementary', { name: 'Quiz status' })
   await expect(status.getByRole('button', { name: /not answered/ })).toHaveCount(8)
   await expect(status.getByRole('button', { name: /flagged/ })).toHaveText(['2'])
   await status.getByRole('button', { name: 'Question 2, answered, flagged' }).click()

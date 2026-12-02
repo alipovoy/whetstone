@@ -181,9 +181,11 @@ export function ProblemPage({ topic, problem, initial, attempts, runner, onSave,
       )
     })
 
-  // A shortcut does nothing while a button would be disabled.
-  const idle = (job: () => void) => () => {
-    if (!busy) job()
+  // A graded attempt is graded again only once its code changes, which starts a new attempt.
+  const gradable = !busy && open
+  // A shortcut does nothing while its button is disabled.
+  const when = (enabled: boolean, job: () => void) => () => {
+    if (enabled) job()
   }
 
   const status = problemStatus(attempt, attempt)
@@ -225,7 +227,10 @@ export function ProblemPage({ topic, problem, initial, attempts, runner, onSave,
         onChange={(code) => change((a) => ({ ...a, code }))}
         label="Solution code"
         readOnly={busy}
-        shortcuts={{ [TESTS_KEY.code]: idle(runTests), [GRADE_KEY.code]: idle(grade) }}
+        shortcuts={{
+          [TESTS_KEY.code]: when(!busy, runTests),
+          [GRADE_KEY.code]: when(gradable, grade),
+        }}
       />
       <div className="ws-code-actions">
         <Button variant="outline-secondary" onClick={run} disabled={busy}>
@@ -242,7 +247,7 @@ export function ProblemPage({ topic, problem, initial, attempts, runner, onSave,
         <Button
           variant="primary"
           onClick={grade}
-          disabled={busy}
+          disabled={!gradable}
           aria-keyshortcuts={GRADE_KEY.aria}
         >
           Grade <KeyHint keys={GRADE_KEY} />

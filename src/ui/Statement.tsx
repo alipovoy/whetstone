@@ -7,14 +7,19 @@ interface Props {
   topic: Topic
   problem: Problem
   wording: Wording
-  // A preview inside another page names the problem below that page's title.
-  preview?: boolean
+  // Inside another page the title sits below that page's own headings.
+  level?: HeadingLevel
   children?: ReactNode
 }
 
+export type HeadingLevel = 1 | 2 | 3
+
+export const headings = (level: HeadingLevel) =>
+  [`h${level}`, `h${level + 1}`] as [`h${HeadingLevel}`, 'h2' | 'h3' | 'h4']
+
 // The problem as the solver reads it.
-export function Statement({ topic, problem, wording, preview, children }: Props) {
-  const Title = preview ? 'h3' : 'h1'
+export function Statement({ topic, problem, wording, level = 1, children }: Props) {
+  const [Title, Part] = headings(level)
   return (
     <div className="ws-statement">
       <Title className="h3">{wording.title}</Title>
@@ -26,14 +31,14 @@ export function Statement({ topic, problem, wording, preview, children }: Props)
       <Markdown source={wording.statement} />
       {wording.examples.map((example, i) => (
         <div key={i}>
-          <h2 className="h6">Example {i + 1}</h2>
+          <Part className="h6">Example {i + 1}</Part>
           <pre className="ws-example">{`Input: ${example.input}\nOutput: ${example.output}`}</pre>
           {example.explanation && <p className="small">{example.explanation}</p>}
         </div>
       ))}
       {wording.constraints.length > 0 && (
         <>
-          <h2 className="h6">Constraints</h2>
+          <Part className="h6">Constraints</Part>
           <ul className="small">
             {wording.constraints.map((c) => (
               <li key={c}>{c}</li>

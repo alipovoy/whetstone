@@ -219,12 +219,8 @@ function QuizClock({ quiz, compact = false }: { quiz: Quiz; compact?: boolean })
     return compact ? null : <span className="text-body-secondary">No time limit</span>
   if (compact)
     return (
-      <span
-        className="ws-clock ws-question-clock"
-        data-low={left < LOW_MS || undefined}
-        aria-hidden="true"
-      >
-        {left > 0 ? formatClock(left) : 'Time is up'}
+      <span className="ws-question-clock" aria-hidden="true">
+        <Countdown ms={left} low={left < LOW_MS} />
       </span>
     )
   return (

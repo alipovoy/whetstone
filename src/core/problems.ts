@@ -85,7 +85,10 @@ export function filterEntries<T extends Filterable>(entries: T[], filter: ItemFi
   return entries.filter(
     (e) =>
       (!filter.topic || e.topic.id === filter.topic) &&
-      (!filter.offConcepts || e.concepts.some((c) => !filter.offConcepts?.includes(c.name))) &&
+      // An entry without concepts, such as a broken one, shows whatever concepts are ticked.
+      (!filter.offConcepts ||
+        e.concepts.length === 0 ||
+        e.concepts.some((c) => !filter.offConcepts?.includes(c.name))) &&
       (!filter.difficulty || e.difficulty === filter.difficulty) &&
       (!filter.status || e.status === filter.status) &&
       (!filter.source || e.source === filter.source) &&

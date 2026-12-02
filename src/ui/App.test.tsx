@@ -211,6 +211,10 @@ describe('App', () => {
     expect(grade).toHaveTextContent('AssertionError: wrong')
     expect(grade).not.toHaveTextContent('hidden_tests.py')
     expect(grade).not.toHaveTextContent('Secret case')
+    // Grading the same code again would start a new attempt without its hints and time.
+    expect(screen.getByRole('button', { name: 'Grade' })).toBeDisabled()
+    enter('Solution code', 'def f(x):\n    return x')
+    expect(screen.getByRole('button', { name: 'Grade' })).toBeEnabled()
   })
 
   it('runs the visible tests on Ctrl+Enter and grades on Ctrl+Shift+Enter in the editor', async () => {
@@ -238,6 +242,8 @@ describe('App', () => {
       [],
       12_000,
     )
+    await userEvent.keyboard('{Control>}{Shift>}{Enter}{/Shift}{/Control}')
+    expect(runner.test).toHaveBeenCalledTimes(2)
   })
 
   it('scores a grade that runs out of time as 0', async () => {
@@ -481,6 +487,18 @@ describe('App', () => {
     expect(window.location.hash).toBe('#/coding')
     expect(screen.getByLabelText('Search')).toHaveValue('')
     expect(problemRow('First problem')).toBeInTheDocument()
+
+    // Clearing the filters also drops a search not yet written to the address.
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'New')
+    await userEvent.type(screen.getByLabelText('Search'), 'abc')
+    await userEvent.click(
+      within(screen.getByRole('region', { name: 'Filters' })).getByRole('button', {
+        name: 'Clear filters',
+      }),
+    )
+    await new Promise((wait) => setTimeout(wait, 400))
+    expect(window.location.hash).toBe('#/coding')
+    expect(screen.getByLabelText('Search')).toHaveValue('')
   })
 
   it('ignores a topic or concept in the address that no longer applies', async () => {
@@ -1071,6 +1089,7 @@ describe('Topics', () => {
     enter('Chat bot answer', 'I cannot help with that.')
     await userEvent.click(screen.getByRole('button', { name: 'Check' }))
     expect(screen.getByText(/Not valid JSON/)).toBeInTheDocument()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     await userEvent.click(screen.getByRole('link', { name: 'Back to coding problems' }))
     expect(window.location.hash).toBe('#/settings/problems?difficulty=Easy')
   })
@@ -1152,7 +1171,11 @@ describe('Topics', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Edit' }))
     expect(window.location.hash).toBe('#/settings/problems/t/one/edit')
     const preview = screen.getByRole('region', { name: 'Preview' })
-    expect(within(preview).getByRole('heading', { name: 'First problem' })).toBeInTheDocument()
+    expect(
+      within(preview).getByRole('heading', { level: 2, name: 'First problem' }),
+    ).toBeInTheDocument()
+    expect(within(preview).getByRole('heading', { level: 3, name: 'Hints' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
 
     const text = problemEditor().state.doc.toString()
@@ -1269,6 +1292,19 @@ describe('Topics', () => {
     expect(put.topics.put.mock.lastCall![0].questions).toEqual([
       expect.objectContaining({ summary: 'Good', concepts: ['c'], source: 'user' }),
     ])
+  })
+
+  it('asks before leaving an answer that is not added', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    renderApp(fakeRunner(), {}, { page: 'add-items', list: 'questions' })
+    enter('Chat bot answer', '[]')
+    await userEvent.click(mainLink('Quizzes'))
+    expect(confirm).toHaveBeenCalledWith('Leave without adding the questions?')
+    expect(window.location.hash).toBe('#/settings/questions/add')
+    enter('Chat bot answer', '')
+    await userEvent.click(mainLink('Quizzes'))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(window.location.hash).toBe('#/quizzes')
   })
 
   it('lists topics with their counts and enables one in place', async () => {

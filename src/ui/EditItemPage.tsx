@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Alert, Button } from 'react-bootstrap'
 import { errorText } from '@/core/errors'
 import { readItems } from '@/core/bridge'
@@ -9,7 +9,7 @@ import { CodeEditor } from './lazyCode'
 import type { Check } from './check'
 import { KINDS, type Kind } from './kinds'
 import { Link } from './Link'
-import { useHold, useLeaveGuard, type Route } from './route'
+import { useHold, useUnsavedGuard, type Route } from './route'
 import { SplitView } from './SplitView'
 
 interface Props {
@@ -45,21 +45,9 @@ function EditItem<T>({
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [checking, setChecking] = useState(false)
   const changed = text !== initial
-  // Read when leaving, which may be after a save in the same click.
-  const unsaved = useRef(false)
-  useEffect(() => {
-    unsaved.current = changed
-  }, [changed])
 
   useHold(checking)
-  useLeaveGuard(() => !unsaved.current || confirm('Leave without saving your changes?'))
-  useEffect(() => {
-    const unload = (event: BeforeUnloadEvent) => {
-      if (unsaved.current) event.preventDefault()
-    }
-    window.addEventListener('beforeunload', unload)
-    return () => window.removeEventListener('beforeunload', unload)
-  }, [])
+  const saved = useUnsavedGuard(changed, 'Leave without saving your changes?')
 
   // The preview follows the text while it reads as an item, and keeps the last one that did.
   const reading = useMemo(() => {
@@ -97,7 +85,7 @@ function EditItem<T>({
   async function save() {
     const next = await check()
     if (!next) return
-    unsaved.current = false
+    saved()
     onSave(next)
   }
 
@@ -148,7 +136,7 @@ function EditItem<T>({
               The JSON does not read as a {noun} now; this is how it last read.
             </p>
           )}
-          {kind.view({ id: record.id, name: record.name, concepts: shown.concepts }, shown.item)}
+          {kind.view({ id: record.id, name: record.name, concepts: shown.concepts }, shown.item, 2)}
         </>
       )}
     </div>
