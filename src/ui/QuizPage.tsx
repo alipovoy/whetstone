@@ -71,7 +71,7 @@ function Taking({ quiz, onChange }: Props) {
             Question {index + 1} of {total}
           </h1>
           <span className="text-body-secondary">{shown.topic_name}</span>
-          {shown.difficulty && <DifficultyTag level={shown.difficulty} />}
+          <DifficultyTag level={shown.difficulty} />
           {flagged && (
             <span className="ws-flagged">
               <Icon name="flag" />

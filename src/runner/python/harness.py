@@ -49,6 +49,25 @@ class _Capture:
         return False
 
 
+# Tests have no pytest: `with raises(Error) as caught:` fails the test unless the block raises
+# Error, and caught.value is what it raised.
+class raises:
+    def __init__(self, kind):
+        self.kind = kind
+        self.value = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, kind, value, _traceback):
+        if kind is None:
+            raise AssertionError(f'{self.kind.__name__} was not raised')
+        if not issubclass(kind, self.kind):
+            return False
+        self.value = value
+        return True
+
+
 def _load_solution(user_code, out):
     _register_source(SOLUTION_FILE, user_code)
     module = types.ModuleType('solution')
@@ -90,7 +109,7 @@ def run_tests(user_code, tests_code, only_json):
         return json.dumps(result)
 
     _register_source(TESTS_FILE, tests_code)
-    namespace = {'__name__': 'hidden_tests'}
+    namespace = {'__name__': 'hidden_tests', 'raises': raises}
     try:
         with _Capture(io.StringIO()):
             exec(compile(tests_code, TESTS_FILE, 'exec'), namespace)

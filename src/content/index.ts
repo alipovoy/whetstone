@@ -16,15 +16,23 @@ function load(input: unknown): TopicFile {
   return result.file
 }
 
-export const builtInTopics: TopicFile[] = [
-  dataStructures,
-  algorithms,
-  complexityAnalysis,
-  bitsAndMath,
-  pythonBasics,
-  pythonStandardLibrary,
-  pythonAdvanced,
-  objectOrientedDesign,
-  testing,
-  systemDesign,
-].map(load)
+// Each built-in topic with the database version that adds it: a new topic comes with a new version.
+const tagged: [unknown, number][] = [
+  [dataStructures, 7],
+  [algorithms, 7],
+  [complexityAnalysis, 7],
+  [bitsAndMath, 7],
+  [pythonBasics, 8],
+  [pythonStandardLibrary, 8],
+  [pythonAdvanced, 8],
+  [objectOrientedDesign, 9],
+  [testing, 9],
+  [systemDesign, 9],
+]
+
+export type BuiltInTopic = TopicFile & { since: number }
+
+export const builtInTopics: BuiltInTopic[] = tagged.map(([input, since]) => ({
+  ...load(input),
+  since,
+}))

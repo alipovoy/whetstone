@@ -29,8 +29,7 @@ const ShownSchema = z.object({
   question: z.string(),
   concepts: z.array(z.object({ id: z.string(), name: z.string() })),
   type: z.enum(['single', 'multiple']),
-  // Quizzes stored before questions had a difficulty lack it.
-  difficulty: DifficultySchema.optional(),
+  difficulty: DifficultySchema,
   wording: z.number().int().min(0),
   text: z.string(),
   options: z.array(z.string()),
