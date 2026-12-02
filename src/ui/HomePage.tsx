@@ -167,7 +167,8 @@ function Recent({ attempts, quizzes, now, find }: RecentProps) {
               <span className="ws-when">
                 {item.kind}, {when(item.at, now)}
               </span>
-              <span className="ws-score" aria-label={`Score ${item.score}`}>
+              <span className="ws-score">
+                <span className="visually-hidden">Score </span>
                 {item.score}
               </span>
             </li>

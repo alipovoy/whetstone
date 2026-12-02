@@ -129,8 +129,15 @@ describe('readItems', () => {
       'a chat answer around a fenced block',
       `Here:\n\`\`\`json\n${JSON.stringify({ questions: [item] })}\n\`\`\`\nDone`,
     ],
+    ['a block closed on its last line', `\`\`\`JSON\r\n${JSON.stringify([item])}\`\`\``],
   ])('reads %s', (_, text) => {
     expect(readItems(text, 'questions')).toEqual({ items: [item] })
+  })
+
+  it('reads a fenced block whose items hold fenced code', () => {
+    const coded = { text: 'What prints?\n```python\nprint(1)\n```' }
+    const text = `\`\`\`json\n${JSON.stringify([coded], null, 2)}\n\`\`\`\nSee \`\`\`x\`\`\`.`
+    expect(readItems(text, 'questions')).toEqual({ items: [coded] })
   })
 
   it.each([

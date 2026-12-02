@@ -19,7 +19,7 @@ import {
 } from '@/core/topics'
 import { checkProblem, type Check } from './check'
 import { ProblemView, QuestionView } from './ItemViews'
-import { Statement } from './Statement'
+import { Statement, type HeadingLevel } from './Statement'
 
 // What sets problems apart from questions where both are listed, added and edited.
 export interface Kind<T> {
@@ -37,7 +37,7 @@ export interface Kind<T> {
   check?: (runner: Check, item: T) => Promise<string[]>
   // A short look while adding, and the whole item in the library and while editing.
   preview: (topic: Topic, item: T) => ReactNode
-  view: (topic: Topic, item: T) => ReactNode
+  view: (topic: Topic, item: T, level?: HeadingLevel) => ReactNode
 }
 
 const PROBLEMS: Kind<Problem> = {
@@ -53,9 +53,9 @@ const PROBLEMS: Kind<Problem> = {
     'Each problem is run in Python: its reference solution must pass every test and its starter code must fail one.',
   check: checkProblem,
   preview: (topic, problem) => (
-    <Statement topic={topic} problem={problem} wording={problem.wordings[0]} preview />
+    <Statement topic={topic} problem={problem} wording={problem.wordings[0]} level={3} />
   ),
-  view: (topic, problem) => <ProblemView topic={topic} problem={problem} />,
+  view: (topic, problem, level) => <ProblemView topic={topic} problem={problem} level={level} />,
 }
 
 const QUESTIONS: Kind<Question> = {
@@ -69,8 +69,12 @@ const QUESTIONS: Kind<Question> = {
   add: addQuestions,
   rules:
     'Each question is checked: its answers must be options, a single choice has one, and at least one option is wrong.',
-  preview: (topic, question) => <QuestionView topic={topic} question={question} preview />,
-  view: (topic, question) => <QuestionView topic={topic} question={question} />,
+  preview: (topic, question) => (
+    <QuestionView topic={topic} question={question} level={3} preview />
+  ),
+  view: (topic, question, level) => (
+    <QuestionView topic={topic} question={question} level={level} />
+  ),
 }
 
 export const KINDS = { problems: PROBLEMS, questions: QUESTIONS }

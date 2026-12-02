@@ -29,7 +29,7 @@ const ShownSchema = z.object({
   question: z.string(),
   concepts: z.array(z.object({ id: z.string(), name: z.string() })),
   type: z.enum(['single', 'multiple']),
-  difficulty: DifficultySchema,
+  difficulty: z.enum(['Easy', 'Medium', 'Hard']),
   wording: z.number().int().min(0),
   text: z.string(),
   options: z.array(z.string()),

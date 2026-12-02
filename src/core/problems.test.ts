@@ -136,6 +136,12 @@ describe('problem list', () => {
     expect(filterEntries([entry], { search: 'stacks' })).toEqual([entry])
   })
 
+  it('keeps an entry without concepts, such as a broken one, whatever concepts are checked', () => {
+    const [entry] = problemEntries(files, [])
+    const bare = { ...entry, concepts: [] }
+    expect(filterEntries([bare], { offConcepts: ['Graphs'] })).toEqual([bare])
+  })
+
   it('drops a topic that no problem has, and unchecked concepts the topic does not offer', () => {
     expect(
       applicableFilter(
