@@ -6,6 +6,8 @@ import { conceptGroups, PROBLEM_STATUSES, type Filterable, type ItemFilter } fro
 // Hash addresses need no server rewrite on GitHub Pages.
 export type Route =
   | { page: 'home' }
+  // An address no page has: it stays in the address bar as it was.
+  | { page: 'not-found'; address: string }
   | { page: 'problems'; filter?: ItemFilter }
   | { page: 'solve'; topic: string; problem: string }
   | { page: 'quizzes' }
@@ -48,40 +50,44 @@ export function parseRoute(hash: string): Route {
         return p
       }
     })
+  if (parts.length === 0) return { page: 'home' }
+  const notFound: Route = { page: 'not-found', address: hash }
   const [first, second, third, fourth, fifth, ...rest] = parts
-  if (rest.length > 0) return { page: 'home' }
+  if (rest.length > 0) return notFound
   const list = LISTS.find((l) => first === 'settings' && second === l)
   if (list) {
     if (fifth === EDIT && third && fourth)
       return { page: 'edit-item', list, topic: third, item: fourth }
-    if (fifth) return { page: 'home' }
+    if (fifth) return notFound
     if (third && fourth) return { page: 'library-item', list, topic: third, item: fourth }
     if (third === ADD) return addRoute(list, query)
-    if (third) return { page: 'home' }
+    if (third) return notFound
     const library = withFilter({ page: 'library', list }, query)
     return new URLSearchParams(query).get(DISABLED) === SHOWN
       ? { ...library, disabled: true }
       : library
   }
-  if (fourth) return { page: 'home' }
+  if (fourth) return notFound
   switch (first) {
     case 'coding':
       if (second && third) return { page: 'solve', topic: second, problem: third }
-      if (second) return { page: 'home' }
+      if (second) return notFound
       return withFilter({ page: 'problems' }, query)
     case 'quizzes':
-      if (third) return { page: 'home' }
+      if (third) return notFound
       return second ? { page: 'quiz', id: second } : { page: 'quizzes' }
     case 'reports':
       if (second === 'coding' && third) return { page: 'attempt', id: third }
-      if (third) return { page: 'home' }
+      if (third) return notFound
       if (second === 'quizzes') return { page: 'reports', section: 'quizzes' }
+      if (second && second !== 'coding') return notFound
       return withFilter({ page: 'reports', section: 'coding' }, query)
     case 'settings':
       if (second === 'topics') return third ? { page: 'topic', id: third } : { page: 'topics' }
-      return third ? { page: 'home' } : { page: 'appearance' }
+      if (third || (second && second !== 'appearance')) return notFound
+      return { page: 'appearance' }
     default:
-      return { page: 'home' }
+      return notFound
   }
 }
 
@@ -90,6 +96,8 @@ export function href(route: Route): string {
   switch (route.page) {
     case 'home':
       return '#/'
+    case 'not-found':
+      return route.address
     case 'problems':
       return path('coding') + filterQuery(route.filter)
     case 'solve':
@@ -225,6 +233,7 @@ export function useLastRoute(route: Route, initial: Route, of: (route: Route) =>
 export function sectionOf(route: Route): Section {
   switch (route.page) {
     case 'home':
+    case 'not-found':
       return 'home'
     case 'problems':
     case 'solve':
