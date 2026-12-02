@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Alert } from 'react-bootstrap'
-import { latestAttempt, startAttempt, type Attempt, type Grade } from '@/core/attempt'
+import { problemAttempts, startAttempt, type Attempt, type Grade } from '@/core/attempt'
 import { startQuiz, submitQuiz, type Quiz, type QuizSetup } from '@/core/quiz'
 import type { LibraryEntry } from '@/core/library'
 import { deleteItem, newTopic, served, type ItemList, type TopicRecord } from '@/core/topics'
@@ -106,8 +106,9 @@ export function App({ runner, storage }: Props) {
 
   // An open attempt is resumed, so trying a problem never throws away work.
   // The address of a problem opens its latest attempt, so starting one saves it first.
+  const attemptsOf = useMemo(() => problemAttempts(attempts), [attempts])
   const tryProblem = (topic: Topic, problem: Problem) => {
-    const latest = latestAttempt(attempts, topic.id, problem.id)
+    const { latest } = attemptsOf(topic.id, problem.id)
     if (!latest || latest.grade)
       attemptRecords.put(
         startAttempt(crypto.randomUUID(), topic.id, problem, problem.starter_code, Date.now()),
@@ -258,8 +259,8 @@ export function App({ runner, storage }: Props) {
                 key={`${owner.topic.id}/${target.id}`}
                 topic={owner.topic}
                 problem={target}
-                initial={latestAttempt(attempts, owner.topic.id, target.id)}
-                attempts={attempts}
+                initial={attemptsOf(owner.topic.id, target.id).latest}
+                last={attemptsOf(owner.topic.id, target.id).graded}
                 runner={runner}
                 onSave={attemptRecords.put}
                 back={list}

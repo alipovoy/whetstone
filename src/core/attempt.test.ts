@@ -5,9 +5,8 @@ import {
   AttemptSchema,
   formatClock,
   gradeAttempt,
-  lastGraded,
-  latestAttempt,
   openAttempt,
+  problemAttempts,
   remainingMs,
   startAttempt,
   type Attempt,
@@ -142,8 +141,9 @@ describe('finding attempts', () => {
   ]
 
   it('finds the latest attempt and the last graded one of a problem in its topic', () => {
-    expect(latestAttempt(attempts, 't', 'p')?.id).toBe(uuid(2))
-    expect(lastGraded(attempts, 't', 'p')?.id).toBe(uuid(1))
-    expect(lastGraded(attempts, 't', 'r')).toBeUndefined()
+    const attemptsOf = problemAttempts(attempts)
+    expect(attemptsOf('t', 'p').latest?.id).toBe(uuid(2))
+    expect(attemptsOf('t', 'p').graded?.id).toBe(uuid(1))
+    expect(attemptsOf('t', 'r').graded).toBeUndefined()
   })
 })

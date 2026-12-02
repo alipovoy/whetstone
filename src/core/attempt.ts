@@ -161,26 +161,25 @@ export function formatClock(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function newest(attempts: Attempt[]): Attempt | undefined {
-  return attempts.reduce<Attempt | undefined>(
-    (best, a) => (!best || a.updated_at > best.updated_at ? a : best),
-    undefined,
-  )
-}
-
-// Problem ids are unique only within a topic.
-export function latestAttempt(
+// The latest attempt of each problem and its latest graded one, found in one pass over them.
+export function problemAttempts(
   attempts: Attempt[],
-  topic: string,
-  problem: string,
-): Attempt | undefined {
-  return newest(attempts.filter((a) => a.topic === topic && a.problem === problem))
-}
-
-export function lastGraded(
-  attempts: Attempt[],
-  topic: string,
-  problem: string,
-): Attempt | undefined {
-  return newest(attempts.filter((a) => a.topic === topic && a.problem === problem && a.grade))
+): (topic: string, problem: string) => { latest?: Attempt; graded?: Attempt } {
+  // Problem ids are unique only within a topic.
+  const key = (topic: string, problem: string) => JSON.stringify([topic, problem])
+  const latest = new Map<string, Attempt>()
+  const graded = new Map<string, Attempt>()
+  const keep = (newest: Map<string, Attempt>, attempt: Attempt) => {
+    const k = key(attempt.topic, attempt.problem)
+    const kept = newest.get(k)
+    if (!kept || attempt.updated_at > kept.updated_at) newest.set(k, attempt)
+  }
+  for (const attempt of attempts) {
+    keep(latest, attempt)
+    if (attempt.grade) keep(graded, attempt)
+  }
+  return (topic, problem) => ({
+    latest: latest.get(key(topic, problem)),
+    graded: graded.get(key(topic, problem)),
+  })
 }

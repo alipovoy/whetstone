@@ -7,7 +7,7 @@ import {
   type Topic,
   type TopicFile,
 } from '@/content/schema'
-import { lastGraded, latestAttempt, type Attempt } from './attempt'
+import { problemAttempts, type Attempt } from './attempt'
 import { hasWords, searchWords } from './search'
 
 export const SOLVED_SCORE = 90
@@ -63,10 +63,10 @@ export function problemStatus(latest?: Attempt, graded?: Attempt): ProblemStatus
 }
 
 export function problemEntries(topics: TopicFile[], attempts: Attempt[]): ProblemEntry[] {
+  const attemptsOf = problemAttempts(attempts)
   return topics.flatMap(({ topic, problems }) =>
     problems.map((problem) => {
-      const latest = latestAttempt(attempts, topic.id, problem.id)
-      const graded = lastGraded(attempts, topic.id, problem.id)
+      const { latest, graded } = attemptsOf(topic.id, problem.id)
       return {
         topic,
         problem,

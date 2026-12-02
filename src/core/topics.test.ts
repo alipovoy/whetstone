@@ -56,6 +56,12 @@ describe('served', () => {
     expect(served({ ...topic, questions: [question, wrong] }).questions).toEqual([question])
   })
 
+  it('reads a record once, and a changed copy again', () => {
+    const record = { ...topic, questions: [question] }
+    expect(served(record)).toBe(served(record))
+    expect(served({ ...record, questions: [] }).questions).toEqual([])
+  })
+
   it('reads a topic stored before questions existed', () => {
     const { questions: _, ...old } = topic
     expect(TopicRecordSchema.parse(old).questions).toEqual([])
