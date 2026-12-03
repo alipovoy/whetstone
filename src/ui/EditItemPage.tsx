@@ -4,6 +4,7 @@ import { errorText } from '@/core/errors'
 import { readItems } from '@/core/bridge'
 import type { LibraryEntry } from '@/core/library'
 import { itemText, readDrafts, type ItemList, type TopicRecord } from '@/core/topics'
+import { Errors } from './Errors'
 import { capital } from './format'
 import { CodeEditor } from './lazyCode'
 import type { Check } from './check'
@@ -153,18 +154,5 @@ function EditItem<T>({
         right={{ label: 'Preview', content: preview }}
       />
     </section>
-  )
-}
-
-function Errors({ variant, intro, errors }: { variant: string; intro: string; errors: string[] }) {
-  return (
-    <Alert variant={variant}>
-      {intro}
-      <ul className="mb-0 mt-1">
-        {errors.map((e, i) => (
-          <li key={i}>{e}</li>
-        ))}
-      </ul>
-    </Alert>
   )
 }

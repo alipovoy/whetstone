@@ -361,15 +361,6 @@ h3,
   background-color: var(--ws-accent);
   border-color: var(--ws-accent);
 }
-.nav-pills {
-  --bs-nav-pills-link-active-bg: var(--ws-accent);
-  --bs-nav-pills-link-active-color: var(--ws-on-accent);
-}
-.list-group {
-  --bs-list-group-active-bg: var(--ws-accent);
-  --bs-list-group-active-border-color: var(--ws-accent);
-  --bs-list-group-active-color: var(--ws-on-accent);
-}
 
 :focus-visible {
   outline: 2px solid var(--ws-accent);

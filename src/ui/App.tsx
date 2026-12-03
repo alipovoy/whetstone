@@ -68,8 +68,11 @@ export function App({ runner, storage }: Props) {
   const [quizzes, quizRecords] = useRecords(storage.quizzes, store?.quizzes, setSaveError)
   const route = useRoute()
 
+  // Built-ins the user has not changed are refreshed on upgrade, so every change by the user is stamped.
+  const touched = (topic: TopicRecord): TopicRecord => ({ ...topic, updated_at: Date.now() })
+  const saveTopic = (topic: TopicRecord) => topicRecords.put(touched(topic))
   const updateTopic = (id: string, change: (topic: TopicRecord) => TopicRecord) =>
-    topicRecords.update(id, (t) => ({ ...change(t), updated_at: Date.now() }))
+    topicRecords.update(id, (t) => touched(change(t)))
   const createTopic = (name: string) => {
     const topic = newTopic(crypto.randomUUID(), name, Date.now())
     topicRecords.put(topic)
@@ -151,7 +154,7 @@ export function App({ runner, storage }: Props) {
   const [notice, setNotice] = useState<{ at: string; text: string } | null>(null)
   if (notice && href(route) !== notice.at) setNotice(null)
   const addTo = (into: ItemList, record: TopicRecord, count: number) => {
-    topicRecords.put({ ...record, updated_at: Date.now() })
+    saveTopic(record)
     const to: Route = {
       page: 'library',
       list: into,
@@ -412,7 +415,7 @@ export function App({ runner, storage }: Props) {
                 runner={runner}
                 back={itemPage(route.list, entry)}
                 onSave={(next) => {
-                  topicRecords.put({ ...next, updated_at: Date.now() })
+                  saveTopic(next)
                   navigate(itemPage(route.list, entry))
                 }}
               />

@@ -13,6 +13,7 @@ import {
   type Quiz,
   type Shown,
 } from '@/core/quiz'
+import { Options } from './ItemViews'
 import { Markdown } from './Markdown'
 import { Countdown } from './Countdown'
 import { formatWhen, plural } from './format'
@@ -359,19 +360,7 @@ function Answer({ index, shown, picks, score }: AnswerProps) {
         </span>
       </div>
       <Markdown source={shown.text} />
-      <ul className="ws-answer-options">
-        {shown.options.map((option, o) => {
-          const correct = shown.answers.includes(o)
-          const picked = picks.includes(o)
-          return (
-            <li key={o} data-correct={correct || undefined} data-picked={picked || undefined}>
-              <Markdown source={option} inline />
-              {picked && <span className="ws-tag">Your answer</span>}
-              {correct && <span className="ws-tag ws-tag-correct">Correct</span>}
-            </li>
-          )
-        })}
-      </ul>
+      <Options options={shown.options} answers={shown.answers} picks={picks} />
       {picks.length === 0 && <p className="text-body-secondary">Not answered.</p>}
       <div className="ws-explanation">
         <Markdown source={shown.explanation} />

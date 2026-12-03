@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { preference } from './preference'
 
-export type ThemeChoice = 'system' | 'light' | 'dark'
+type ThemeChoice = 'system' | 'light' | 'dark'
 export type Scheme = 'slate' | 'mint' | 'sunset' | 'amber' | 'emerald' | 'rainbow'
 
 export const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark']
