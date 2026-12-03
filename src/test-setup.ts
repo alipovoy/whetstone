@@ -12,7 +12,7 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   // Preferences of one test must not reach the next.
-  if (typeof localStorage !== 'undefined') localStorage.clear()
+  if (typeof window !== 'undefined') localStorage.clear()
 })
 
 if (typeof window !== 'undefined' && !window.matchMedia) {
