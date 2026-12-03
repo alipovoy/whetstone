@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { loadPyodide, type PyodideInterface } from 'pyodide'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { builtInTopics } from '@/content'
