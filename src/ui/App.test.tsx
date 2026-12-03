@@ -149,12 +149,6 @@ const problemRow = (title: string) =>
   within(screen.getByRole('region', { name: 'Problems' })).getByRole('listitem', { name: title })
 
 describe('App', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-    localStorage.removeItem('whetstone.panes')
-    localStorage.removeItem('whetstone.results')
-  })
-
   it('lists the problems, opens one on Start with its statement sanitised, and warms up Python', async () => {
     const runner = fakeRunner()
     renderApp(runner)
@@ -1965,13 +1959,15 @@ describe('Topics', () => {
     })
 
     it('closes the submit dialog when time runs out and shows the result', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
       const quiz = startQuiz(crypto.randomUUID(), quizOf(['single'], true), Date.now())
-      const soon = { ...quiz, deadline: Date.now() + 300 }
-      withQuestions([soon])
-      await userEvent.click(screen.getByRole('link', { name: 'Quizzes' }))
-      await userEvent.click(screen.getByRole('button', { name: 'Resume' }))
-      await userEvent.click(screen.getByRole('button', { name: 'Submit quiz' }))
+      withQuestions([quiz])
+      await user.click(screen.getByRole('link', { name: 'Quizzes' }))
+      await user.click(screen.getByRole('button', { name: 'Resume' }))
+      await user.click(screen.getByRole('button', { name: 'Submit quiz' }))
       expect(screen.getByRole('dialog')).toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(quiz.deadline! - Date.now()))
       expect(await screen.findByRole('region', { name: 'Quiz result' })).toBeInTheDocument()
       await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
       expect(document.body).not.toHaveClass('modal-open')

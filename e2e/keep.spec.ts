@@ -26,7 +26,7 @@ test('start a problem, reload, continue, grade, find it in the list', async ({ p
   await page.getByRole('button', { name: `Resume ${title}` }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText(title)
   await expect(page.getByRole('region', { name: 'Hints' })).toContainText(problem.hints[0])
-  expect(await editor.innerText()).toBe(problem.reference_solution)
+  await expect.poll(() => editor.innerText()).toBe(problem.reference_solution)
 
   await expect(page.getByText('Python is ready')).toBeVisible({ timeout: 90_000 })
   await page.getByRole('button', { name: 'Grade' }).click()
