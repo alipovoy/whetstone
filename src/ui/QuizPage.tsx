@@ -73,13 +73,20 @@ function Taking({ quiz, onChange }: Props) {
           </h1>
           <span className="text-body-secondary">{shown.topic_name}</span>
           <DifficultyTag level={shown.difficulty} />
-          {flagged && (
-            <span className="ws-flagged">
+          <div className="ws-question-tools">
+            <QuizClock quiz={quiz} compact />
+            {/* The label stays the same when pressed, as a toggle's should. */}
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              className="ws-flag"
+              aria-pressed={flagged}
+              onClick={() => onChange((q) => toggleFlag(q, index, Date.now()))}
+            >
               <Icon name="flag" />
-              Flagged
-            </span>
-          )}
-          <QuizClock quiz={quiz} compact />
+              Flag for review
+            </Button>
+          </div>
         </div>
         <div className="ws-question-text">
           <Markdown source={shown.text} />
@@ -115,15 +122,6 @@ function Taking({ quiz, onChange }: Props) {
             onClick={() => setIndex(index + 1)}
           >
             Next
-          </Button>
-          <Button
-            variant="outline-secondary"
-            className="ms-auto"
-            aria-pressed={flagged}
-            onClick={() => onChange((q) => toggleFlag(q, index, Date.now()))}
-          >
-            <Icon name="flag" />
-            Flag for review
           </Button>
         </div>
       </section>
