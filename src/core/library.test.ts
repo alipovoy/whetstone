@@ -50,7 +50,7 @@ describe('problemLibrary', () => {
   })
 
   it('gives the reasons a problem is not served, and what it can still read of it', () => {
-    expect(entries[1].errors).toEqual(['concepts: “gone” is not a concept of the topic'])
+    expect(entries[1].errors).toEqual(['concept "gone" is not in the topic'])
     expect(entries[1].concepts).toEqual([{ name: 'Stacks', area: 'Linear' }, { name: 'gone' }])
     expect(entries[2].errors.length).toBeGreaterThan(1)
     expect(entries[2]).toMatchObject({ concepts: [], difficulty: '' })

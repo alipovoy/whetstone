@@ -141,22 +141,22 @@ function crossChecks({ topic, problems, questions }: TopicFile): string[] {
   for (const p of problems) {
     if (ids.has(p.id)) errors.push(`${p.id}: id repeats`)
     ids.add(p.id)
-    errors.push(...missingConcepts(p, concepts))
-    errors.push(...testErrors(p).map((e) => `${p.id}: ${e}`))
+    errors.push(
+      ...[...missingConcepts(p.concepts, concepts), ...testErrors(p)].map((e) => `${p.id}: ${e}`),
+    )
   }
   for (const q of questions) {
     if (ids.has(q.id)) errors.push(`${q.id}: id repeats`)
     ids.add(q.id)
-    errors.push(...missingConcepts(q, concepts))
-    errors.push(...answerErrors(q).map((e) => `${q.id}: ${e}`))
+    errors.push(
+      ...[...missingConcepts(q.concepts, concepts), ...answerErrors(q)].map((e) => `${q.id}: ${e}`),
+    )
   }
   return errors
 }
 
-function missingConcepts(item: Problem | Question, known: Set<string>): string[] {
-  return item.concepts
-    .filter((c) => !known.has(c))
-    .map((c) => `${item.id}: concept "${c}" is not in the topic`)
+export function missingConcepts(concepts: string[], known: Set<string>): string[] {
+  return concepts.filter((c) => !known.has(c)).map((c) => `concept "${c}" is not in the topic`)
 }
 
 export function answerErrors(q: Pick<Question, 'type' | 'wordings' | 'answers'>): string[] {

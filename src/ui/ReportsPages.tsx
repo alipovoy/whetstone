@@ -85,7 +85,7 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
   const { attempt, grade, title, concepts, topic, difficulty, status } = entry
   const at = when(grade.at)
   return (
-    <li className="ws-problem ws-history" aria-label={`${title}, ${at}`}>
+    <li className="ws-problem" aria-label={`${title}, ${at}`}>
       <EntryName
         to={{ page: 'attempt', id: attempt.id }}
         title={title}

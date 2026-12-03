@@ -77,17 +77,7 @@ export function QuestionView({ topic, question, level = 1, preview }: QuestionVi
   const wording = ({ text, options }: Question['wordings'][number]) => (
     <>
       <Markdown source={text} />
-      <ul className="ws-answer-options" aria-label="Options">
-        {options.map((option, o) => {
-          const correct = answers.includes(o)
-          return (
-            <li key={o} data-correct={correct || undefined}>
-              <Markdown source={option} inline />
-              {correct && <span className="ws-tag ws-tag-correct">Correct</span>}
-            </li>
-          )
-        })}
-      </ul>
+      <Options options={options} answers={answers} />
     </>
   )
   const statement = (
@@ -117,4 +107,31 @@ export function QuestionView({ topic, question, level = 1, preview }: QuestionVi
     </div>
   )
   return preview ? statement : <div className="ws-panel">{statement}</div>
+}
+
+// The options with the correct ones marked, and with `picks`, the ones picked.
+export function Options({
+  options,
+  answers,
+  picks,
+}: {
+  options: string[]
+  answers: number[]
+  picks?: number[]
+}) {
+  return (
+    <ul className="ws-answer-options" aria-label="Options">
+      {options.map((option, o) => {
+        const correct = answers.includes(o)
+        const picked = picks?.includes(o)
+        return (
+          <li key={o} data-correct={correct || undefined} data-picked={picked || undefined}>
+            <Markdown source={option} inline />
+            {picked && <span className="ws-tag">Your answer</span>}
+            {correct && <span className="ws-tag ws-tag-correct">Correct</span>}
+          </li>
+        )
+      })}
+    </ul>
+  )
 }

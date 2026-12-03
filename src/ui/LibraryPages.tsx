@@ -15,6 +15,7 @@ import { CodeBlock } from './lazyCode'
 import { Filters } from './Filters'
 import { capital } from './format'
 import { EmptyState } from './EmptyState'
+import { Errors } from './Errors'
 import { KINDS } from './kinds'
 import { Link } from './Link'
 import { DifficultyTag, EntryName, TYPE_LABEL } from './progress'
@@ -239,14 +240,12 @@ function Broken({ list, entry }: { list: ItemList; entry: LibraryEntry }) {
       <div className="ws-panel ws-attempt-part">
         <h1 className="h3">{entry.title}</h1>
         <p className="text-body-secondary">{entry.topic.name}</p>
-        <Alert variant="warning" className="mb-0">
-          This {noun} is not served: it breaks the current content rules. Edit it to fix it.
-          <ul className="mb-0 mt-2">
-            {entry.errors.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
-        </Alert>
+        <Errors
+          variant="warning"
+          className="mb-0"
+          intro={`This ${noun} is not served: it breaks the current content rules. Edit it to fix it.`}
+          errors={entry.errors}
+        />
       </div>
       <section className="ws-panel ws-attempt-part" aria-label={`Stored ${noun}`}>
         <h2 className="h5">Stored {noun}</h2>

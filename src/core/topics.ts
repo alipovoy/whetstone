@@ -5,6 +5,7 @@ import {
   DraftProblemSchema,
   DraftQuestionSchema,
   issueTexts,
+  missingConcepts,
   ProblemSchema,
   QuestionSchema,
   testErrors,
@@ -64,12 +65,7 @@ function reader<T extends { concepts: string[] }>(
   return (raw, concepts) => {
     const parsed = schema.safeParse(raw)
     if (!parsed.success) return { ok: false, errors: issueTexts(parsed.error, 'item') }
-    const errors = [
-      ...parsed.data.concepts
-        .filter((c) => !concepts.has(c))
-        .map((c) => `concepts: “${c}” is not a concept of the topic`),
-      ...checks(parsed.data),
-    ]
+    const errors = [...missingConcepts(parsed.data.concepts, concepts), ...checks(parsed.data)]
     return errors.length ? { ok: false, errors } : { ok: true, item: parsed.data }
   }
 }

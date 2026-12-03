@@ -111,7 +111,7 @@ export function SplitView({ left, right }: Props) {
         <button
           ref={(el) => void controls.current.set(`strip-${side}`, el)}
           type="button"
-          className={`ws-strip ws-strip-${side}`}
+          className="ws-strip"
           hidden={!collapsed}
           aria-expanded="false"
           aria-label={`Expand ${label}`}
