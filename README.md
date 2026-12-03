@@ -14,9 +14,12 @@ Works without AI and without any key. AI guidance — generation, grading, tutor
 - Topics: built-in topics can be switched off, and you can add your own.
 - New problems and questions: copy a prompt into any AI chat and paste its answer back; the app
   checks it before adding.
+- Your data: export everything to a file and import it into another browser. An import adds what is
+  new, replaces only older copies, and runs new problems against their tests first.
 
 Python runs in your browser (Pyodide in a Web Worker). Nothing is sent to a server. Your topics,
-attempts and quizzes are kept in this browser only; clearing the site data removes them.
+attempts and quizzes are kept in this browser only; clearing the site data removes them, so export
+them to keep a copy.
 
 Reference solutions and hidden tests are in this public repository. That is accepted: the app is for
 self-practice.

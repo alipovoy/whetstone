@@ -94,7 +94,7 @@ export function HomePage({ topics, attempts, quizzes, onTry }: Props) {
           </h2>
           <p className="text-body-secondary small mb-0">
             Topics, attempts and quizzes are kept in this browser only. Clearing the site data
-            removes them.
+            removes them; <Link to={{ page: 'data' }}>export them</Link> to keep a copy.
           </p>
         </section>
       </div>

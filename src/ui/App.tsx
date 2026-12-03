@@ -4,6 +4,7 @@ import { problemAttempts, startAttempt, type Attempt, type Grade } from '@/core/
 import { findProblem } from '@/core/problems'
 import { startQuiz, submitQuiz, type Quiz, type QuizSetup } from '@/core/quiz'
 import type { LibraryEntry } from '@/core/library'
+import type { ImportPlan } from '@/core/backup'
 import {
   deleteItem,
   byCreation,
@@ -37,6 +38,8 @@ import {
 } from './route'
 import { AttemptReport, CodingReport, QuizReport } from './ReportsPages'
 import { AppearancePage } from './SectionPages'
+import { DataPage } from './DataPage'
+import { setAppearance } from './theme'
 import { AddItemsPage } from './AddItemsPage'
 import { EditItemPage } from './EditItemPage'
 import { EmptyState } from './EmptyState'
@@ -81,6 +84,14 @@ export function App({ runner, storage }: Props) {
   const deleteTopic = (id: string) => {
     topicRecords.remove(id)
     navigate({ page: 'topics' })
+  }
+
+  // Imported records keep their own times, so a later import compares them as exported.
+  const importData = (plan: ImportPlan) => {
+    topicRecords.put(...plan.topics.added, ...plan.topics.updated)
+    attemptRecords.put(...plan.attempts.added, ...plan.attempts.updated)
+    quizRecords.put(...plan.quizzes.added, ...plan.quizzes.updated)
+    setAppearance(plan.appearance)
   }
 
   const updateQuiz = quizRecords.update
@@ -221,6 +232,7 @@ export function App({ runner, storage }: Props) {
             current: inLibrary('problems'),
           },
           { label: 'Quiz questions', to: libraries.questions, current: inLibrary('questions') },
+          { label: 'Your data', to: { page: 'data' }, current: route.page === 'data' },
         ]}
       >
         {children}
@@ -363,6 +375,14 @@ export function App({ runner, storage }: Props) {
           </div>
         )}
         {route.page === 'appearance' && settings(<AppearancePage />)}
+        {route.page === 'data' &&
+          settings(
+            <DataPage
+              saved={{ topics, attempts, quizzes }}
+              runner={runner}
+              onImport={importData}
+            />,
+          )}
         {route.page === 'topics' &&
           settings(
             <TopicsPage
