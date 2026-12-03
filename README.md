@@ -18,9 +18,10 @@ Works without AI and without any key. AI guidance — generation, grading, tutor
   new, replaces only older copies, and runs new problems against their tests first. Reset brings
   back the built-in topics, with or without your history.
 
-Python runs in your browser (Pyodide in a Web Worker). Nothing is sent to a server. Your topics,
-attempts and quizzes are kept in this browser only; clearing the site data removes them, so export
-them to keep a copy.
+The site installs as an app and, after one visit, works offline, Python included. Python runs in
+your browser (Pyodide in a Web Worker). Nothing is sent to a server. Your topics, attempts and
+quizzes are kept in this browser only; clearing the site data removes them, so export them to keep a
+copy.
 
 Reference solutions and hidden tests are in this public repository. That is accepted: the app is for
 self-practice.

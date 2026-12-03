@@ -52,3 +52,11 @@ createRoot(document.getElementById('root')!).render(
     <App runner={createPyodideRunner()} storage={await openStorage()} />
   </StrictMode>,
 )
+
+// Installable and offline: the worker keeps the build and Python. It starts after the app shows, so
+// its downloads do not slow the first load, and not in development, where files change on every
+// save. Without it the app still works online.
+if (import.meta.env.PROD && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register('./sw.js').catch(() => undefined)
+// Asks the browser not to evict saved work when space runs low.
+navigator.storage?.persist?.().catch(() => undefined)
