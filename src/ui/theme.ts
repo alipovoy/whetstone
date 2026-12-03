@@ -5,6 +5,11 @@ export type ThemeChoice = 'system' | 'light' | 'dark'
 export type Scheme = 'slate' | 'mint' | 'sunset' | 'amber' | 'emerald' | 'rainbow'
 
 export const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark']
+export const THEME_LABEL: Record<ThemeChoice, string> = {
+  system: 'System',
+  light: 'Light',
+  dark: 'Dark',
+}
 export const SCHEMES: Scheme[] = ['slate', 'mint', 'sunset', 'amber', 'emerald', 'rainbow']
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')

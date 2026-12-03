@@ -1,8 +1,8 @@
-import { THEME_LABEL } from './Layout'
 import { Icon } from './icons'
 import {
   SCHEMES,
   THEME_CHOICES,
+  THEME_LABEL,
   setScheme,
   setThemeChoice,
   useDarkMode,

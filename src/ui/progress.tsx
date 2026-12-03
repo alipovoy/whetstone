@@ -1,6 +1,9 @@
+import type { ReactNode } from 'react'
 import type { QuestionType } from '@/content/schema'
 import { passedCount, type Grade } from '@/core/attempt'
 import { SOLVED_SCORE, type ProblemStatus } from '@/core/problems'
+import { Link } from './Link'
+import type { Route } from './route'
 
 const STATUS_LABEL: Record<ProblemStatus, string> = {
   new: 'New',
@@ -22,6 +25,32 @@ export const TYPE_LABEL: Record<QuestionType, string> = {
 
 export const statusOptions = (statuses: readonly ProblemStatus[]) =>
   statuses.map((value) => ({ value, label: STATUS_OPTION[value] }))
+
+// A row's title, linked, over its topic and concepts.
+export function EntryName({
+  to,
+  title,
+  topic,
+  concepts,
+  children,
+}: {
+  to: Route
+  title: string
+  topic: string
+  concepts: { name: string }[]
+  children?: ReactNode
+}) {
+  return (
+    <div className="ws-problem-name">
+      <Link to={to}>{title}</Link>
+      <div className="ws-problem-meta">
+        <span>{topic}</span>
+        <ConceptTags names={concepts.map((c) => c.name)} />
+      </div>
+      {children}
+    </div>
+  )
+}
 
 export function ConceptTags({ names }: { names: string[] }) {
   return (

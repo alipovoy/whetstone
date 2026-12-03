@@ -7,6 +7,7 @@ import {
   type ItemFilter,
   type ProblemStatus,
 } from '@/core/problems'
+import { Choice } from './Choice'
 import { ConceptPicker } from './ConceptPicker'
 import { plural } from './format'
 
@@ -90,23 +91,12 @@ export function Filters({
             { label: 'Clear', checked: [] },
           ]}
         />
-        <div>
-          <span className="form-label d-block" id={`${id}-difficulty`}>
-            Difficulty
-          </span>
-          <div className="ws-seg ws-seg-text" role="group" aria-labelledby={`${id}-difficulty`}>
-            {[undefined, ...DIFFICULTIES].map((d) => (
-              <button
-                key={d ?? 'any'}
-                type="button"
-                aria-pressed={filter.difficulty === d}
-                onClick={() => set({ difficulty: d })}
-              >
-                {d ?? 'Any'}
-              </button>
-            ))}
-          </div>
-        </div>
+        <Choice
+          label="Difficulty"
+          options={['Any', ...DIFFICULTIES]}
+          value={filter.difficulty ?? 'Any'}
+          onChange={(d) => set({ difficulty: d === 'Any' ? undefined : d })}
+        />
         {statuses && (
           <OptionSelect
             label="Status"

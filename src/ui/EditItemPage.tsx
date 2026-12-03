@@ -93,24 +93,14 @@ function EditItem<T>({
     <div className="ws-edit-pane">
       {outcome?.ok && <Alert variant="success">Passes the check.</Alert>}
       {outcome && !outcome.ok && (
-        <Alert variant="danger">
-          {outcome.errors.length === 1 ? 'It does not pass:' : 'It does not pass, because:'}
-          <ul className="mb-0 mt-1">
-            {outcome.errors.map((e, i) => (
-              <li key={i}>{e}</li>
-            ))}
-          </ul>
-        </Alert>
+        <Errors
+          variant="danger"
+          intro={outcome.errors.length === 1 ? 'It does not pass:' : 'It does not pass, because:'}
+          errors={outcome.errors}
+        />
       )}
       {!outcome && entry.errors.length > 0 && (
-        <Alert variant="warning">
-          Not served, because:
-          <ul className="mb-0 mt-1">
-            {entry.errors.map((e, i) => (
-              <li key={i}>{e}</li>
-            ))}
-          </ul>
-        </Alert>
+        <Errors variant="warning" intro="Not served, because:" errors={entry.errors} />
       )}
       <CodeEditor
         initialValue={initial}
@@ -163,5 +153,18 @@ function EditItem<T>({
         right={{ label: 'Preview', content: preview }}
       />
     </section>
+  )
+}
+
+function Errors({ variant, intro, errors }: { variant: string; intro: string; errors: string[] }) {
+  return (
+    <Alert variant={variant}>
+      {intro}
+      <ul className="mb-0 mt-1">
+        {errors.map((e, i) => (
+          <li key={i}>{e}</li>
+        ))}
+      </ul>
+    </Alert>
   )
 }

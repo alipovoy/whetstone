@@ -844,6 +844,9 @@ a[aria-disabled='true'] {
   width: auto;
   min-width: 0;
 }
+.ws-concept-area + .ws-concept-area {
+  margin-top: 1rem;
+}
 .ws-drafts {
   display: grid;
   gap: 0.75rem;
@@ -1054,11 +1057,15 @@ a[aria-disabled='true'] {
   margin: 0 0 1rem;
 }
 .ws-example,
-.ws-reference pre {
-  margin-bottom: 0.25rem;
+.ws-reference pre,
+.markdown pre {
   padding: 0.6rem 0.8rem;
   background: var(--ws-sunken);
   border-radius: var(--ws-radius);
+}
+.ws-example,
+.ws-reference pre {
+  margin-bottom: 0.25rem;
 }
 .ws-hint {
   margin-bottom: 0.5rem;
@@ -1206,11 +1213,6 @@ a[aria-disabled='true'] {
   flex-wrap: wrap;
   gap: 1.5rem 3rem;
   align-items: flex-start;
-}
-.ws-choice:has(input:checked) {
-  background: var(--ws-accent-soft);
-  border-color: var(--ws-accent);
-  box-shadow: inset 0 0 0 1px var(--ws-accent);
 }
 .ws-scope-head {
   display: flex;
@@ -1421,11 +1423,6 @@ a[aria-disabled='true'] {
 .ws-flagged .ws-icon {
   width: 15px;
   height: 15px;
-}
-.markdown pre {
-  padding: 0.6rem 0.8rem;
-  background: var(--ws-sunken);
-  border-radius: var(--ws-radius);
 }
 .ws-question-text {
   max-width: 70ch;
@@ -1869,6 +1866,11 @@ a[aria-disabled='true'] {
 .ws-choice input {
   accent-color: var(--ws-accent);
 }
+.ws-choice:has(input:checked) {
+  background: var(--ws-accent-soft);
+  border-color: var(--ws-accent);
+  box-shadow: inset 0 0 0 1px var(--ws-accent);
+}
 .ws-swatch {
   display: flex;
   flex: none;
@@ -2038,7 +2040,4 @@ a[aria-disabled='true'] {
   .ws-problem .ws-last-score:empty {
     display: none;
   }
-}
-.ws-concept-area + .ws-concept-area {
-  margin-top: 1rem;
 }

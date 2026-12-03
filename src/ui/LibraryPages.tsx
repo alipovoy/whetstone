@@ -17,7 +17,7 @@ import { capital } from './format'
 import { EmptyState } from './EmptyState'
 import { KINDS } from './kinds'
 import { Link } from './Link'
-import { ConceptTags, DifficultyTag, TYPE_LABEL } from './progress'
+import { DifficultyTag, EntryName, TYPE_LABEL } from './progress'
 import { addItemsFor, type Route } from './route'
 
 const SOURCE_LABEL: Record<Source, string> = {
@@ -132,17 +132,14 @@ function LibraryRow({ list, entry }: { list: ItemList; entry: LibraryEntry }) {
   const { topic, id, title, concepts, difficulty, type, source, errors } = entry
   return (
     <li className="ws-problem ws-library-item" data-list={list} aria-label={title}>
-      <div className="ws-problem-name">
-        <Link to={{ page: 'library-item', list, topic: topic.id, item: id }}>{title}</Link>
-        <div className="ws-problem-meta">
-          <span>
-            {topic.name}
-            {!topic.enabled && ' (disabled)'}
-          </span>
-          <ConceptTags names={concepts.map((c) => c.name)} />
-        </div>
+      <EntryName
+        to={{ page: 'library-item', list, topic: topic.id, item: id }}
+        title={title}
+        topic={topic.enabled ? topic.name : `${topic.name} (disabled)`}
+        concepts={concepts}
+      >
         {errors.length > 0 && <p className="ws-problem-errors">Not served: {errors.join('; ')}</p>}
-      </div>
+      </EntryName>
       {list === 'questions' && <span className="ws-source">{type && TYPE_LABEL[type]}</span>}
       <DifficultyTag level={difficulty} />
       <span className="ws-source">{source && SOURCE_LABEL[source]}</span>

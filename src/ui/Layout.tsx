@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { Icon, Logo, type IconName } from './icons'
 import { Link } from './Link'
 import type { Route, Section } from './route'
-import { THEME_CHOICES, setThemeChoice, useThemeChoice, type ThemeChoice } from './theme'
+import { THEME_CHOICES, THEME_LABEL, setThemeChoice, useThemeChoice } from './theme'
 
 const MENU: { section: Section; label: string; icon: IconName; to: Route }[] = [
   { section: 'coding', label: 'Coding problems', icon: 'code', to: { page: 'problems' } },
@@ -15,12 +15,6 @@ const MENU: { section: Section; label: string; icon: IconName; to: Route }[] = [
   },
   { section: 'settings', label: 'Settings', icon: 'settings', to: { page: 'appearance' } },
 ]
-
-export const THEME_LABEL: Record<ThemeChoice, string> = {
-  system: 'System',
-  light: 'Light',
-  dark: 'Dark',
-}
 
 interface TopBarProps {
   section: Section

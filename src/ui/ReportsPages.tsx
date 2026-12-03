@@ -10,7 +10,14 @@ import { formatWhen as when, plural } from './format'
 import { EmptyState } from './EmptyState'
 import { Link } from './Link'
 import { GradeDetails } from './ProblemPage'
-import { ConceptTags, DifficultyTag, statusOptions, StatusPill, TestMarks } from './progress'
+import {
+  ConceptTags,
+  DifficultyTag,
+  EntryName,
+  statusOptions,
+  StatusPill,
+  TestMarks,
+} from './progress'
 import type { Route } from './route'
 
 const STATUSES = statusOptions(HISTORY_STATUSES)
@@ -79,13 +86,12 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
   const at = when(grade.at)
   return (
     <li className="ws-problem ws-history" aria-label={`${title}, ${at}`}>
-      <div className="ws-problem-name">
-        <Link to={{ page: 'attempt', id: attempt.id }}>{title}</Link>
-        <div className="ws-problem-meta">
-          <span>{topic.name}</span>
-          <ConceptTags names={concepts.map((c) => c.name)} />
-        </div>
-      </div>
+      <EntryName
+        to={{ page: 'attempt', id: attempt.id }}
+        title={title}
+        topic={topic.name}
+        concepts={concepts}
+      />
       <DifficultyTag level={difficulty} />
       <TestMarks grade={grade} />
       <span className="ws-last-score">
