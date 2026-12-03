@@ -1,7 +1,7 @@
 const CAP_SOME_TESTS_FAIL = 75
 const CAP_MOST_TESTS_FAIL = 40
 
-export interface TestOutcome {
+interface TestOutcome {
   passed: number
   total: number
   loaded: boolean
@@ -27,7 +27,7 @@ export function hintCap(hintsUsed: number): number {
   return HINT_CAPS[Math.min(hintsUsed, MAX_HINTS)]
 }
 
-export const QUIZ_WEIGHTS = { single: 1, multiple: 2 } as const
+const QUIZ_WEIGHTS = { single: 1, multiple: 2 } as const
 
 export function choiceScore(picks: number[], answers: number[], options: number): number {
   const right = picks.filter((p) => answers.includes(p)).length

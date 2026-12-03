@@ -3,11 +3,11 @@ import { conceptRefs, type Difficulty, type Problem, type Topic } from '@/conten
 import { codingScore, hintCap } from './scoring'
 
 // Bumped when the stored shape changes; records of another version are skipped, not migrated.
-export const ATTEMPT_VERSION = 2
+const ATTEMPT_VERSION = 2
 
 const MINUTE_MS = 60_000
 
-export const TIME_LIMIT_MS: Record<Difficulty, number> = {
+const TIME_LIMIT_MS: Record<Difficulty, number> = {
   Easy: 15 * MINUTE_MS,
   Medium: 30 * MINUTE_MS,
   Hard: 45 * MINUTE_MS,
@@ -81,7 +81,7 @@ export type Attempt = z.infer<typeof AttemptSchema>
 export type Grade = z.infer<typeof GradeSchema>
 export type GradedTest = z.infer<typeof GradedTestSchema>
 
-export interface GradeInput {
+interface GradeInput {
   tests: GradedTest[]
   error?: string
   loaded: boolean
@@ -118,6 +118,8 @@ export function openAttempt(
   return attempt.grade ? startAttempt(newId, attempt.topic, problem, attempt.code, now) : attempt
 }
 
+export const passedCount = (tests: { passed: boolean }[]) => tests.filter((t) => t.passed).length
+
 export function gradeAttempt(
   attempt: Attempt,
   topic: Topic,
@@ -125,7 +127,7 @@ export function gradeAttempt(
   input: GradeInput,
   now: number,
 ): Attempt {
-  const passed = input.tests.filter((t) => t.passed).length
+  const passed = passedCount(input.tests)
   const code_score = codingScore({ passed, total: input.tests.length, loaded: input.loaded })
   const hint_cap = hintCap(attempt.hints_used)
   return {

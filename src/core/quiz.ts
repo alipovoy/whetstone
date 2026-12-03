@@ -14,7 +14,7 @@ import { choiceScore, quizScore } from './scoring'
 import { hasWords, searchWords } from './search'
 
 // Bumped when the stored shape changes; records of another version are skipped, not migrated.
-export const QUIZ_VERSION = 2
+const QUIZ_VERSION = 2
 
 // The stored shape is frozen per version and deliberately looser than the content rules, so a
 // change to what can be served never makes a saved quiz unreadable.
@@ -91,7 +91,7 @@ export const QuizChoicesSchema = QuizFilterSchema.extend({
 })
 export type QuizChoices = z.infer<typeof QuizChoicesSchema>
 
-export interface Candidate {
+interface Candidate {
   topic: TopicFile['topic']
   question: Question
 }
@@ -123,7 +123,7 @@ export interface ScopeTopic {
   areas: ScopeArea[]
 }
 
-export interface ScopeArea {
+interface ScopeArea {
   name: string
   count: number
   concepts: string[]
@@ -206,7 +206,7 @@ function hash(text: string): number {
   return h >>> 0
 }
 
-export interface TimeLimit {
+interface TimeLimit {
   minutes: number
   counts: Record<Difficulty, number>
 }
@@ -313,7 +313,7 @@ export function timeLeft(quiz: Quiz, now: number): number | undefined {
   return quiz.deadline === undefined ? undefined : Math.max(0, quiz.deadline - now)
 }
 
-export interface ConceptScore {
+interface ConceptScore {
   topic: string
   concept: string
   topic_name: string
@@ -322,7 +322,7 @@ export interface ConceptScore {
   score: number
 }
 
-export interface QuizReport {
+interface QuizReport {
   correct: number
   partly: number
   wrong: number
@@ -331,7 +331,7 @@ export interface QuizReport {
   concepts: ConceptScore[]
 }
 
-export type AnswerGrade = 'correct' | 'partly' | 'wrong'
+type AnswerGrade = 'correct' | 'partly' | 'wrong'
 
 export function answerGrade(points: number): AnswerGrade {
   return points === 100 ? 'correct' : points > 0 ? 'partly' : 'wrong'

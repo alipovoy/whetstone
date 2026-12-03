@@ -1,5 +1,5 @@
 import {
-  conceptNames,
+  conceptRefs,
   type Difficulty,
   type Problem,
   type QuestionType,
@@ -38,7 +38,7 @@ export interface Filterable {
 }
 
 // A concept no longer in its topic has no area.
-export interface EntryConcept {
+interface EntryConcept {
   name: string
   area?: string
 }
@@ -53,6 +53,17 @@ export interface ProblemEntry extends Filterable {
   problem: Problem
   status: ProblemStatus
   graded?: Attempt
+}
+
+// Problem ids are unique only within a topic.
+export function findProblem(
+  files: TopicFile[],
+  topic: string,
+  problem: string,
+): { topic: Topic; problem: Problem } | undefined {
+  const file = files.find((f) => f.topic.id === topic)
+  const found = file?.problems.find((p) => p.id === problem)
+  return file && found && { topic: file.topic, problem: found }
 }
 
 // An open attempt is the one to come back to, so it outranks an earlier grade.
@@ -71,7 +82,7 @@ export function problemEntries(topics: TopicFile[], attempts: Attempt[]): Proble
         topic,
         problem,
         title: problem.wordings[0].title,
-        concepts: entryConcepts(topic, problem.concepts, conceptNames(topic, problem.concepts)),
+        concepts: entryConcepts(topic, conceptRefs(topic, problem.concepts)),
         difficulty: problem.difficulty,
         graded,
         status: problemStatus(latest, graded),
@@ -97,9 +108,9 @@ export function filterEntries<T extends Filterable>(entries: T[], filter: ItemFi
   )
 }
 
-export function entryConcepts(topic: Topic | undefined, ids: string[], names: string[]) {
-  return ids.map((id, i): EntryConcept => ({
-    name: names[i],
+export function entryConcepts(topic: Topic | undefined, refs: { id: string; name: string }[]) {
+  return refs.map(({ id, name }): EntryConcept => ({
+    name,
     area: topic?.concepts.find((c) => c.id === id)?.group,
   }))
 }

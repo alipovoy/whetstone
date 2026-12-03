@@ -3,6 +3,7 @@ import { Alert, Badge, Button, ListGroup } from 'react-bootstrap'
 import {
   gradeAttempt,
   openAttempt,
+  passedCount,
   remainingMs,
   startAttempt,
   type Attempt,
@@ -342,8 +343,6 @@ function testsProblem(result: TestResult): string | undefined {
     result.error ?? result.loadError ?? (result.testsError && failureText(result.testsError, true))
   )
 }
-
-const passedCount = (tests: TestCaseResult[]) => tests.filter((t) => t.passed).length
 
 function outcomeSummary(outcome: Outcome): string {
   if (outcome.kind === 'failed') return 'Grading could not start'

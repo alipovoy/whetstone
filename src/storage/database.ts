@@ -5,7 +5,7 @@ import { AttemptSchema, type Attempt } from '@/core/attempt'
 import { QuizSchema, type Quiz } from '@/core/quiz'
 import { topicFromFile, TopicRecordSchema, type TopicRecord } from '@/core/topics'
 
-export const DATABASE_NAME = 'whetstone'
+const DATABASE_NAME = 'whetstone'
 // Also bumped when built-in content changes, which reaches the topics the user has not changed.
 export const DATABASE_VERSION = 10
 const PLACEHOLDER_ID = 'algorithms'
@@ -26,7 +26,7 @@ interface Connection {
   stopped: string | null
 }
 
-export interface Database {
+interface Database {
   attempts: Records<Attempt>
   topics: Records<TopicRecord>
   quizzes: Records<Quiz>
@@ -138,7 +138,7 @@ interface StoredTopic {
   questions?: unknown
 }
 
-export interface Saved<T> {
+interface Saved<T> {
   records: T[]
   skipped: number
 }

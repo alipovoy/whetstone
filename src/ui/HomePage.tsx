@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from 'react-bootstrap'
 import type { Problem, Topic, TopicFile } from '@/content/schema'
 import { problemAttempts, type Attempt } from '@/core/attempt'
+import { findProblem } from '@/core/problems'
 import { answeredCount, quizTopics, type Quiz } from '@/core/quiz'
 import { plural } from './format'
 import { Icon } from './icons'
@@ -9,11 +10,6 @@ import { Link } from './Link'
 
 const RECENT = 5
 const DAY_MS = 86_400_000
-
-interface Found {
-  topic: Topic
-  problem: Problem
-}
 
 interface Props {
   topics: TopicFile[]
@@ -24,11 +20,7 @@ interface Props {
 
 export function HomePage({ topics, attempts, quizzes, onTry }: Props) {
   const [now] = useState(() => Date.now())
-  const find = (a: Attempt): Found | undefined => {
-    const file = topics.find((t) => t.topic.id === a.topic)
-    const problem = file?.problems.find((p) => p.id === a.problem)
-    return file && problem && { topic: file.topic, problem }
-  }
+  const find = (a: Attempt) => findProblem(topics, a.topic, a.problem)
   // Only the latest attempt of a problem can be continued: its address opens that one.
   const attemptsOf = problemAttempts(attempts)
   const unfinished = attempts
@@ -114,7 +106,7 @@ interface RecentProps {
   attempts: Attempt[]
   quizzes: Quiz[]
   now: number
-  find: (a: Attempt) => Found | undefined
+  find: (a: Attempt) => ReturnType<typeof findProblem>
 }
 
 function Recent({ attempts, quizzes, now, find }: RecentProps) {

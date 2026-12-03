@@ -1,5 +1,5 @@
 import {
-  conceptNames,
+  conceptRefs,
   QUESTION_TYPES,
   SOURCES,
   type Problem,
@@ -8,6 +8,7 @@ import {
 } from '@/content/schema'
 import { entryConcepts, type Filterable } from './problems'
 import {
+  byCreation,
   ITEM_NOUN,
   readProblem,
   readQuestion,
@@ -37,28 +38,26 @@ function libraryEntries<T extends Problem | Question>(
   list: ItemList,
   read: ItemReader<T>,
 ): LibraryEntry<T>[] {
-  return records
-    .toSorted((a, b) => a.created_at - b.created_at)
-    .flatMap((record) => {
-      const topic = { id: record.id, name: record.name, concepts: record.concepts }
-      const known = new Set(record.concepts.map((c) => c.id))
-      return record[list].map((raw): LibraryEntry<T> => {
-        const reading = read(raw, known)
-        const ids = reading.ok ? reading.item.concepts : strings(raw.concepts)
-        return {
-          topic: { ...topic, enabled: record.enabled },
-          id: raw.id,
-          raw,
-          item: reading.ok ? reading.item : undefined,
-          errors: reading.ok ? [] : reading.errors,
-          title: titleOf(raw) ?? `Untitled ${ITEM_NOUN[list]}`,
-          concepts: entryConcepts(topic, ids, conceptNames(topic, ids)),
-          difficulty: typeof raw.difficulty === 'string' ? raw.difficulty : '',
-          type: list === 'questions' ? QUESTION_TYPES.find((t) => t === raw.type) : undefined,
-          source: SOURCES.find((s) => s === raw.source),
-        }
-      })
+  return byCreation(records).flatMap((record) => {
+    const topic = { id: record.id, name: record.name, concepts: record.concepts }
+    const known = new Set(record.concepts.map((c) => c.id))
+    return record[list].map((raw): LibraryEntry<T> => {
+      const reading = read(raw, known)
+      const ids = reading.ok ? reading.item.concepts : strings(raw.concepts)
+      return {
+        topic: { ...topic, enabled: record.enabled },
+        id: raw.id,
+        raw,
+        item: reading.ok ? reading.item : undefined,
+        errors: reading.ok ? [] : reading.errors,
+        title: titleOf(raw) ?? `Untitled ${ITEM_NOUN[list]}`,
+        concepts: entryConcepts(topic, conceptRefs(topic, ids)),
+        difficulty: typeof raw.difficulty === 'string' ? raw.difficulty : '',
+        type: list === 'questions' ? QUESTION_TYPES.find((t) => t === raw.type) : undefined,
+        source: SOURCES.find((s) => s === raw.source),
+      }
     })
+  })
 }
 
 const strings = (value: unknown): string[] =>

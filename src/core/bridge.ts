@@ -1,5 +1,6 @@
 import { MAX_CONCEPTS, type Difficulty } from '@/content/schema'
 import type { ItemList } from './topics'
+import { errorText } from './errors'
 
 export const MAX_ITEMS = 10
 
@@ -11,7 +12,7 @@ export interface PromptRequest {
 }
 
 export const STYLES = ['Interview', 'Classic'] as const
-export type Style = (typeof STYLES)[number]
+type Style = (typeof STYLES)[number]
 
 // What to add: concepts by name, none meaning any of the topic. `special` is added as written.
 export interface ItemOrder {
@@ -185,7 +186,7 @@ export function readItems(text: string, list: ItemList): { items: unknown[] } | 
   try {
     json = JSON.parse(fenced ? fenced[1] : text)
   } catch (error) {
-    return { error: `Not valid JSON: ${(error as Error).message}` }
+    return { error: `Not valid JSON: ${errorText(error)}` }
   }
   const keyed = json as Record<string, unknown> | null
   const other = list === 'problems' ? 'questions' : 'problems'

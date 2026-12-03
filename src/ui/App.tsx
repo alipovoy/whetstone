@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Alert } from 'react-bootstrap'
 import { problemAttempts, startAttempt, type Attempt, type Grade } from '@/core/attempt'
+import { findProblem } from '@/core/problems'
 import { startQuiz, submitQuiz, type Quiz, type QuizSetup } from '@/core/quiz'
 import type { LibraryEntry } from '@/core/library'
-import { deleteItem, newTopic, served, type ItemList, type TopicRecord } from '@/core/topics'
+import {
+  deleteItem,
+  byCreation,
+  newTopic,
+  served,
+  type ItemList,
+  type TopicRecord,
+} from '@/core/topics'
 import type { Problem, Topic } from '@/content/schema'
 import type { Runner } from '@/runner/pyodide'
 import { HomePage } from './HomePage'
@@ -97,9 +105,8 @@ export function App({ runner, storage }: Props) {
 
   const enabled = useMemo(
     () =>
-      topics
+      byCreation(topics)
         .filter((t) => t.enabled)
-        .toSorted((a, b) => a.created_at - b.created_at)
         .map(served),
     [topics],
   )
@@ -123,9 +130,8 @@ export function App({ runner, storage }: Props) {
     attemptRecords.remove(...ids)
   }
 
-  const owner = route.page === 'solve' ? enabled.find((f) => f.topic.id === route.topic) : undefined
-  const target =
-    route.page === 'solve' ? owner?.problems.find((p) => p.id === route.problem) : undefined
+  const solving =
+    route.page === 'solve' ? findProblem(enabled, route.topic, route.problem) : undefined
 
   const list = useLastRoute(route, { page: 'problems' }, (r) => r.page === 'problems')
   const history = useLastRoute(
@@ -186,9 +192,7 @@ export function App({ runner, storage }: Props) {
   const entry: LibraryEntry | undefined = problemEntry ?? questionEntry
   const entryRecord = entry && topics.find((t) => t.id === entry.topic.id)
   const servedProblem = (attempt: Attempt): Route | undefined =>
-    enabled.some(
-      (f) => f.topic.id === attempt.topic && f.problems.some((p) => p.id === attempt.problem),
-    )
+    findProblem(enabled, attempt.topic, attempt.problem)
       ? { page: 'solve', topic: attempt.topic, problem: attempt.problem }
       : undefined
 
@@ -253,14 +257,14 @@ export function App({ runner, storage }: Props) {
           </div>
         )}
         {route.page === 'solve' &&
-          (owner && target ? (
+          (solving ? (
             <div className="ws-solve">
               <ProblemPage
-                key={`${owner.topic.id}/${target.id}`}
-                topic={owner.topic}
-                problem={target}
-                initial={attemptsOf(owner.topic.id, target.id).latest}
-                last={attemptsOf(owner.topic.id, target.id).graded}
+                key={`${solving.topic.id}/${solving.problem.id}`}
+                topic={solving.topic}
+                problem={solving.problem}
+                initial={attemptsOf(solving.topic.id, solving.problem.id).latest}
+                last={attemptsOf(solving.topic.id, solving.problem.id).graded}
                 runner={runner}
                 onSave={attemptRecords.put}
                 back={list}
