@@ -21,8 +21,7 @@ interface Props {
   saved: Saved
   runner: Check
   onImport: (plan: ImportPlan) => void
-  // The built-in topics to replace every topic, and whether attempts and quizzes go too.
-  onReset: (topics: TopicRecord[], erase: boolean) => void
+  onReset: (builtIns: TopicRecord[], eraseHistory: boolean) => void
 }
 
 interface Preview {
