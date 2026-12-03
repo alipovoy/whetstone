@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   answerErrors,
+  conceptKey,
   DraftProblemSchema,
   DraftQuestionSchema,
   issueTexts,
@@ -13,7 +14,7 @@ import {
 } from '@/content/schema'
 
 // Bumped when the stored shape changes; records of another version are skipped, not migrated.
-export const TOPIC_VERSION = 1
+const TOPIC_VERSION = 1
 
 const time = z.number().int().min(0)
 
@@ -83,6 +84,9 @@ function servedItems<T>(items: unknown[], read: ItemReader<T>, concepts: Set<str
   })
 }
 
+export const byCreation = (records: TopicRecord[]): TopicRecord[] =>
+  records.toSorted((a, b) => a.created_at - b.created_at)
+
 // Records are replaced, not changed in place, so each is read once.
 const servedFiles = new WeakMap<TopicRecord, TopicFile>()
 
@@ -122,8 +126,7 @@ export function deleteItem(record: TopicRecord, list: ItemList, id: string): Top
   return withoutUnused({ ...record, [list]: record[list].filter((item) => item.id !== id) })
 }
 
-export type Adding<T> =
-  { ok: true; record: TopicRecord; added: T[] } | { ok: false; errors: string[] }
+type Adding<T> = { ok: true; record: TopicRecord; added: T[] } | { ok: false; errors: string[] }
 
 // Each item read on its own, for a list that adds the ones that pass. An item read comes with
 // the topic's concepts as they would be after adding it.
@@ -191,8 +194,6 @@ function adder<T extends { id: string }, D extends { concepts: { name: string; g
 
 export const addProblems = adder('problems', DraftProblemSchema, testErrors, ProblemSchema)
 export const addQuestions = adder('questions', DraftQuestionSchema, answerErrors, QuestionSchema)
-
-const conceptKey = (name: string) => name.trim().toLowerCase()
 
 // Adds the item's new concepts to `concepts`, then checks the item as it is stored.
 function finish<T>(

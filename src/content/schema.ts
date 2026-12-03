@@ -5,7 +5,7 @@ const id = z
   .regex(/^[a-z0-9][a-z0-9-]*$/, 'must use lowercase letters, digits and hyphens only')
 const text = z.string().refine((s) => s.trim().length > 0, 'must not be empty')
 
-export const ConceptSchema = z.object({ id, name: text, group: text })
+const ConceptSchema = z.object({ id, name: text, group: text })
 
 const TopicSchema = z.object({
   id,
@@ -31,10 +31,11 @@ const conceptList = <T extends z.ZodType>(item: T, key: (c: z.infer<T>) => strin
     .max(MAX_CONCEPTS, `has at most ${MAX_CONCEPTS} concepts`)
     .refine((list) => new Set(list.map(key)).size === list.length, 'a concept repeats')
 
+// Concept names match without case or surrounding spaces.
+export const conceptKey = (name: string) => name.trim().toLowerCase()
+
 const conceptIds = conceptList(id, (c) => c)
-const namedConcepts = conceptList(ConceptSchema.omit({ id: true }), (c) =>
-  c.name.trim().toLowerCase(),
-)
+const namedConcepts = conceptList(ConceptSchema.omit({ id: true }), (c) => conceptKey(c.name))
 
 export const DIFFICULTIES = ['Easy', 'Medium', 'Hard'] as const
 export const DifficultySchema = z.enum(DIFFICULTIES)
@@ -87,7 +88,7 @@ export const DraftQuestionSchema = QuestionSchema.omit({ id: true, source: true 
   concepts: namedConcepts,
 })
 
-export const TopicFileSchema = z.object({
+const TopicFileSchema = z.object({
   topic: TopicSchema,
   problems: z.array(ProblemSchema),
   questions: z.array(QuestionSchema),
@@ -121,7 +122,7 @@ export function conceptAreas(topic: Topic, concepts: string[]): string[] {
 export const issueTexts = (error: z.ZodError, root = ''): string[] =>
   error.issues.map((issue) => `${issue.path.join('.') || root}: ${issue.message}`)
 
-export type Validation = { ok: true; file: TopicFile } | { ok: false; errors: string[] }
+type Validation = { ok: true; file: TopicFile } | { ok: false; errors: string[] }
 
 export function validateTopicFile(input: unknown): Validation {
   const parsed = TopicFileSchema.safeParse(input)

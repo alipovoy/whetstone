@@ -3,7 +3,14 @@ import { Alert, Button, Form, Tab, Tabs } from 'react-bootstrap'
 import { errorText } from '@/core/errors'
 import type { Difficulty } from '@/content/schema'
 import { readItems } from '@/core/bridge'
-import { readDrafts, served, type Draft, type ItemList, type TopicRecord } from '@/core/topics'
+import {
+  byCreation,
+  readDrafts,
+  served,
+  type Draft,
+  type ItemList,
+  type TopicRecord,
+} from '@/core/topics'
 import { CodeBlock, CodeEditor } from './lazyCode'
 import { capital, plural } from './format'
 import { ItemOrderForm, type Order } from './ItemOrderForm'
@@ -50,7 +57,7 @@ function AddItems<T>({
   onAdd,
 }: Omit<Props, 'list'> & { kind: Kind<T> }) {
   const { noun } = kind
-  const ordered = topics.toSorted((a, b) => a.created_at - b.created_at)
+  const ordered = byCreation(topics)
   const [order, setOrder] = useState<Order>(() => {
     const topic = ordered.find((t) => t.id === initial.topic) ?? ordered[0]
     const names = new Set(topic?.concepts.map((c) => c.name))

@@ -25,11 +25,7 @@ export function historyEntries(topics: Topic[], attempts: Attempt[]): HistoryEnt
           grade,
           topic: { id: attempt.topic, name: topic?.name ?? asked.topic_name },
           title: asked.wording.title,
-          concepts: entryConcepts(
-            topic,
-            asked.concepts.map((c) => c.id),
-            asked.concepts.map((c) => c.name),
-          ),
+          concepts: entryConcepts(topic, asked.concepts),
           difficulty: asked.difficulty,
           status: problemStatus(attempt, attempt),
         },

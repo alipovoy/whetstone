@@ -5,6 +5,7 @@ import './ui/app.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createPyodideRunner } from './runner'
+import { errorText } from './core/errors'
 import { topicFromFile } from './core/topics'
 import { openDatabase } from './storage/database'
 import { App, type AppStorage } from './ui/App'
@@ -42,7 +43,7 @@ async function openStorage(): Promise<AppStorage> {
     const { builtInTopics } = await import('./content')
     const now = Date.now()
     const topics = builtInTopics.map((file) => topicFromFile(file, now))
-    return { store: null, attempts: [], topics, quizzes: [], skipped: 0, error: String(error) }
+    return { store: null, attempts: [], topics, quizzes: [], skipped: 0, error: errorText(error) }
   }
 }
 
