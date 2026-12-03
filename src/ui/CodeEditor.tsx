@@ -3,11 +3,10 @@ import { indentUnit } from '@codemirror/language'
 import { json } from '@codemirror/lang-json'
 import { python } from '@codemirror/lang-python'
 import { Compartment, EditorState, Prec } from '@codemirror/state'
-import { oneDark } from '@codemirror/theme-one-dark'
 import { keymap } from '@codemirror/view'
 import { basicSetup, EditorView } from 'codemirror'
 import { useEffect, useId, useRef, useState } from 'react'
-import { useDarkMode } from './theme'
+import { useCodeView } from './codeView'
 
 interface Props {
   initialValue: string
@@ -45,50 +44,32 @@ export function CodeEditor({
   useEffect(() => {
     actions.current = shortcuts
   })
-  const [view, setView] = useState<EditorView | null>(null)
-  const [theme] = useState(() => new Compartment())
   const [editable] = useState(() => new Compartment())
-  const dark = useDarkMode()
   const hintId = useId()
 
-  useEffect(() => {
-    const editor = new EditorView({
-      parent: host.current!,
-      doc: initialValue,
-      extensions: [
-        basicSetup,
-        LANGUAGES[language](),
-        // Tab indents, so keyboard users leave the editor with Esc, then Tab (CodeMirror's escape hatch).
-        keymap.of([indentWithTab]),
-        // Above the default keymap, where Mod-Enter inserts a blank line.
-        Prec.highest(
-          keymap.of(
-            Object.keys(shortcuts ?? {}).map((key) => ({
-              key,
-              run: () => {
-                actions.current?.[key]?.()
-                return true
-              },
-            })),
-          ),
-        ),
-        theme.of([]),
-        editable.of([]),
-        EditorView.contentAttributes.of({ 'aria-label': label, 'aria-describedby': hintId }),
-        EditorView.updateListener.of((update) => {
-          if (update.docChanged) onChange(update.state.doc.toString())
-        }),
-      ],
-    })
-    setView(editor)
-    return () => editor.destroy()
-    // Created once per mount: the parent remounts the editor for another problem.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useEffect(() => {
-    view?.dispatch({ effects: theme.reconfigure(dark ? oneDark : []) })
-  }, [view, theme, dark])
+  const view = useCodeView(host, initialValue, () => [
+    basicSetup,
+    LANGUAGES[language](),
+    // Tab indents, so keyboard users leave the editor with Esc, then Tab (CodeMirror's escape hatch).
+    keymap.of([indentWithTab]),
+    // Above the default keymap, where Mod-Enter inserts a blank line.
+    Prec.highest(
+      keymap.of(
+        Object.keys(shortcuts ?? {}).map((key) => ({
+          key,
+          run: () => {
+            actions.current?.[key]?.()
+            return true
+          },
+        })),
+      ),
+    ),
+    editable.of(EditorState.readOnly.of(readOnly)),
+    EditorView.contentAttributes.of({ 'aria-label': label, 'aria-describedby': hintId }),
+    EditorView.updateListener.of((update) => {
+      if (update.docChanged) onChange(update.state.doc.toString())
+    }),
+  ])
 
   useEffect(() => {
     view?.dispatch({ effects: editable.reconfigure(EditorState.readOnly.of(readOnly)) })

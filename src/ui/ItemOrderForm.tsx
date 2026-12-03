@@ -3,6 +3,7 @@ import { Form } from 'react-bootstrap'
 import { DIFFICULTIES } from '@/content/schema'
 import { MAX_ITEMS, STYLES, type ItemOrder } from '@/core/bridge'
 import { conceptMap, type TopicRecord } from '@/core/topics'
+import { Choice } from './Choice'
 import { ConceptPicker } from './ConceptPicker'
 
 export interface Order extends ItemOrder {
@@ -87,31 +88,5 @@ export function ItemOrderForm({ topics, value, onChange, disabled }: Props) {
         />
       </Form.Group>
     </fieldset>
-  )
-}
-
-interface ChoiceProps<T extends string> {
-  className: string
-  label: string
-  options: readonly T[]
-  value: T
-  onChange: (value: T) => void
-}
-
-function Choice<T extends string>({ className, label, options, value, onChange }: ChoiceProps<T>) {
-  const id = useId()
-  return (
-    <div className={className}>
-      <span className="form-label d-block" id={id}>
-        {label}
-      </span>
-      <div className="ws-seg ws-seg-text" role="group" aria-labelledby={id}>
-        {options.map((o) => (
-          <button key={o} type="button" aria-pressed={value === o} onClick={() => onChange(o)}>
-            {o}
-          </button>
-        ))}
-      </div>
-    </div>
   )
 }

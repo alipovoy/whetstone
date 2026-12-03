@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import { Alert, Badge, Button, ListGroup } from 'react-bootstrap'
 import {
   gradeAttempt,
@@ -358,11 +366,7 @@ function outcomeSummary(outcome: Outcome): string {
 
 function OutcomeView({ outcome, visible }: { outcome: Outcome; visible: string[] }) {
   if (outcome.kind === 'failed') {
-    return (
-      <Alert variant="danger">
-        <pre className="mb-0">{outcome.error}</pre>
-      </Alert>
-    )
+    return <ErrorText>{outcome.error}</ErrorText>
   }
   if (outcome.kind === 'run') {
     const { error } = outcome.result
@@ -370,11 +374,7 @@ function OutcomeView({ outcome, visible }: { outcome: Outcome; visible: string[]
     return (
       <section aria-label="Output">
         {stdout && <pre className="bg-body-tertiary p-2 rounded">{stdout}</pre>}
-        {error && (
-          <Alert variant="danger">
-            <pre className="mb-0">{error}</pre>
-          </Alert>
-        )}
+        {error && <ErrorText>{error}</ErrorText>}
         {!stdout && !error && <p className="text-body-secondary">No output.</p>}
       </section>
     )
@@ -384,11 +384,7 @@ function OutcomeView({ outcome, visible }: { outcome: Outcome; visible: string[]
   const problemText = testsProblem(result)
   return (
     <section aria-label="Test results">
-      {problemText && (
-        <Alert variant="danger">
-          <pre className="mb-0">{problemText}</pre>
-        </Alert>
-      )}
+      {problemText && <ErrorText>{problemText}</ErrorText>}
       {result.ran && !problemText && <TestList tests={result.tests} visible={visible} />}
     </section>
   )
@@ -414,11 +410,7 @@ export function GradeDetails({ grade }: { grade: Grade }) {
           Tests earned {grade.code_score}; hints capped the score at {grade.hint_cap}.
         </p>
       )}
-      {grade.error && (
-        <Alert variant="danger">
-          <pre className="mb-0">{grade.error}</pre>
-        </Alert>
-      )}
+      {grade.error && <ErrorText>{grade.error}</ErrorText>}
       {!grade.error && <TestList tests={grade.tests} visible={grade.asked.visible_tests} />}
     </>
   )
@@ -467,5 +459,13 @@ function RuntimeStatus({ runner }: { runner: Runner }) {
     <Badge bg={bg} text={bg === 'warning' ? 'dark' : undefined} role="status" title={detail}>
       {label}
     </Badge>
+  )
+}
+
+function ErrorText({ children }: { children: ReactNode }) {
+  return (
+    <Alert variant="danger">
+      <pre className="mb-0">{children}</pre>
+    </Alert>
   )
 }

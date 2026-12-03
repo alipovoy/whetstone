@@ -1,12 +1,11 @@
 import { json } from '@codemirror/lang-json'
 import { python } from '@codemirror/lang-python'
 import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import { Compartment, EditorState } from '@codemirror/state'
-import { oneDark } from '@codemirror/theme-one-dark'
+import { EditorState } from '@codemirror/state'
 import { EditorView } from 'codemirror'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from 'react-bootstrap'
-import { useDarkMode } from './theme'
+import { useCodeView } from './codeView'
 
 const LANGUAGES = {
   json: () => json(),
@@ -23,41 +22,22 @@ interface Props {
 
 export function CodeBlock({ value, language, label, maxHeight = '24rem' }: Props) {
   const host = useRef<HTMLDivElement>(null)
-  const [view, setView] = useState<EditorView | null>(null)
-  const [theme] = useState(() => new Compartment())
   const [copied, setCopied] = useState<string | null>(null)
-  const dark = useDarkMode()
-
-  useEffect(() => {
-    const editor = new EditorView({
-      parent: host.current!,
-      doc: value,
-      extensions: [
-        LANGUAGES[language](),
-        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-        EditorState.readOnly.of(true),
-        // Wrapped Python reads as other code; it scrolls instead.
-        language === 'python' ? [] : EditorView.lineWrapping,
-        EditorView.theme({ '&': { maxHeight }, '.cm-scroller': { overflow: 'auto' } }),
-        theme.of([]),
-        EditorView.contentAttributes.of({ 'aria-label': label }),
-      ],
-    })
-    setView(editor)
-    return () => editor.destroy()
-    // Created once per mount; the value is kept in sync below.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const view = useCodeView(host, value, () => [
+    LANGUAGES[language](),
+    syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+    EditorState.readOnly.of(true),
+    // Wrapped Python reads as other code; it scrolls instead.
+    language === 'python' ? [] : EditorView.lineWrapping,
+    EditorView.theme({ '&': { maxHeight }, '.cm-scroller': { overflow: 'auto' } }),
+    EditorView.contentAttributes.of({ 'aria-label': label }),
+  ])
 
   useEffect(() => {
     if (view && view.state.doc.toString() !== value) {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } })
     }
   }, [view, value])
-
-  useEffect(() => {
-    view?.dispatch({ effects: theme.reconfigure(dark ? oneDark : []) })
-  }, [view, theme, dark])
 
   useEffect(() => {
     if (!copied) return

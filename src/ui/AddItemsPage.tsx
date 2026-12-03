@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Alert, Button, Form, Tab, Tabs } from 'react-bootstrap'
 import { errorText } from '@/core/errors'
-import type { Difficulty } from '@/content/schema'
 import { readItems } from '@/core/bridge'
 import {
   byCreation,
@@ -24,7 +23,7 @@ interface Props {
   list: ItemList
   topics: TopicRecord[]
   // Prefilled from where the page was opened.
-  initial: { topic?: string; concepts?: string[]; difficulty?: Difficulty; special?: string }
+  initial: Omit<Extract<Route, { page: 'add-items' }>, 'page' | 'list'>
   runner: Check
   back: Route
   // The topic with the items added, and how many.

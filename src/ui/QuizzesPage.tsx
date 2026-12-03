@@ -411,7 +411,7 @@ function Only({ label, onClick }: { label: string; onClick: () => void }) {
 function Choices({ label, children }: { label: string; children: ReactNode }) {
   const id = useId()
   return (
-    <div className="ws-choices-group" role="group" aria-labelledby={id}>
+    <div role="group" aria-labelledby={id}>
       <span className="form-label d-block" id={id}>
         {label}
       </span>

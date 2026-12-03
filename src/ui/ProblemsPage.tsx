@@ -14,7 +14,7 @@ import { Icon } from './icons'
 import { EmptyState } from './EmptyState'
 import { Link } from './Link'
 import { addItemsFor } from './route'
-import { ConceptTags, DifficultyTag, statusOptions, StatusPill, TestMarks } from './progress'
+import { DifficultyTag, EntryName, statusOptions, StatusPill, TestMarks } from './progress'
 
 const STATUSES = statusOptions(PROBLEM_STATUSES)
 
@@ -118,13 +118,12 @@ function ProblemRow({ entry, onTry, onDiscard }: ProblemRowProps) {
   const unfinished = status === 'in-progress'
   return (
     <li className="ws-problem" aria-label={title}>
-      <div className="ws-problem-name">
-        <Link to={{ page: 'solve', topic: topic.id, problem: problem.id }}>{title}</Link>
-        <div className="ws-problem-meta">
-          <span>{topic.name}</span>
-          <ConceptTags names={concepts.map((c) => c.name)} />
-        </div>
-      </div>
+      <EntryName
+        to={{ page: 'solve', topic: topic.id, problem: problem.id }}
+        title={title}
+        topic={topic.name}
+        concepts={concepts}
+      />
       <DifficultyTag level={problem.difficulty} />
       <TestMarks grade={graded?.grade} />
       <span className="ws-last-score">
