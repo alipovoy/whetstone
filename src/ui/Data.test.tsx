@@ -3,9 +3,11 @@ import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TestRun } from '@/runner/types'
 import { backupText, type Saved } from '@/core/backup'
+import { startQuiz, submitQuiz } from '@/core/quiz'
 import { topicFromFile } from '@/core/topics'
+import { builtInTopics } from '@/content'
 import { setScheme, setThemeChoice } from './theme'
-import { fakeRunner, graded, gradedFirst, problem, renderApp, topic } from './appTesting'
+import { fakeRunner, graded, gradedFirst, problem, quizOf, renderApp, topic } from './appTesting'
 
 describe('Your data', () => {
   afterEach(() => {
@@ -112,5 +114,35 @@ describe('Your data', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The file is not a Whetstone export of this version.',
     )
+  })
+
+  it('resets to the built-in topics, erasing history only when asked', async () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+    const attempt = gradedFirst()
+    const quiz = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), 1), 2)
+    const put = renderApp(fakeRunner(), { attempts: [attempt], quizzes: [quiz] }, { page: 'data' })
+    const reset = screen.getByRole('button', { name: 'Reset' })
+    const builtIns = builtInTopics.map((t) => t.topic.id)
+
+    await userEvent.click(reset)
+    expect(ask).toHaveBeenLastCalledWith(
+      `Replace 1 topic, your own included, with the ${builtIns.length} built-in topics? 1 attempt and 1 quiz are kept.`,
+    )
+    expect(put.topics.delete).not.toHaveBeenCalled()
+
+    await userEvent.click(reset)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Reset to the built-in topics.')
+    expect(put.topics.delete).toHaveBeenCalledWith('t')
+    expect(put.topics.put.mock.calls.map(([t]) => t.id)).toEqual(builtIns)
+    expect(put.deleteAttempt).not.toHaveBeenCalled()
+    expect(put.quizzes.delete).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /Also erase history/ }))
+    await userEvent.click(reset)
+    expect(ask).toHaveBeenLastCalledWith(
+      expect.stringMatching(/1 attempt and 1 quiz are erased\.$/),
+    )
+    expect(put.deleteAttempt).toHaveBeenCalledWith(attempt.id)
+    expect(put.quizzes.delete).toHaveBeenCalledWith(quiz.id)
   })
 })

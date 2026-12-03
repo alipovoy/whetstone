@@ -25,6 +25,12 @@ export function useRecords<T extends Stored>(
       show([...latest.current.filter((r) => !ids.has(r.id)), ...records])
       if (store) Promise.all(records.map((r) => store.put(r))).catch(failed)
     }
+    const remove = (...ids: string[]) => {
+      if (ids.length === 0) return
+      const gone = new Set(ids)
+      show(latest.current.filter((r) => !gone.has(r.id)))
+      if (store) Promise.all(ids.map((id) => store.delete(id))).catch(failed)
+    }
     return {
       put,
       // An unchanged record is not saved again.
@@ -33,10 +39,9 @@ export function useRecords<T extends Stored>(
         const next = current && edit(current)
         if (next && next !== current) put(next)
       },
-      remove: (...ids: string[]) => {
-        show(latest.current.filter((r) => !ids.includes(r.id)))
-        if (store) Promise.all(ids.map((id) => store.delete(id))).catch(failed)
-      },
+      remove,
+      // Every record, as it is by now.
+      clear: () => remove(...latest.current.map((r) => r.id)),
     }
   }, [store, onError])
   return [list, change] as const

@@ -93,6 +93,14 @@ export function App({ runner, storage }: Props) {
     quizRecords.put(...plan.quizzes.added, ...plan.quizzes.updated)
     setAppearance(plan.appearance)
   }
+  const resetData = (builtIns: TopicRecord[], erase: boolean) => {
+    const kept = new Set(builtIns.map((t) => t.id))
+    topicRecords.remove(...topics.filter((t) => !kept.has(t.id)).map((t) => t.id))
+    topicRecords.put(...builtIns)
+    if (!erase) return
+    attemptRecords.clear()
+    quizRecords.clear()
+  }
 
   const updateQuiz = quizRecords.update
   const beginQuiz = (setup: QuizSetup) => {
@@ -381,6 +389,7 @@ export function App({ runner, storage }: Props) {
               saved={{ topics, attempts, quizzes }}
               runner={runner}
               onImport={importData}
+              onReset={resetData}
             />,
           )}
         {route.page === 'topics' &&

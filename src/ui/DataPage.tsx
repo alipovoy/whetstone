@@ -11,6 +11,7 @@ import {
   type ToCheck,
 } from '@/core/backup'
 import { errorText } from '@/core/errors'
+import { topicFromFile, type TopicRecord } from '@/core/topics'
 import { checkProblem, type Check } from './check'
 import { plural } from './format'
 import { useHold } from './route'
@@ -20,6 +21,7 @@ interface Props {
   saved: Saved
   runner: Check
   onImport: (plan: ImportPlan) => void
+  onReset: (builtIns: TopicRecord[], eraseHistory: boolean) => void
 }
 
 interface Preview {
@@ -36,7 +38,7 @@ const STORES = [
 
 const count = ({ added, updated }: Incoming<unknown>) => added.length + updated.length
 
-export function DataPage({ saved, runner, onImport }: Props) {
+export function DataPage({ saved, runner, onImport, onReset }: Props) {
   const [progress, setProgress] = useState<string | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -193,6 +195,69 @@ export function DataPage({ saved, runner, onImport }: Props) {
           </div>
         )}
       </section>
+      <ResetPanel saved={saved} onReset={onReset} />
+    </section>
+  )
+}
+
+function ResetPanel({ saved, onReset }: Pick<Props, 'saved' | 'onReset'>) {
+  const [erase, setErase] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+
+  async function reset() {
+    setResult(null)
+    try {
+      const { builtInTopics } = await import('@/content')
+      const { attempts, quizzes } = saved
+      const history =
+        attempts.length + quizzes.length > 0
+          ? ` ${plural(attempts.length, 'attempt')} and ${plural(quizzes.length, 'quiz', 'quizzes')} ${erase ? 'are erased.' : 'are kept.'}`
+          : ''
+      const question = `Replace ${plural(saved.topics.length, 'topic')}, your own included, with the ${plural(builtInTopics.length, 'built-in topic')}?${history}`
+      if (!confirm(question)) return
+      const now = Date.now()
+      onReset(
+        builtInTopics.map((file) => topicFromFile(file, now)),
+        erase,
+      )
+      setResult({
+        ok: true,
+        text: erase
+          ? 'Reset to the built-in topics; history erased.'
+          : 'Reset to the built-in topics.',
+      })
+    } catch (error) {
+      setResult({ ok: false, text: errorText(error) })
+    }
+  }
+
+  return (
+    <section className="ws-panel p-4" aria-labelledby="reset-title">
+      <h2 id="reset-title" className="h5">
+        Reset
+      </h2>
+      <p className="text-body-secondary">
+        Replaces every topic, your own included, with the built-in set. Export first to keep a copy.
+        Kept history stays readable in Reports.
+      </p>
+      <Form.Check
+        id="reset-erase"
+        label="Also erase history: attempts and quizzes"
+        checked={erase}
+        onChange={(event) => {
+          setErase(event.target.checked)
+          setResult(null)
+        }}
+        className="mb-3"
+      />
+      <Button variant="outline-danger" onClick={() => void reset()}>
+        Reset
+      </Button>
+      {result && (
+        <Alert variant={result.ok ? 'success' : 'danger'} className="mt-3 mb-0">
+          {result.text}
+        </Alert>
+      )}
     </section>
   )
 }

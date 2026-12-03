@@ -35,3 +35,23 @@ test('export, import into a fresh browser, see the same work', async ({ page, br
   await expect(fresh.getByRole('heading', { name: `Continue: ${title}` })).toBeVisible()
   await fresh.context().close()
 })
+
+test('reset to the built-in topics and erase history', async ({ page }) => {
+  await page.goto('./#/settings/topics')
+  await page.getByRole('textbox', { name: 'New topic name' }).fill('Mine')
+  await page.getByRole('button', { name: 'Create topic' }).click()
+  await page.goto('./#/coding')
+  await page.getByRole('button', { name: `Start ${title}` }).click()
+
+  await page.goto('./#/settings/data')
+  await page.getByRole('checkbox', { name: /Also erase history/ }).check()
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await expect(page.getByRole('alert')).toContainText('history erased')
+
+  await page.getByRole('link', { name: 'Topics' }).click()
+  await expect(page.getByRole('listitem', { name: 'Algorithms' })).toBeVisible()
+  await expect(page.getByRole('listitem', { name: 'Mine' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Whetstone' }).click()
+  await expect(page.getByRole('heading', { name: /^Continue/ })).toHaveCount(0)
+})

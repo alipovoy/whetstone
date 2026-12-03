@@ -15,7 +15,8 @@ Works without AI and without any key. AI guidance — generation, grading, tutor
 - New problems and questions: copy a prompt into any AI chat and paste its answer back; the app
   checks it before adding.
 - Your data: export everything to a file and import it into another browser. An import adds what is
-  new, replaces only older copies, and runs new problems against their tests first.
+  new, replaces only older copies, and runs new problems against their tests first. Reset brings
+  back the built-in topics, with or without your history.
 
 Python runs in your browser (Pyodide in a Web Worker). Nothing is sent to a server. Your topics,
 attempts and quizzes are kept in this browser only; clearing the site data removes them, so export
