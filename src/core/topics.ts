@@ -277,7 +277,7 @@ export function conceptMap(concepts: Concept[]): { area: string; concepts: Conce
 }
 
 type Stored = TopicRecord['problems'][number]
-const storedConcepts = (item: Stored): unknown[] =>
+export const storedConcepts = (item: Stored): unknown[] =>
   Array.isArray(item.concepts) ? item.concepts : []
 
 // Items, served or not, that use the concept.
@@ -288,7 +288,7 @@ export function conceptUsage(record: TopicRecord, id: string): Record<ItemList, 
 }
 
 // A concept stays while an item, served or not, uses it.
-function withoutUnused(record: TopicRecord): TopicRecord {
+export function withoutUnused(record: TopicRecord): TopicRecord {
   const used = new Set([...record.problems, ...record.questions].flatMap(storedConcepts))
   return { ...record, concepts: record.concepts.filter((c) => used.has(c.id)) }
 }

@@ -48,13 +48,19 @@ export function DataPage({ saved, runner, onImport }: Props) {
     download(backupText(saved, appearance()), `whetstone-${day(Date.now())}.json`)
   }
 
+  // The same file can be chosen again.
+  function fail(text: string) {
+    setMessage({ ok: false, text })
+    setInput((n) => n + 1)
+  }
+
   async function read(file: File) {
     setPreview(null)
     setMessage(null)
     try {
       const text = await file.text()
       const plan = planImport(text, saved)
-      if ('error' in plan) return setMessage({ ok: false, text: plan.error })
+      if ('error' in plan) return fail(plan.error)
       const toCheck = problemsToCheck(plan, saved.topics)
       const failed: Preview['failed'] = []
       for (const [i, item] of toCheck.entries()) {
@@ -62,9 +68,9 @@ export function DataPage({ saved, runner, onImport }: Props) {
         const errors = await checkProblem(runner, item.problem)
         if (errors.length) failed.push({ ...item, errors })
       }
-      setPreview({ text, plan: leaveOut(plan, failed), failed })
+      setPreview({ text, plan: leaveOut(plan, failed, saved.topics), failed })
     } catch (error) {
-      setMessage({ ok: false, text: errorText(error) })
+      fail(errorText(error))
     } finally {
       setProgress(null)
     }
@@ -77,14 +83,14 @@ export function DataPage({ saved, runner, onImport }: Props) {
 
   function close() {
     setPreview(null)
-    setInput(input + 1)
+    setInput((n) => n + 1)
   }
 
   // Planned again: a quiz may have been submitted while the problems were checked.
   function importFile({ text, failed }: Preview) {
     const plan = planImport(text, saved)
     if ('error' in plan) return
-    onImport(leaveOut(plan, failed))
+    onImport(leaveOut(plan, failed, saved.topics))
     const counts = STORES.map(({ key, noun, nouns }) => plural(count(plan[key]), noun, nouns))
     close()
     setMessage({ ok: true, text: `Imported ${counts.join(', ')}.` })

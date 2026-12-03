@@ -2,7 +2,14 @@ import { z } from 'zod'
 import type { Problem } from '@/content/schema'
 import { AttemptSchema, type Attempt } from './attempt'
 import { QuizSchema, type Quiz } from './quiz'
-import { deleteItem, served, TopicRecordSchema, type TopicRecord } from './topics'
+import {
+  deleteItem,
+  served,
+  storedConcepts,
+  TopicRecordSchema,
+  withoutUnused,
+  type TopicRecord,
+} from './topics'
 
 // Bumped when the file's shape changes. Each record keeps its own version, so a record of another
 // version is skipped, not the file.
@@ -111,12 +118,27 @@ export function problemsToCheck(plan: ImportPlan, saved: TopicRecord[]): ToCheck
   })
 }
 
-// The plan without the problems that failed their check.
-export function leaveOut(plan: ImportPlan, failed: ToCheck[]): ImportPlan {
-  const without = (topic: TopicRecord) =>
-    failed
+// The plan without the problems that failed their check. A saved problem keeps its saved copy,
+// with the concepts it uses.
+export function leaveOut(plan: ImportPlan, failed: ToCheck[], saved: TopicRecord[]): ImportPlan {
+  const without = (topic: TopicRecord) => {
+    const current = saved.find((s) => s.id === topic.id)
+    return failed
       .filter((f) => f.topic.id === topic.id)
-      .reduce((t, f) => deleteItem(t, 'problems', f.problem.id), topic)
+      .reduce((t, { problem: { id } }) => {
+        const kept = current?.problems.find((p) => p.id === id)
+        if (!current || !kept) return deleteItem(t, 'problems', id)
+        const uses = new Set(storedConcepts(kept))
+        const missing = current.concepts.filter(
+          (c) => uses.has(c.id) && !t.concepts.some((own) => own.id === c.id),
+        )
+        return withoutUnused({
+          ...t,
+          concepts: [...t.concepts, ...missing],
+          problems: t.problems.map((p) => (p.id === id ? kept : p)),
+        })
+      }, topic)
+  }
   const { added, updated, skipped } = plan.topics
   return {
     ...plan,

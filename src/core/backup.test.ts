@@ -91,8 +91,23 @@ describe('leaveOut', () => {
       ],
     }
     const imported = plan(empty, { ...empty, topics: [record] })
-    const [left] = leaveOut(imported, [{ topic: record, problem: failed }]).topics.added
+    const [left] = leaveOut(imported, [{ topic: record, problem: failed }], []).topics.added
     expect(left.problems.map((p) => p.id)).toEqual(['kept'])
     expect(left.concepts.map((c) => c.id)).toEqual(['c'])
+  })
+
+  it('keeps the saved copy of a problem whose new copy fails, with its concepts', () => {
+    const working = makeProblem({ id: 'p', concepts: ['d'] })
+    const savedTopic = {
+      ...topic('t', 1, [working]),
+      concepts: [{ id: 'd', name: 'D', group: 'G' }],
+    }
+    const broken = { ...working, concepts: ['c'], reference_solution: 'def f(): return 2' }
+    const newer = topic('t', 2, [broken])
+    const imported = plan({ ...empty, topics: [savedTopic] }, { ...empty, topics: [newer] })
+    const [left] = leaveOut(imported, [{ topic: newer, problem: broken }], [savedTopic]).topics
+      .updated
+    expect(left.problems).toEqual([working])
+    expect(left.concepts.map((c) => c.id)).toEqual(['d'])
   })
 })
