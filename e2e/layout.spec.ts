@@ -65,5 +65,7 @@ test('switch the colour scheme, in light and dark, and keep it', async ({ page }
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Quizzes' })
     .click()
+  // Read once the link is current: other links have a transparent underline.
+  await expect.poll(() => underline('Quizzes')).not.toBe('rgba(0, 0, 0, 0)')
   expect(await underline('Quizzes')).not.toBe(settings)
 })

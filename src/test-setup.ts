@@ -10,6 +10,7 @@ vi.mock('@/ui/lazyCode', async () => ({
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   // Preferences of one test must not reach the next.
   if (typeof localStorage !== 'undefined') localStorage.clear()
 })

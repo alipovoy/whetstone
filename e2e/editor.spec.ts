@@ -13,12 +13,12 @@ test('the editor indents Python by 4 spaces and Tab indents', async ({ page }) =
   await page.keyboard.press('Delete')
 
   await page.keyboard.type('def f(xs):\nfor x in xs:\nx')
-  expect(await text()).toBe('def f(xs):\n    for x in xs:\n        x')
+  await expect.poll(text).toBe('def f(xs):\n    for x in xs:\n        x')
 
   await page.keyboard.press('Tab')
-  expect(await text()).toBe('def f(xs):\n    for x in xs:\n            x')
+  await expect.poll(text).toBe('def f(xs):\n    for x in xs:\n            x')
   await page.keyboard.press('Shift+Tab')
-  expect(await text()).toBe('def f(xs):\n    for x in xs:\n        x')
+  await expect.poll(text).toBe('def f(xs):\n    for x in xs:\n        x')
   await expect(editor).toBeFocused()
 
   await page.keyboard.press('Escape')

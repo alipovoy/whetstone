@@ -61,6 +61,8 @@ export async function openDatabase(name = DATABASE_NAME): Promise<Database> {
       if (oldVersion < 7) changes = changes.then(() => topics().delete(PLACEHOLDER_ID))
       changes = changes.then(() => putBuiltIns(topics(), builtIns, oldVersion))
       changes.catch(() => transaction.abort())
+      // openDB rejects with the abort; the transaction's own promise would go unhandled.
+      transaction.done.catch(() => undefined)
     },
     // A newer version of the app opened in another tab: let its upgrade through.
     blocking() {

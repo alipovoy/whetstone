@@ -15,6 +15,14 @@ const own = topicFromFile({ ...builtIn, topic: { ...builtIn.topic, id: 'own' } }
 const ID = '00000000-0000-4000-8000-000000000001'
 let counter = 0
 const freshName = () => `whetstone-test-${++counter}`
+// A database of an earlier version, with its stores and nothing in them.
+const openVersion = (name: string, version: number) =>
+  openDB(name, version, {
+    upgrade(db) {
+      for (const store of ['attempts', 'topics', 'quizzes'])
+        db.createObjectStore(store, { keyPath: 'id' })
+    },
+  })
 
 describe('openDatabase', () => {
   it('keeps attempts across connections and overwrites by id', async () => {
@@ -117,12 +125,7 @@ describe('openDatabase', () => {
 
   it("replaces the placeholder topic once, keeping the user's topics and saved work", async () => {
     const name = freshName()
-    const old = await openDB(name, 6, {
-      upgrade(db) {
-        for (const store of ['attempts', 'topics', 'quizzes'])
-          db.createObjectStore(store, { keyPath: 'id' })
-      },
-    })
+    const old = await openVersion(name, 6)
     await old.put('topics', { ...own, id: 'algorithms', name: 'Placeholder' })
     await old.put('topics', own)
     await old.put('attempts', startAttempt(ID, 't', problem, 'kept', 1))
@@ -143,13 +146,6 @@ describe('openDatabase', () => {
 
   const python = ['python-basics', 'python-standard-library', 'python-advanced']
   const design = ['object-oriented-design', 'testing', 'system-design']
-  const openVersion = (name: string, version: number) =>
-    openDB(name, version, {
-      upgrade(db) {
-        for (const store of ['attempts', 'topics', 'quizzes'])
-          db.createObjectStore(store, { keyPath: 'id' })
-      },
-    })
   const expectBuiltIns = (records: TopicRecord[], ids: string[]) => {
     for (const id of ids) {
       const file = builtInTopics.find((f) => f.topic.id === id)!
@@ -189,6 +185,19 @@ describe('openDatabase', () => {
     expectBuiltIns(records, design)
   })
 
+  it('keeps the old version when an upgrade fails, and upgrades on the next open', async () => {
+    const name = freshName()
+    ;(await openVersion(name, 8)).close()
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => {
+      throw new Error('Disk full')
+    })
+    await expect(openDatabase(name)).rejects.toThrow()
+    expect((await indexedDB.databases()).find((d) => d.name === name)?.version).toBe(8)
+
+    const { records } = await (await openDatabase(name)).topics.all()
+    expect(records.map((t) => t.id)).toEqual(design.toSorted())
+  })
+
   it('brings new built-in content to the built-in topics the user has not changed', async () => {
     const name = freshName()
     const old = await openVersion(name, 9)
@@ -221,12 +230,7 @@ describe('openDatabase', () => {
       const { difficulty: _difficulty, ...rest } = question
       return rest
     }
-    const old = await openDB(name, 4, {
-      upgrade(db) {
-        for (const store of ['attempts', 'topics', 'quizzes'])
-          db.createObjectStore(store, { keyPath: 'id' })
-      },
-    })
+    const old = await openVersion(name, 4)
     const [first, second] = builtIn.questions.filter((q) => q.difficulty !== 'Easy')
     await old.put('topics', { ...own, questions: [strip(first), second] })
     old.close()
@@ -246,12 +250,7 @@ describe('openDatabase', () => {
     })
     const [first] = builtIn.problems
     const [question] = builtIn.questions
-    const old = await openDB(name, 5, {
-      upgrade(db) {
-        for (const store of ['attempts', 'topics', 'quizzes'])
-          db.createObjectStore(store, { keyPath: 'id' })
-      },
-    })
+    const old = await openVersion(name, 5)
     await old.put('topics', {
       ...own,
       problems: [single({ ...first, concepts: ['strings', 'arrays'] })],
@@ -271,12 +270,7 @@ describe('openDatabase', () => {
 
   it('opens past a stored topic of another shape, leaving it for the schema to skip', async () => {
     const name = freshName()
-    const old = await openDB(name, 4, {
-      upgrade(db) {
-        for (const store of ['attempts', 'topics', 'quizzes'])
-          db.createObjectStore(store, { keyPath: 'id' })
-      },
-    })
+    const old = await openVersion(name, 4)
     await old.put('topics', { id: 'odd', questions: 'none' })
     await old.put('topics', { id: 'odder', questions: [null, { id: 'q' }] })
     old.close()

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FromWorker, HarnessRun, HarnessTests, ToWorker } from './protocol'
 import { PyodideRunner, type WorkerLike } from './pyodide'
 
@@ -43,9 +43,6 @@ const runJson = (r: Partial<HarnessRun>) => JSON.stringify({ stdout: '', error: 
 
 beforeEach(() => {
   vi.useFakeTimers()
-})
-afterEach(() => {
-  vi.useRealTimers()
 })
 
 describe('PyodideRunner', () => {
@@ -181,6 +178,29 @@ describe('PyodideRunner', () => {
     await settle()
     latest().send({ type: 'result', id: latest().lastJob.id, json: runJson({ stdout: '2\n' }) })
     expect(await second).toMatchObject({ ran: true, stdout: '2\n' })
+  })
+
+  it('counts tests over the time limit as run, with the time-limit error', async () => {
+    const { runner, workers } = setup()
+    const result = runner.test('while True: pass', 'tests', [])
+    workers[0].send({ type: 'ready' })
+    await settle()
+    workers[0].send({ type: 'started', id: workers[0].lastJob.id })
+    await vi.advanceTimersByTimeAsync(12_000)
+    expect(await result).toMatchObject({
+      ran: true,
+      tests: [],
+      error: expect.stringContaining('Time limit exceeded'),
+    })
+  })
+
+  it('reports a job the worker could not run', async () => {
+    const { runner, latest } = setup()
+    const result = runner.run('print(1)')
+    latest().send({ type: 'ready' })
+    await settle()
+    latest().send({ type: 'result', id: latest().lastJob.id, error: 'Out of memory' })
+    expect(await result).toEqual({ ran: false, error: 'Out of memory' })
   })
 
   it('does not count time spent fetching packages against the run limit', async () => {
