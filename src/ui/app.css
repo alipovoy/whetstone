@@ -1404,16 +1404,22 @@ a[aria-disabled='true'] {
   gap: 0.4rem 1rem;
   font-size: 0.875rem;
 }
-.ws-flagged {
-  display: inline-flex;
+.ws-question-tools {
+  display: flex;
   align-items: center;
-  gap: 0.3rem;
-  color: var(--ws-medium);
-  font-weight: 700;
+  gap: 1rem;
+  margin-left: auto;
 }
-.ws-flagged .ws-icon {
-  width: 15px;
-  height: 15px;
+.ws-flag[aria-pressed='true'] {
+  --bs-btn-color: var(--bs-body-bg);
+  --bs-btn-bg: var(--ws-medium);
+  --bs-btn-border-color: var(--ws-medium);
+  --bs-btn-hover-color: var(--bs-body-bg);
+  --bs-btn-hover-bg: var(--ws-medium);
+  --bs-btn-hover-border-color: var(--ws-medium);
+  --bs-btn-active-color: var(--bs-body-bg);
+  --bs-btn-active-bg: var(--ws-medium);
+  --bs-btn-active-border-color: var(--ws-medium);
 }
 .ws-question-text {
   max-width: 70ch;
@@ -1455,18 +1461,13 @@ a[aria-disabled='true'] {
 .ws-question-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.5rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--bs-border-color);
 }
-.ws-question-actions .btn[aria-pressed='true'] {
-  --bs-btn-color: var(--ws-medium);
-  --bs-btn-border-color: var(--ws-medium);
-  --bs-btn-hover-border-color: var(--ws-medium);
-}
 .ws-question-clock {
   display: none;
-  margin-left: auto;
 }
 .ws-quiz-status {
   max-height: calc(100vh - var(--ws-bar-height) - 3.5rem);
