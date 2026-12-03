@@ -19,9 +19,11 @@ export function useRecords<T extends Stored>(
       setList(next)
     }
     const failed = (error: unknown) => onError(errorText(error))
-    const put = (record: T) => {
-      show([...latest.current.filter((r) => r.id !== record.id), record])
-      store?.put(record).catch(failed)
+    const put = (...records: T[]) => {
+      if (records.length === 0) return
+      const ids = new Set(records.map((r) => r.id))
+      show([...latest.current.filter((r) => !ids.has(r.id)), ...records])
+      if (store) Promise.all(records.map((r) => store.put(r))).catch(failed)
     }
     return {
       put,

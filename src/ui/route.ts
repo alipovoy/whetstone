@@ -16,6 +16,7 @@ export type Route =
   | { page: 'reports'; section: 'quizzes' }
   | { page: 'attempt'; id: string }
   | { page: 'appearance' }
+  | { page: 'data' }
   | { page: 'topics' }
   | { page: 'topic'; id: string }
   // Settings, Coding problems or Quiz questions: every stored item; those of disabled topics on
@@ -84,7 +85,9 @@ export function parseRoute(hash: string): Route {
       return withFilter({ page: 'reports', section: 'coding' }, query)
     case 'settings':
       if (second === 'topics') return third ? { page: 'topic', id: third } : { page: 'topics' }
-      if (third || (second && second !== 'appearance')) return notFound
+      if (third) return notFound
+      if (second === 'data') return { page: 'data' }
+      if (second && second !== 'appearance') return notFound
       return { page: 'appearance' }
     default:
       return notFound
@@ -114,6 +117,8 @@ export function href(route: Route): string {
       return path('reports', 'coding', route.id)
     case 'appearance':
       return path('settings', 'appearance')
+    case 'data':
+      return path('settings', 'data')
     case 'topics':
       return path('settings', 'topics')
     case 'topic':
@@ -245,6 +250,7 @@ export function sectionOf(route: Route): Section {
     case 'attempt':
       return 'reports'
     case 'appearance':
+    case 'data':
     case 'topics':
     case 'topic':
     case 'library':

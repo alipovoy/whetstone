@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import type { Appearance } from '@/core/backup'
 import { preference } from './preference'
 
 type ThemeChoice = 'system' | 'light' | 'dark'
@@ -51,6 +52,16 @@ function subscribe(listener: () => void): () => void {
 
 export const setThemeChoice = theme.set
 export const setScheme = scheme.set
+
+export const appearance = (): Appearance => ({ theme: theme.get(), scheme: scheme.get() })
+
+// A value this version does not have is left as it is.
+export function setAppearance(next: Appearance): void {
+  const choice = THEME_CHOICES.find((c) => c === next.theme)
+  if (choice) theme.set(choice)
+  const named = SCHEMES.find((s) => s === next.scheme)
+  if (named) scheme.set(named)
+}
 
 export function useThemeChoice(): ThemeChoice {
   return useSyncExternalStore(subscribe, theme.get)
