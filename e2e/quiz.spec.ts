@@ -5,20 +5,20 @@ const savedAnswers = async (page: Page) =>
   (await stored<{ picks: number[][] }[]>(page, 'quizzes'))[0].picks.filter((p) => p.length).length
 
 // Five single-choice questions: the first option is the right one.
-const questions = (topic: string) =>
+const questions = (topic: string, extra = '') =>
   JSON.stringify(
     [1, 2, 3, 4, 5].map((n) => ({
       concepts: [{ name: `${topic} basics`, group: topic }],
       type: 'single',
       difficulty: 'Medium',
-      wordings: [{ text: `${topic} question ${n}?`, options: ['Right', 'Wrong'] }],
+      wordings: [{ text: `${topic} question ${n}?${extra}`, options: ['Right', 'Wrong'] }],
       answers: [0],
       explanation: `Because of ${topic} rule ${n}.`,
       summary: `${topic} ${n}`,
     })),
   )
 
-async function addTopic(page: Page, name: string) {
+async function addTopic(page: Page, name: string, extra?: string) {
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('link', { name: 'Topics' }).click()
   await page.getByRole('textbox', { name: 'New topic name' }).fill(name)
@@ -27,7 +27,7 @@ async function addTopic(page: Page, name: string) {
   await page.getByRole('link', { name: 'Add questions' }).click()
   await page.getByLabel('Topic').selectOption({ label: name })
   await page.getByRole('tab', { name: 'Write JSON' }).click()
-  await page.getByRole('textbox', { name: 'Questions JSON' }).fill(questions(name))
+  await page.getByRole('textbox', { name: 'Questions JSON' }).fill(questions(name, extra))
   await page.getByRole('button', { name: 'Check' }).click()
   await page.getByRole('button', { name: 'Add 5 questions' }).click()
   await expect(page.getByText(`Added 5 questions to ${name}.`)).toBeVisible()
@@ -116,4 +116,35 @@ test('show the quiz status below the question on a narrow screen', async ({ page
   await expect
     .poll(async () => (await heading.boundingBox())!.y)
     .toBeGreaterThanOrEqual(bar.y + bar.height)
+})
+
+test('long code lines scroll inside the block on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('./')
+  const line = `print(${'"a long line of code", '.repeat(6)})`
+  await addTopic(page, 'Wide', `\n\n\`\`\`python\n${line}\n\`\`\``)
+  await page.getByRole('link', { name: 'Quizzes' }).click()
+  const topics = page.getByRole('group', { name: 'Topics and areas' })
+  await topics.getByRole('button', { name: 'None' }).click()
+  await topics.getByRole('checkbox', { name: /^Wide/ }).check()
+  await page.getByRole('button', { name: 'Start quiz' }).click()
+
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+  const code = page.locator('.markdown pre')
+  await expect(code).toContainText(line)
+  expect(await fits()).toBe(true)
+  expect(await code.evaluate((pre) => pre.scrollWidth > pre.clientWidth)).toBe(true)
+
+  await page
+    .getByRole('complementary', { name: 'Quiz status' })
+    .getByRole('button', { name: 'Submit quiz' })
+    .click()
+  await page
+    .getByRole('dialog', { name: 'Submit the quiz?' })
+    .getByRole('button', { name: 'Submit quiz' })
+    .click()
+  await expect(
+    page.getByRole('region', { name: 'Quiz result' }).locator('.markdown pre'),
+  ).toHaveCount(5)
+  expect(await fits()).toBe(true)
 })
