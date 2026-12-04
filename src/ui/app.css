@@ -1050,6 +1050,8 @@ a[aria-disabled='true'] {
 .ws-example,
 .ws-reference pre,
 .markdown pre {
+  /* A long line scrolls inside the block instead of widening the grid around it. */
+  contain: inline-size;
   padding: 0.6rem 0.8rem;
   background: var(--ws-sunken);
   border-radius: var(--ws-radius);
