@@ -1,5 +1,10 @@
 import '@fontsource-variable/atkinson-hyperlegible-next/index.css'
 import '@fontsource-variable/atkinson-hyperlegible-mono/index.css'
+// The Matrix scheme's faces; a browser downloads a face only when a page uses it.
+import '@fontsource/ibm-plex-mono/latin-400.css'
+import '@fontsource/ibm-plex-mono/latin-400-italic.css'
+import '@fontsource/ibm-plex-mono/latin-600.css'
+import '@fontsource/departure-mono/latin-400.css'
 import 'bootstrap/dist/css/bootstrap.min.css'
 import './ui/app.css'
 import { StrictMode } from 'react'

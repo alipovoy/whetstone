@@ -207,6 +207,139 @@
   --ws-on-accent: #03160a;
   --bs-primary-border-subtle: #1f6a3c;
 }
+/* Matrix: green phosphor on tube glass in dark, ink on green-bar listing paper in light. Text is one
+   hue at several strengths, as on a monochrome terminal; the difficulty colours are the exception. */
+[data-ws-scheme^='matrix'] {
+  --ws-radius: 2px;
+  --ws-radius-panel: 3px;
+  --bs-border-radius-sm: var(--ws-radius);
+  --bs-border-radius-lg: var(--ws-radius);
+  --ws-display: 'Departure Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  --bs-body-font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --bs-font-monospace: var(--bs-body-font-family);
+  --bs-body-line-height: 1.6;
+}
+/* Each Matrix scheme sets only its palette. */
+[data-ws-scheme='matrix'][data-bs-theme='light'] {
+  --ws-bg: #e2f0e7;
+  --ws-sunken: #d0f8de;
+  --ws-muted: #2f6143;
+  --ws-band: #d0f8de;
+  --ws-code-string: #007a36;
+  --ws-code-number: #8a5600;
+  --bs-body-bg: #fafef9;
+  --bs-body-bg-rgb: 250, 254, 249;
+  --bs-body-color: #04200f;
+  --bs-body-color-rgb: 4, 32, 15;
+  --bs-emphasis-color: #004d22;
+  --bs-border-color: #b3e2c3;
+  --ws-accent: #007a36;
+  --ws-accent-rgb: 0, 122, 54;
+  --ws-accent-strong: #005e29;
+  --ws-accent-strong-rgb: 0, 94, 41;
+  --ws-accent-soft: #ccf7d9;
+  --ws-on-accent: #fafef9;
+  --bs-primary-border-subtle: #2a9a55;
+  --ws-easy: #007a36;
+  --ws-medium: #8a5600;
+  --ws-hard: #b3261e;
+  --bs-success-text-emphasis: #005e29;
+  --bs-success-bg-subtle: #ccf7d9;
+  --bs-warning-text-emphasis: #6b4300;
+  --bs-warning-bg-subtle: #f6e9c8;
+  --bs-danger-text-emphasis: #8c1d17;
+  --bs-danger-bg-subtle: #f8dcd8;
+}
+[data-ws-scheme='matrix'][data-bs-theme='dark'] {
+  --ws-bg: #000c04;
+  --ws-sunken: #000502;
+  --ws-muted: #55b37a;
+  --ws-band: #001f0d;
+  --ws-code-string: #e4ff4d;
+  --bs-body-bg: #00170a;
+  --bs-body-bg-rgb: 0, 23, 10;
+  --bs-body-color: #86e8a4;
+  --bs-body-color-rgb: 134, 232, 164;
+  --bs-emphasis-color: #e3ffec;
+  --bs-border-color: #007a34;
+  --ws-accent: #00ff41;
+  --ws-accent-rgb: 0, 255, 65;
+  --ws-accent-strong: #aaffca;
+  --ws-accent-strong-rgb: 170, 255, 202;
+  --ws-accent-soft: #003d1b;
+  --ws-on-accent: #001a0a;
+  --bs-primary-border-subtle: #008a3c;
+  --ws-easy: #00ff41;
+  --ws-medium: #ffd23f;
+  --ws-hard: #ff7766;
+  --bs-success-text-emphasis: #00ff41;
+  --bs-success-bg-subtle: #003d1b;
+  --bs-warning-text-emphasis: #ffd23f;
+  --bs-warning-bg-subtle: #3a3215;
+  --bs-danger-text-emphasis: #ff7766;
+  --bs-danger-bg-subtle: #45201c;
+  --ws-code-number: #ff9f43;
+}
+[data-ws-scheme='matrix-revolutions'][data-bs-theme='light'] {
+  --ws-bg: #ebeedf;
+  --ws-sunken: #edf4cc;
+  --ws-muted: #56603f;
+  --ws-band: #edf4cc;
+  --ws-code-string: #4d7300;
+  --bs-body-bg: #fdfdf4;
+  --bs-body-bg-rgb: 253, 253, 244;
+  --bs-body-color: #1e2410;
+  --bs-body-color-rgb: 30, 36, 16;
+  --bs-emphasis-color: #344d00;
+  --bs-border-color: #d3dbb4;
+  --ws-accent: #4d7300;
+  --ws-accent-rgb: 77, 115, 0;
+  --ws-accent-strong: #3a5700;
+  --ws-accent-strong-rgb: 58, 87, 0;
+  --ws-accent-soft: #e5efc4;
+  --ws-on-accent: #fdfdf4;
+  --bs-primary-border-subtle: #7f9a3c;
+  --ws-easy: #4d7300;
+  --ws-medium: #8a5600;
+  --ws-hard: #b3261e;
+  --bs-success-text-emphasis: #3a5700;
+  --bs-success-bg-subtle: #e5efc4;
+  --bs-warning-text-emphasis: #6b4300;
+  --bs-warning-bg-subtle: #f6e9c8;
+  --bs-danger-text-emphasis: #8c1d17;
+  --bs-danger-bg-subtle: #f8dcd8;
+  --ws-code-number: #8a5600;
+}
+[data-ws-scheme='matrix-revolutions'][data-bs-theme='dark'] {
+  --ws-bg: #0a0e05;
+  --ws-sunken: #060902;
+  --ws-muted: #93b56c;
+  --ws-band: #161f0d;
+  --ws-code-string: #f4e46a;
+  --bs-body-bg: #121a0b;
+  --bs-body-bg-rgb: 18, 26, 11;
+  --bs-body-color: #cbe8a4;
+  --bs-body-color-rgb: 203, 232, 164;
+  --bs-emphasis-color: #f0ffd6;
+  --bs-border-color: #34481b;
+  --ws-accent: #b2f23a;
+  --ws-accent-rgb: 178, 242, 58;
+  --ws-accent-strong: #e0ff9e;
+  --ws-accent-strong-rgb: 224, 255, 158;
+  --ws-accent-soft: #24360f;
+  --ws-on-accent: #121a03;
+  --bs-primary-border-subtle: #5a7f28;
+  --ws-easy: #b2f23a;
+  --ws-medium: #ffc65c;
+  --ws-hard: #ff8a70;
+  --bs-success-text-emphasis: #b2f23a;
+  --bs-success-bg-subtle: #24360f;
+  --bs-warning-text-emphasis: #ffc65c;
+  --bs-warning-bg-subtle: #3a3215;
+  --bs-danger-text-emphasis: #ff8a70;
+  --bs-danger-bg-subtle: #45201c;
+  --ws-code-number: #ffa04d;
+}
 [data-ws-scheme='rainbow'][data-bs-theme='light'] [data-ws-section='coding'] {
   --ws-accent: #6347c0;
   --ws-accent-rgb: 99, 71, 192;
@@ -1844,20 +1977,28 @@ a[aria-disabled='true'] {
 /* Appearance */
 .ws-choices {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.5rem;
 }
-.ws-choice {
+.ws-theme-choices {
   display: flex;
+  flex-wrap: wrap;
+}
+/* The radio, a picture and the name on the first row; a description below spans the card. */
+.ws-choice {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.75rem 0.9rem;
+  align-content: start;
+  gap: 0.3rem 0.55rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid var(--bs-border-color);
   border-radius: var(--ws-radius-panel);
   cursor: pointer;
   font-weight: 600;
 }
 .ws-choice input {
+  margin: 0;
   accent-color: var(--ws-accent);
 }
 .ws-choice:has(input:checked) {
@@ -1869,9 +2010,9 @@ a[aria-disabled='true'] {
   display: flex;
   flex: none;
   gap: 3px;
-  width: 44px;
-  height: 28px;
-  padding: 5px;
+  width: 40px;
+  height: 24px;
+  padding: 4px;
   background: var(--ws-bg);
   border: 1px solid var(--bs-border-color);
   border-radius: var(--ws-radius);
@@ -1882,9 +2023,11 @@ a[aria-disabled='true'] {
   border-radius: 2px;
 }
 .ws-choice small {
-  display: block;
+  grid-column: 1 / -1;
   color: var(--ws-muted);
+  font-size: 0.8125rem;
   font-weight: 400;
+  line-height: 1.35;
 }
 
 /* The panel's own width decides, so the filters fit beside a side menu too. */
@@ -1998,8 +2141,20 @@ a[aria-disabled='true'] {
     padding: 0 0.5rem;
     font-size: 0.875rem;
   }
-  .ws-menu .ws-icon {
+  .ws-menu .ws-icon,
+  .ws-theme-choices .ws-icon {
     display: none;
+  }
+  .ws-choices {
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  }
+  .ws-choice {
+    column-gap: 0.45rem;
+    padding: 0.5rem 0.6rem;
+    font-size: 0.9375rem;
+  }
+  .ws-swatch {
+    width: 30px;
   }
   .ws-page {
     padding: 1.25rem 1rem 2.5rem;
@@ -2033,5 +2188,283 @@ a[aria-disabled='true'] {
   .ws-problem .ws-marks:empty,
   .ws-problem .ws-last-score:empty {
     display: none;
+  }
+}
+
+/* Matrix: type, shapes and the code editor. Hierarchy comes from brightness and weight. */
+[data-ws-scheme^='matrix'] {
+  scrollbar-color: var(--bs-border-color) transparent;
+}
+[data-ws-scheme^='matrix'] ::selection {
+  background: rgba(var(--ws-accent-rgb), 0.3);
+}
+[data-ws-scheme^='matrix'] :is(h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6) {
+  color: var(--bs-emphasis-color);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+[data-ws-scheme^='matrix'][data-bs-theme='dark'] :is(.ws-brand, .ws-hero h1) {
+  text-shadow: 0 0 10px rgba(var(--ws-accent-rgb), 0.35);
+}
+[data-ws-scheme^='matrix'] strong,
+[data-ws-scheme^='matrix'] b {
+  color: var(--bs-emphasis-color);
+  font-weight: 600;
+}
+[data-ws-scheme^='matrix'] :not(pre) > code {
+  padding: 0.05em 0.3em;
+  border-radius: var(--ws-radius);
+  background: rgba(var(--ws-accent-rgb), 0.1);
+  font-size: 0.9em;
+}
+/* Departure Mono is drawn on an 11px grid: its sizes are multiples of 11px. */
+[data-ws-scheme^='matrix'] .ws-brand {
+  font-family: var(--ws-display);
+  font-size: 1.375rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+[data-ws-scheme^='matrix'] .ws-menu a[aria-current='page'] {
+  color: var(--bs-emphasis-color);
+}
+[data-ws-scheme^='matrix'] .ws-status,
+[data-ws-scheme^='matrix'] .ws-chip,
+[data-ws-scheme^='matrix'] .ws-tag {
+  border-radius: var(--ws-radius);
+}
+[data-ws-scheme^='matrix'] .ws-marks i {
+  border-radius: 0;
+}
+/* Meters count in cells, as a terminal draws a bar. */
+[data-ws-scheme^='matrix'] .ws-meter {
+  height: 0.75rem;
+  border-radius: 0;
+  background: var(--bs-border-color);
+  mask: repeating-linear-gradient(to right, #000 0 6px, transparent 6px 8px);
+}
+[data-ws-scheme^='matrix'] .btn {
+  --bs-btn-focus-box-shadow: 0 0 0 2px var(--bs-body-bg), 0 0 0 4px var(--ws-accent);
+}
+[data-ws-scheme^='matrix'] .btn-outline-primary {
+  --bs-btn-border-color: var(--bs-primary-border-subtle);
+}
+/* Bootstrap's bg- and text- utilities are !important. */
+[data-ws-scheme^='matrix'] .badge {
+  background: none !important;
+  box-shadow: inset 0 0 0 1px currentColor;
+  border-radius: var(--ws-radius);
+}
+[data-ws-scheme^='matrix'] .badge.bg-success {
+  color: var(--ws-easy);
+}
+[data-ws-scheme^='matrix'] .badge.bg-warning {
+  color: var(--ws-medium) !important;
+}
+[data-ws-scheme^='matrix'] .badge.bg-danger {
+  color: var(--ws-hard);
+}
+[data-ws-scheme^='matrix'] .badge.bg-secondary {
+  color: var(--ws-muted);
+}
+[data-ws-scheme^='matrix'] .form-control {
+  caret-color: var(--ws-accent);
+}
+[data-ws-scheme^='matrix'][data-bs-theme='dark'] .form-control,
+[data-ws-scheme^='matrix'][data-bs-theme='dark'] .form-select {
+  background-color: var(--ws-sunken);
+}
+[data-ws-scheme^='matrix'] .form-check-input:not(:checked) {
+  border-color: var(--ws-muted);
+}
+[data-ws-scheme^='matrix'] .form-control:focus,
+[data-ws-scheme^='matrix'] .form-select:focus,
+[data-ws-scheme^='matrix'] .form-check-input:focus {
+  box-shadow: 0 0 0 2px var(--ws-accent);
+}
+[data-ws-scheme^='matrix'] .ws-option:has(input:checked) {
+  box-shadow: inset 3px 0 0 var(--ws-accent);
+}
+[data-ws-scheme^='matrix'][data-bs-theme='dark'] .form-select {
+  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2386e8a4' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+[data-ws-scheme^='matrix'][data-bs-theme='dark'] .form-check-input:checked[type='checkbox'] {
+  --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23001a07' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+}
+[data-ws-scheme^='matrix'][data-bs-theme='dark'] .form-switch .form-check-input:checked {
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23001a07'/%3e%3c/svg%3e");
+}
+[data-ws-scheme^='matrix'][data-bs-theme='dark'] .form-check-input:checked[type='radio'] {
+  --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23001a07'/%3e%3c/svg%3e");
+}
+[data-ws-scheme^='matrix'][data-bs-theme='dark'] .form-check-input[type='checkbox']:indeterminate {
+  --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23001a07' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10h8'/%3e%3c/svg%3e");
+}
+
+/* Lists read as a listing: rows alternate with a band instead of rules, as on green-bar paper. */
+[data-ws-scheme^='matrix'] .ws-problem {
+  border-top: 0;
+}
+[data-ws-scheme^='matrix'] .ws-problem:nth-child(even) {
+  background: var(--ws-band);
+}
+
+/* The one moment: the home hero is the output device, with digital rain behind the text. In dark it
+   is a tube with scan lines and a cursor that blinks a few times, then stays. */
+[data-ws-scheme^='matrix'] .ws-hero h1 {
+  font-family: var(--ws-display);
+  font-size: 2.75rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+[data-ws-scheme^='matrix'] .ws-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+[data-ws-scheme^='matrix'][data-bs-theme='dark'] .ws-hero {
+  border: 1px solid var(--bs-primary-border-subtle);
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 40% 35%, rgba(var(--ws-accent-rgb), 0.09), transparent 75%)
+      var(--bs-body-bg);
+  box-shadow:
+    inset 0 0 48px rgba(0, 0, 0, 0.5),
+    0 0 0 6px var(--ws-sunken);
+}
+/* A halo of the background keeps the rain from crossing the letters. */
+[data-ws-scheme^='matrix'] .ws-hero .ws-lead {
+  text-shadow:
+    0 0 3px var(--bs-body-bg),
+    0 0 6px var(--bs-body-bg),
+    0 0 10px var(--bs-body-bg);
+}
+/* Behind the text, and faint where the text is: the rain fades in from the left. */
+.ws-rain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  color: var(--ws-accent);
+  opacity: 0.5;
+  mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.2), #000 75%);
+  pointer-events: none;
+}
+[data-ws-scheme^='matrix'][data-bs-theme='dark'] .ws-hero h1::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.8em;
+  margin-left: 0.2em;
+  background: currentColor;
+  vertical-align: -0.05em;
+  animation: ws-cursor 1.1s steps(1) 6;
+}
+@keyframes ws-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ws-scheme^='matrix'][data-bs-theme='dark'] .ws-hero h1::after {
+    animation: none;
+  }
+}
+/* In light it is a sheet of listing paper, with tractor-feed holes in perforated margins. */
+[data-ws-scheme^='matrix'][data-bs-theme='light'] .ws-hero {
+  --ws-feed: 1.75rem;
+  padding-inline: calc(var(--ws-feed) + 1.25rem);
+  border-left: 1px solid var(--bs-border-color);
+  border-radius: 0;
+  background:
+    radial-gradient(circle, var(--ws-bg) 0 4px, var(--bs-border-color) 4px 5px, transparent 5.5px)
+      left calc(var(--ws-feed) / 2 - 12px) top 0 / 24px 24px repeat-y,
+    radial-gradient(circle, var(--ws-bg) 0 4px, var(--bs-border-color) 4px 5px, transparent 5.5px)
+      right calc(var(--ws-feed) / 2 - 12px) top 0 / 24px 24px repeat-y,
+    linear-gradient(var(--bs-border-color) 50%, transparent 0) left var(--ws-feed) top 0 / 1px 6px
+      repeat-y,
+    linear-gradient(var(--bs-border-color) 50%, transparent 0) right var(--ws-feed) top 0 / 1px 6px
+      repeat-y,
+    var(--bs-body-bg);
+}
+/* The rain stays between the perforations. */
+[data-ws-scheme^='matrix'][data-bs-theme='light'] .ws-rain {
+  left: var(--ws-feed);
+  width: calc(100% - 2 * var(--ws-feed));
+}
+
+/* Code: tokens by brightness, with amber for literals. */
+[data-ws-scheme^='matrix'] .ws-main .cm-editor {
+  --ws-code-bg: var(--ws-sunken);
+  background: var(--ws-code-bg);
+  color: var(--bs-body-color);
+}
+[data-ws-scheme^='matrix'][data-bs-theme='light'] .ws-main .cm-editor {
+  --ws-code-bg: var(--bs-body-bg);
+}
+[data-ws-scheme^='matrix'] .ws-main .cm-editor .cm-gutters {
+  background: var(--ws-code-bg);
+  border-right: 1px solid var(--bs-border-color);
+  color: var(--ws-muted);
+}
+[data-ws-scheme^='matrix'] .ws-main .cm-editor .cm-activeLine {
+  background: rgba(var(--ws-accent-rgb), 0.07);
+}
+[data-ws-scheme^='matrix'] .ws-main .cm-editor .cm-activeLineGutter {
+  background: rgba(var(--ws-accent-rgb), 0.1);
+  color: var(--bs-emphasis-color);
+}
+[data-ws-scheme^='matrix'] .ws-main .cm-editor .cm-cursor {
+  border-left: 2px solid var(--ws-accent);
+}
+[data-ws-scheme^='matrix'] .ws-main .cm-editor .cm-selectionLayer .cm-selectionBackground {
+  background: rgba(var(--ws-accent-rgb), 0.28);
+}
+[data-ws-scheme^='matrix'] .ws-main .cm-editor .cm-matchingBracket {
+  background: rgba(var(--ws-accent-rgb), 0.25);
+  color: inherit;
+  outline: 1px solid rgba(var(--ws-accent-rgb), 0.6);
+}
+[data-ws-scheme^='matrix'] .tok-keyword,
+[data-ws-scheme^='matrix'] .tok-definition,
+[data-ws-scheme^='matrix'] .tok-className,
+[data-ws-scheme^='matrix'] .tok-typeName {
+  color: var(--bs-emphasis-color);
+  font-weight: 600;
+}
+[data-ws-scheme^='matrix'] .tok-string,
+[data-ws-scheme^='matrix'] .tok-string2 {
+  color: var(--ws-code-string);
+}
+[data-ws-scheme^='matrix'] .tok-number,
+[data-ws-scheme^='matrix'] .tok-bool,
+[data-ws-scheme^='matrix'] .tok-atom {
+  color: var(--ws-code-number);
+}
+[data-ws-scheme^='matrix'] .tok-comment {
+  color: var(--ws-muted);
+  font-style: italic;
+}
+[data-ws-scheme^='matrix'] .tok-invalid {
+  color: var(--ws-hard);
+}
+
+/* A narrow cursor for the scheme's swatch. */
+.ws-swatch[data-ws-scheme^='matrix'] i {
+  flex: 0 0 8px;
+  border-radius: 0;
+}
+
+@media (max-width: 760px) {
+  [data-ws-scheme^='matrix'] .ws-menu a {
+    font-size: 0.8125rem;
+  }
+  [data-ws-scheme^='matrix'] .ws-hero h1 {
+    font-size: 2.0625rem;
+  }
+  [data-ws-scheme^='matrix'][data-bs-theme='light'] .ws-hero {
+    --ws-feed: 1.5rem;
+    padding-inline: calc(var(--ws-feed) + 0.75rem);
   }
 }
