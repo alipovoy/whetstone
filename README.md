@@ -4,7 +4,7 @@ Interview practice in the browser: Python coding problems with tests, and timed 
 
 Works without AI and without any key. AI guidance — generation, grading, tutoring, mock interviews — is a later, optional layer.
 
-**Status:** v0.1. Live at <https://alipovoy.github.io/whetstone/>.
+**Status:** v0.2. Live at <https://alipovoy.github.io/whetstone/>.
 
 - Coding problems: write Python, run the visible tests, take up to three hints, then grade against
   hidden tests.
@@ -17,6 +17,7 @@ Works without AI and without any key. AI guidance — generation, grading, tutor
 - Your data: export everything to a file and import it into another browser. An import adds what is
   new, replaces only older copies, and runs new problems against their tests first. Reset brings
   back the built-in topics, with or without your history.
+- Appearance: light, dark or as the system, in one of nine colour schemes.
 
 The site installs as an app and, after one visit, works offline, Python included. Python runs in
 your browser (Pyodide in a Web Worker). Nothing is sent to a server. Your topics, attempts and
