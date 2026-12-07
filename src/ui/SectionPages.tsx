@@ -18,6 +18,9 @@ const SCHEME: Record<Scheme, { label: string; text: string }> = {
   amber: { label: 'Amber', text: 'Bright orange on plain grey' },
   emerald: { label: 'Emerald', text: 'Vivid green on navy' },
   rainbow: { label: 'Rainbow', text: 'A colour for each section' },
+  matrix: { label: 'Matrix', text: 'Neon code rain, or green-bar paper' },
+  'matrix-revolutions': { label: 'Revolutions', text: 'Yellow-green film grade, or olive print' },
+  cyberpunk: { label: 'Cyberpunk', text: 'Acid yellow on night, or a yellow interface' },
 }
 
 const RAINBOW_SECTIONS = ['coding', 'quizzes', 'reports', 'settings']
@@ -34,7 +37,7 @@ export function AppearancePage() {
       <div className="ws-panel p-4">
         <fieldset>
           <legend className="h5">Theme</legend>
-          <div className="ws-choices">
+          <div className="ws-choices ws-theme-choices">
             {THEME_CHOICES.map((c) => (
               <label key={c} className="ws-choice">
                 <input
@@ -45,10 +48,7 @@ export function AppearancePage() {
                   onChange={() => setThemeChoice(c)}
                 />
                 <Icon name={c} />
-                <span>
-                  {THEME_LABEL[c]}
-                  {c === 'system' && <small>Follows your device</small>}
-                </span>
+                {THEME_LABEL[c]}
               </label>
             ))}
           </div>
@@ -79,10 +79,8 @@ export function AppearancePage() {
                     <i />
                   )}
                 </span>
-                <span>
-                  {SCHEME[s].label}
-                  <small>{SCHEME[s].text}</small>
-                </span>
+                {SCHEME[s].label}
+                <small>{SCHEME[s].text}</small>
               </label>
             ))}
           </div>

@@ -3,7 +3,16 @@ import type { Appearance } from '@/core/backup'
 import { preference } from './preference'
 
 type ThemeChoice = 'system' | 'light' | 'dark'
-export type Scheme = 'slate' | 'mint' | 'sunset' | 'amber' | 'emerald' | 'rainbow'
+export type Scheme =
+  | 'slate'
+  | 'mint'
+  | 'sunset'
+  | 'amber'
+  | 'emerald'
+  | 'rainbow'
+  | 'matrix'
+  | 'matrix-revolutions'
+  | 'cyberpunk'
 
 export const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark']
 export const THEME_LABEL: Record<ThemeChoice, string> = {
@@ -11,7 +20,20 @@ export const THEME_LABEL: Record<ThemeChoice, string> = {
   light: 'Light',
   dark: 'Dark',
 }
-export const SCHEMES: Scheme[] = ['slate', 'mint', 'sunset', 'amber', 'emerald', 'rainbow']
+export const SCHEMES: Scheme[] = [
+  'slate',
+  'mint',
+  'sunset',
+  'amber',
+  'emerald',
+  'rainbow',
+  'matrix',
+  'matrix-revolutions',
+  'cyberpunk',
+]
+
+// The Matrix schemes share the look and differ in palette.
+export const isMatrix = (scheme: Scheme) => scheme.startsWith('matrix')
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
 const listeners = new Set<() => void>()

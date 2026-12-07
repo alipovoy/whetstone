@@ -4,9 +4,11 @@ import type { Problem, Topic, TopicFile } from '@/content/schema'
 import { problemAttempts, type Attempt } from '@/core/attempt'
 import { findProblem } from '@/core/problems'
 import { answeredCount, quizTopics, type Quiz } from '@/core/quiz'
+import { DigitalRain } from './DigitalRain'
 import { plural } from './format'
 import { Icon } from './icons'
 import { Link } from './Link'
+import { isMatrix, useDarkMode, useScheme } from './theme'
 
 const RECENT = 5
 const DAY_MS = 86_400_000
@@ -20,6 +22,8 @@ interface Props {
 
 export function HomePage({ topics, attempts, quizzes, onTry }: Props) {
   const [now] = useState(() => Date.now())
+  const scheme = useScheme()
+  const dark = useDarkMode()
   const find = (a: Attempt) => findProblem(topics, a.topic, a.problem)
   // Only the latest attempt of a problem can be continued: its address opens that one.
   const attemptsOf = problemAttempts(attempts)
@@ -40,6 +44,8 @@ export function HomePage({ topics, attempts, quizzes, onTry }: Props) {
   return (
     <div className="ws-page ws-home">
       <section className="ws-panel ws-hero" aria-labelledby="home-title">
+        {/* A new key restarts the rain in the colours of the new mode. */}
+        {isMatrix(scheme) && <DigitalRain key={dark ? 'dark' : 'light'} />}
         <h1 id="home-title">Practise for the technical interview</h1>
         <p className="ws-lead">
           Solve Python problems against their tests and take timed quizzes. Your code runs in this
