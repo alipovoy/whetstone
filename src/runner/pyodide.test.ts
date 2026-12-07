@@ -75,7 +75,7 @@ describe('PyodideRunner', () => {
 
   it('runs code and returns the output', async () => {
     const { runner, latest } = setup()
-    const result = runner.run('print(1)')
+    const result = runner.run('print(1)', 'p')
     latest().send({ type: 'ready' })
     await settle()
     expect(latest().lastJob).toMatchObject({ type: 'run', code: 'print(1)' })
@@ -91,7 +91,7 @@ describe('PyodideRunner', () => {
 
   it('returns the user error from a run', async () => {
     const { runner, latest } = setup()
-    const result = runner.run('1/0')
+    const result = runner.run('1/0', 'p')
     latest().send({ type: 'ready' })
     await settle()
     latest().send({
@@ -154,7 +154,7 @@ describe('PyodideRunner', () => {
 
   it('stops code that exceeds its limit, then works again with a fresh worker', async () => {
     const { runner, workers, latest } = setup()
-    const first = runner.run('while True: pass')
+    const first = runner.run('while True: pass', 'p')
     workers[0].send({ type: 'ready' })
     await settle()
     workers[0].send({ type: 'started', id: workers[0].lastJob.id })
@@ -173,7 +173,7 @@ describe('PyodideRunner', () => {
     expect(workers).toHaveLength(2)
     expect(runner.status().state).toBe('loading')
 
-    const second = runner.run('print(2)')
+    const second = runner.run('print(2)', 'p')
     latest().send({ type: 'ready' })
     await settle()
     latest().send({ type: 'result', id: latest().lastJob.id, json: runJson({ stdout: '2\n' }) })
@@ -196,7 +196,7 @@ describe('PyodideRunner', () => {
 
   it('reports a job the worker could not run', async () => {
     const { runner, latest } = setup()
-    const result = runner.run('print(1)')
+    const result = runner.run('print(1)', 'p')
     latest().send({ type: 'ready' })
     await settle()
     latest().send({ type: 'result', id: latest().lastJob.id, error: 'Out of memory' })
@@ -205,7 +205,7 @@ describe('PyodideRunner', () => {
 
   it('does not count time spent fetching packages against the run limit', async () => {
     const { runner, latest } = setup()
-    const result = runner.run('import numpy')
+    const result = runner.run('import numpy', 'p')
     latest().send({ type: 'ready' })
     await settle()
 
@@ -218,7 +218,7 @@ describe('PyodideRunner', () => {
 
   it('gives up when packages never finish loading', async () => {
     const { runner, latest } = setup()
-    const result = runner.run('import numpy')
+    const result = runner.run('import numpy', 'p')
     latest().send({ type: 'ready' })
     await settle()
     await vi.advanceTimersByTimeAsync(90_000)
@@ -228,10 +228,59 @@ describe('PyodideRunner', () => {
     })
   })
 
+  it("runs one problem's jobs in one worker, and another problem's in a fresh one", async () => {
+    const { runner, workers } = setup()
+    // Fits a run and a test job alike.
+    const json = JSON.stringify({ stdout: '', error: null, tests: [] })
+    const answer = (worker: FakeWorker) =>
+      worker.send({ type: 'result', id: worker.lastJob.id, json })
+
+    const first = runner.run('a', 'tests')
+    workers[0].send({ type: 'ready' })
+    await settle()
+    answer(workers[0])
+    await first
+    const second = runner.test('b', 'tests', [])
+    await settle()
+    answer(workers[0])
+    await second
+    expect(workers).toHaveLength(1)
+
+    const other = runner.test('c', 'other tests', [])
+    await settle()
+    expect(workers[0].terminated).toBe(true)
+    expect(runner.status().state).toBe('loading')
+    workers[1].send({ type: 'ready' })
+    await settle()
+    expect(workers[1].lastJob).toMatchObject({ code: 'c' })
+    answer(workers[1])
+    await other
+    expect(workers.map((w) => w.received.length)).toEqual([2, 1])
+  })
+
+  it('replaces a worker another problem used when a problem opens, not during a job', async () => {
+    const { runner, workers } = setup()
+    const job = runner.run('a', 'tests')
+    workers[0].send({ type: 'ready' })
+    await settle()
+    runner.warmUp('other tests')
+    expect(workers).toHaveLength(1)
+    workers[0].send({ type: 'result', id: workers[0].lastJob.id, json: runJson({}) })
+    await job
+
+    runner.warmUp('tests')
+    runner.warmUp()
+    expect(workers).toHaveLength(1)
+    runner.warmUp('other tests')
+    expect(workers[0].terminated).toBe(true)
+    expect(workers).toHaveLength(2)
+    expect(runner.status().state).toBe('loading')
+  })
+
   it('runs one job at a time, in order', async () => {
     const { runner, latest } = setup()
-    const first = runner.run('a')
-    const second = runner.run('b')
+    const first = runner.run('a', 'p')
+    const second = runner.run('b', 'p')
     latest().send({ type: 'ready' })
     await settle()
 
@@ -246,7 +295,7 @@ describe('PyodideRunner', () => {
 
   it('ignores a result for a job that was already stopped', async () => {
     const { runner, workers } = setup()
-    const first = runner.run('slow')
+    const first = runner.run('slow', 'p')
     workers[0].send({ type: 'ready' })
     await settle()
     const staleId = workers[0].lastJob.id
@@ -254,7 +303,7 @@ describe('PyodideRunner', () => {
     await vi.advanceTimersByTimeAsync(12_000)
     await first
 
-    const second = runner.run('next')
+    const second = runner.run('next', 'p')
     workers[1].send({ type: 'ready' })
     await settle()
     workers[1].send({ type: 'result', id: staleId, json: runJson({ stdout: 'stale' }) })
@@ -268,13 +317,13 @@ describe('PyodideRunner', () => {
 
   it('reports a failed load and tries again on the next run', async () => {
     const { runner, workers } = setup()
-    const first = runner.run('print(1)')
+    const first = runner.run('print(1)', 'p')
     workers[0].send({ type: 'fatal', error: 'network error' })
     expect(await first).toEqual({ ran: false, error: 'Python failed to load: network error' })
     expect(runner.status()).toEqual({ state: 'failed', detail: 'network error' })
     expect(workers[0].terminated).toBe(true)
 
-    const second = runner.run('print(1)')
+    const second = runner.run('print(1)', 'p')
     await settle()
     expect(workers).toHaveLength(2)
     workers[1].send({ type: 'ready' })
@@ -285,7 +334,7 @@ describe('PyodideRunner', () => {
 
   it('fails the load when it takes too long', async () => {
     const { runner } = setup()
-    const result = runner.run('print(1)')
+    const result = runner.run('print(1)', 'p')
     await vi.advanceTimersByTimeAsync(60_000)
     expect(await result).toEqual({
       ran: false,
@@ -304,7 +353,7 @@ describe('PyodideRunner', () => {
     ],
   ])('starts a fresh worker at once when %s during a run', async (_case, crash) => {
     const { runner, workers } = setup()
-    const first = runner.run('crash')
+    const first = runner.run('crash', 'p')
     workers[0].send({ type: 'ready' })
     await settle()
     crash(workers[0])
@@ -316,7 +365,7 @@ describe('PyodideRunner', () => {
     expect(workers).toHaveLength(2)
     expect(runner.status()).toEqual({ state: 'loading', detail: 'creating the worker' })
 
-    const second = runner.run('print(1)')
+    const second = runner.run('print(1)', 'p')
     await settle()
     workers[1].send({ type: 'ready' })
     await settle()

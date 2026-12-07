@@ -5,8 +5,38 @@ import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
+// Where the worker loads Python from.
+const { version } = JSON.parse(readFileSync('node_modules/pyodide/package.json', 'utf8'))
+const PYODIDE = `https://cdn.jsdelivr.net/pyodide/v${version}/full/`
+
+// Python in the worker reaches its globals through `import js`; the policy confines it to the
+// site and Python's files, without eval. default-src also covers fonts: a worker has FontFace.
+function contentSecurityPolicy(): Plugin {
+  const policy = [
+    `default-src 'self'`,
+    `script-src 'self' 'wasm-unsafe-eval' ${PYODIDE}`,
+    `connect-src 'self' ${PYODIDE}`,
+    `worker-src 'self' blob:`,
+    // CodeMirror adds <style> elements; Bootstrap's icons are data: images.
+    `style-src 'self' 'unsafe-inline'`,
+    `img-src 'self' data:`,
+  ].join('; ')
+  return {
+    name: 'content-security-policy',
+    // The dev server's own scripts and socket fall outside it.
+    apply: 'build',
+    transformIndexHtml: () => [
+      {
+        tag: 'meta',
+        attrs: { 'http-equiv': 'Content-Security-Policy', content: policy },
+        injectTo: 'head-prepend',
+      },
+    ],
+  }
+}
+
 // The service worker gets the build's files to keep, a version that changes with any of them, and
-// the address Pyodide loads from (the worker's indexURL).
+// the address Pyodide loads from.
 function serviceWorker(): Plugin {
   return {
     name: 'service-worker',
@@ -19,11 +49,10 @@ function serviceWorker(): Plugin {
       for (const file of publicFiles) hash.update(readFileSync(`public/${file}`))
       for (const item of Object.values(bundle))
         hash.update(item.type === 'chunk' ? item.code : item.source)
-      const { version } = JSON.parse(readFileSync('node_modules/pyodide/package.json', 'utf8'))
       const build = {
         version: hash.digest('hex').slice(0, 16),
         files: [...publicFiles, ...Object.keys(bundle)],
-        pyodide: `https://cdn.jsdelivr.net/pyodide/v${version}/full/`,
+        pyodide: PYODIDE,
       }
       this.emitFile({
         type: 'asset',
@@ -37,7 +66,8 @@ function serviceWorker(): Plugin {
 export default defineConfig({
   // Relative asset paths: the same build works under /whetstone/ on GitHub Pages and on other hosts.
   base: './',
-  plugins: [react(), serviceWorker()],
+  define: { PYODIDE_URL: JSON.stringify(PYODIDE) },
+  plugins: [react(), contentSecurityPolicy(), serviceWorker()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

@@ -1,4 +1,4 @@
-import { loadPyodide, version, type PyodideInterface } from 'pyodide'
+import { loadPyodide, type PyodideInterface } from 'pyodide'
 import type { FromWorker, ToWorker } from './protocol'
 import { errorText } from '@/core/errors'
 import harness from './python/harness.py?raw'
@@ -8,7 +8,7 @@ const scope = self as unknown as {
   onmessage: ((event: MessageEvent<ToWorker>) => void) | null
 }
 
-const indexURL = `https://cdn.jsdelivr.net/pyodide/v${version}/full/`
+const indexURL = PYODIDE_URL
 
 interface Harness {
   runCode(code: string): string
@@ -73,10 +73,9 @@ function crashText(error: unknown): string {
 }
 
 // Code pasted from a chat runs here, and Python reaches the worker's globals through `import js`.
-// So once Pyodide is loaded the worker drops the site's storage and the usual ways out; fetch
-// reaches only the pinned CDN, for packages. Removed from the prototypes too, where the originals
-// live. A dynamic import() still reaches the network, which can send the code and tests being
-// run, and nothing more: a worker of a static site has no header to forbid it.
+// So once Pyodide is loaded the worker drops the site's storage and the usual ways out. Removed
+// from the prototypes too, where the originals live. fetch stays for packages: the page's policy
+// limits it, and any import(), to the site and Python's files (vite.config.ts).
 const REMOVED = [
   'indexedDB',
   'caches',
@@ -88,21 +87,11 @@ const REMOVED = [
   'Worker',
   'SharedWorker',
   'importScripts',
-  'fetch',
 ]
 
 function lockDown() {
-  const fetchPackage = fetch.bind(self)
   for (const name of REMOVED) remove(self, name)
   remove(StorageManager.prototype, 'getDirectory')
-  Object.defineProperty(self, 'fetch', {
-    value: (input: RequestInfo | URL, options?: RequestInit) => {
-      const request = new Request(input, options)
-      return request.url.startsWith(indexURL)
-        ? fetchPackage(request)
-        : Promise.reject(new TypeError(`Network access is blocked: ${request.url}`))
-    },
-  })
 }
 
 function remove(target: object, name: string) {

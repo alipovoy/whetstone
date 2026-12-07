@@ -138,6 +138,7 @@ export function ProblemPage({ topic, problem, initial, last, runner, onSave, bac
 
   useSave(attempt, initial, onSave)
   useHold(busy)
+  useEffect(() => runner.warmUp(problem.tests), [runner, problem.tests])
 
   useEffect(() => {
     if (!open) return
@@ -164,7 +165,9 @@ export function ProblemPage({ topic, problem, initial, last, runner, onSave, bac
   }
 
   const run = () =>
-    act(async () => setOutcome({ kind: 'run', result: await runner.run(attempt.code) }))
+    act(async () =>
+      setOutcome({ kind: 'run', result: await runner.run(attempt.code, problem.tests) }),
+    )
   const runTests = () =>
     act(async () =>
       setOutcome({
