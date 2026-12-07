@@ -2249,21 +2249,21 @@ a[aria-disabled='true'] {
   --bs-btn-border-color: var(--bs-primary-border-subtle);
 }
 /* Bootstrap's bg- and text- utilities are !important. */
-[data-ws-scheme^='matrix'] .badge {
+:is([data-ws-scheme^='matrix'], [data-ws-scheme='cyberpunk']) .badge {
   background: none !important;
   box-shadow: inset 0 0 0 1px currentColor;
   border-radius: var(--ws-radius);
 }
-[data-ws-scheme^='matrix'] .badge.bg-success {
+:is([data-ws-scheme^='matrix'], [data-ws-scheme='cyberpunk']) .badge.bg-success {
   color: var(--ws-easy);
 }
-[data-ws-scheme^='matrix'] .badge.bg-warning {
+:is([data-ws-scheme^='matrix'], [data-ws-scheme='cyberpunk']) .badge.bg-warning {
   color: var(--ws-medium) !important;
 }
-[data-ws-scheme^='matrix'] .badge.bg-danger {
+:is([data-ws-scheme^='matrix'], [data-ws-scheme='cyberpunk']) .badge.bg-danger {
   color: var(--ws-hard);
 }
-[data-ws-scheme^='matrix'] .badge.bg-secondary {
+:is([data-ws-scheme^='matrix'], [data-ws-scheme='cyberpunk']) .badge.bg-secondary {
   color: var(--ws-muted);
 }
 [data-ws-scheme^='matrix'] .form-control {
@@ -2273,7 +2273,7 @@ a[aria-disabled='true'] {
 [data-ws-scheme^='matrix'][data-bs-theme='dark'] .form-select {
   background-color: var(--ws-sunken);
 }
-[data-ws-scheme^='matrix'] .form-check-input:not(:checked) {
+:is([data-ws-scheme^='matrix'], [data-ws-scheme='cyberpunk']) .form-check-input:not(:checked) {
   border-color: var(--ws-muted);
 }
 [data-ws-scheme^='matrix'] .form-control:focus,
@@ -2433,16 +2433,16 @@ a[aria-disabled='true'] {
   color: var(--bs-emphasis-color);
   font-weight: 600;
 }
-[data-ws-scheme^='matrix'] .tok-string,
-[data-ws-scheme^='matrix'] .tok-string2 {
+:is([data-ws-scheme^='matrix'], [data-ws-scheme='cyberpunk']) .tok-string,
+:is([data-ws-scheme^='matrix'], [data-ws-scheme='cyberpunk']) .tok-string2 {
   color: var(--ws-code-string);
 }
-[data-ws-scheme^='matrix'] .tok-number,
-[data-ws-scheme^='matrix'] .tok-bool,
-[data-ws-scheme^='matrix'] .tok-atom {
+:is([data-ws-scheme^='matrix'], [data-ws-scheme='cyberpunk']) .tok-number,
+:is([data-ws-scheme^='matrix'], [data-ws-scheme='cyberpunk']) .tok-bool,
+:is([data-ws-scheme^='matrix'], [data-ws-scheme='cyberpunk']) .tok-atom {
   color: var(--ws-code-number);
 }
-[data-ws-scheme^='matrix'] .tok-comment {
+:is([data-ws-scheme^='matrix'], [data-ws-scheme='cyberpunk']) .tok-comment {
   color: var(--ws-muted);
   font-style: italic;
 }
@@ -2466,5 +2466,328 @@ a[aria-disabled='true'] {
   [data-ws-scheme^='matrix'][data-bs-theme='light'] .ws-hero {
     --ws-feed: 1.5rem;
     padding-inline: calc(var(--ws-feed) + 0.75rem);
+  }
+}
+
+/* Cyberpunk: acid yellow, red and cyan on a night interface in dark; a yellow interface in light.
+   Corners are cut, not rounded. */
+[data-ws-scheme='cyberpunk'] {
+  --ws-radius: 0;
+  --ws-radius-panel: 0;
+  --ws-cut: 14px;
+  --ws-yellow: #fcee0a;
+  --bs-border-radius-sm: 0;
+  --bs-border-radius-lg: 0;
+  --ws-display: 'Rajdhani', 'Chakra Petch', system-ui, sans-serif;
+  --bs-body-font-family: 'Chakra Petch', system-ui, sans-serif;
+  --bs-font-monospace: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --bs-body-line-height: 1.6;
+}
+[data-ws-scheme='cyberpunk'][data-bs-theme='dark'] {
+  --ws-bg: #0a0d14;
+  --ws-sunken: #0e121b;
+  --ws-muted: #8d97ad;
+  --ws-line: #2a3346;
+  --ws-red: #ff2a55;
+  --ws-cyan: #00e5ff;
+  --ws-split: -2px 0 rgba(255, 42, 85, 0.6), 2px 0 rgba(0, 229, 255, 0.6);
+  --ws-code-string: #fcee0a;
+  --ws-code-number: #ff4fd8;
+  --bs-body-bg: #121722;
+  --bs-body-bg-rgb: 18, 23, 34;
+  --bs-body-color: #e8f4f5;
+  --bs-body-color-rgb: 232, 244, 245;
+  --bs-emphasis-color: #ffffff;
+  --bs-border-color: #2a3346;
+  --ws-accent: #fcee0a;
+  --ws-accent-rgb: 252, 238, 10;
+  --ws-accent-strong: #00e5ff;
+  --ws-accent-strong-rgb: 0, 229, 255;
+  --ws-accent-soft: #2b2a0c;
+  --ws-on-accent: #0a0d14;
+  --bs-primary-border-subtle: #8a8200;
+  --ws-easy: #00e5ff;
+  --ws-medium: #fcee0a;
+  --ws-hard: #ff2a55;
+  --bs-success-text-emphasis: #00e5ff;
+  --bs-success-bg-subtle: #06323a;
+  --bs-warning-text-emphasis: #fcee0a;
+  --bs-warning-bg-subtle: #2b2a0c;
+  --bs-danger-text-emphasis: #ff4466;
+  --bs-danger-bg-subtle: #3a1220;
+}
+[data-ws-scheme='cyberpunk'][data-bs-theme='light'] {
+  --ws-bg: #fff9c4;
+  --ws-sunken: #fff6b0;
+  --ws-muted: #5e5a45;
+  --ws-line: #14110a;
+  --ws-red: #c0002b;
+  --ws-cyan: #006b78;
+  --ws-split: -2px 0 rgba(192, 0, 43, 0.55), 2px 0 rgba(0, 107, 120, 0.55);
+  --ws-code-string: #6f6400;
+  --ws-code-number: #b0008f;
+  --bs-body-bg: #fffdeb;
+  --bs-body-bg-rgb: 255, 253, 235;
+  --bs-body-color: #14110a;
+  --bs-body-color-rgb: 20, 17, 10;
+  --bs-emphasis-color: #000000;
+  --bs-border-color: #d6cb55;
+  --ws-accent: #14110a;
+  --ws-accent-rgb: 20, 17, 10;
+  --ws-accent-strong: #006b78;
+  --ws-accent-strong-rgb: 0, 107, 120;
+  --ws-accent-soft: #fcee0a;
+  --ws-on-accent: #fcee0a;
+  --bs-primary-border-subtle: #14110a;
+  --ws-easy: #006b78;
+  --ws-medium: #7a5d00;
+  --ws-hard: #c0002b;
+  --bs-success-text-emphasis: #00545e;
+  --bs-success-bg-subtle: #d5f3f5;
+  --bs-warning-text-emphasis: #6b5200;
+  --bs-warning-bg-subtle: #fcee0a;
+  --bs-danger-text-emphasis: #9e0024;
+  --bs-danger-bg-subtle: #fbd9df;
+}
+
+[data-ws-scheme='cyberpunk'] {
+  scrollbar-color: var(--ws-line) transparent;
+}
+[data-ws-scheme='cyberpunk'] ::selection {
+  background: rgba(var(--ws-accent-strong-rgb), 0.3);
+}
+[data-ws-scheme='cyberpunk'] :is(h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6) {
+  color: var(--bs-emphasis-color);
+  font-family: var(--ws-display);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+[data-ws-scheme='cyberpunk'] .ws-bar {
+  background: var(--ws-bg);
+  border-bottom: 2px solid var(--ws-yellow);
+}
+[data-ws-scheme='cyberpunk'][data-bs-theme='light'] .ws-bar {
+  background: var(--ws-yellow);
+  border-bottom-color: var(--ws-line);
+}
+[data-ws-scheme='cyberpunk'] .ws-brand {
+  font-family: var(--ws-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+[data-ws-scheme='cyberpunk'][data-bs-theme='dark'] .ws-brand {
+  color: var(--ws-yellow);
+}
+[data-ws-scheme='cyberpunk'] .ws-menu a {
+  font-family: var(--ws-display);
+  font-size: 1.0625rem;
+  letter-spacing: 0.04em;
+}
+[data-ws-scheme='cyberpunk'] .ws-menu a[aria-current='page'] {
+  border-bottom-color: var(--ws-red);
+}
+
+/* Panels: one corner cut off, with the cut drawn as a line. */
+[data-ws-scheme='cyberpunk'] :is(.ws-panel, .ws-pane, .ws-resume) {
+  clip-path: polygon(0 0, calc(100% - var(--ws-cut)) 0, 100% var(--ws-cut), 100% 100%, 0 100%);
+  background: linear-gradient(
+      225deg,
+      transparent calc(var(--ws-cut) * 0.7071),
+      var(--bs-border-color) 0 calc(var(--ws-cut) * 0.7071 + 1.5px),
+      transparent 0
+    )
+    border-box;
+  background-color: var(--bs-body-bg);
+}
+[data-ws-scheme='cyberpunk'] .ws-resume {
+  background-color: var(--ws-sunken);
+}
+[data-ws-scheme='cyberpunk'] .ws-pane-title {
+  font-family: var(--ws-display);
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+}
+
+/* Buttons and badges: the opposite corners cut. Focus is drawn inside, where the cut cannot hide it. */
+[data-ws-scheme='cyberpunk'] .btn {
+  --bs-btn-font-family: var(--ws-display);
+  --bs-btn-font-weight: 700;
+  --bs-btn-focus-box-shadow: inset 0 0 0 2px var(--ws-cyan), inset 0 0 0 4px var(--ws-bg);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Outline buttons are plates: a border would break at the cut corners. */
+[data-ws-scheme='cyberpunk'] :is(.btn-outline-primary, .btn-outline-secondary) {
+  --bs-btn-color: var(--bs-emphasis-color);
+  --bs-btn-bg: rgba(var(--bs-body-color-rgb), 0.09);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-bg: rgba(var(--bs-body-color-rgb), 0.16);
+  --bs-btn-hover-color: var(--bs-emphasis-color);
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-bg: rgba(var(--bs-body-color-rgb), 0.22);
+  --bs-btn-active-color: var(--bs-emphasis-color);
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-bg: rgba(var(--bs-body-color-rgb), 0.05);
+  --bs-btn-disabled-border-color: transparent;
+}
+[data-ws-scheme='cyberpunk'] .btn-outline-danger {
+  --bs-btn-color: var(--bs-danger-text-emphasis);
+  --bs-btn-bg: var(--bs-danger-bg-subtle);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-bg: var(--ws-hard);
+  --bs-btn-hover-color: var(--ws-bg);
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-bg: var(--ws-hard);
+  --bs-btn-active-color: var(--ws-bg);
+  --bs-btn-active-border-color: transparent;
+}
+[data-ws-scheme='cyberpunk'] :is(.ws-status, .ws-chip, .ws-tag) {
+  border-radius: 0;
+}
+[data-ws-scheme='cyberpunk'] .badge {
+  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
+  font-family: var(--ws-display);
+  letter-spacing: 0.04em;
+}
+
+[data-ws-scheme='cyberpunk'] :is(.form-control, .form-select) {
+  border-width: 0 0 1px;
+  border-color: var(--ws-muted);
+  background-color: var(--ws-sunken);
+  caret-color: var(--ws-cyan);
+}
+[data-ws-scheme='cyberpunk'] :is(.form-control, .form-select):focus {
+  border-color: var(--ws-cyan);
+  box-shadow: 0 2px 0 var(--ws-cyan);
+}
+[data-ws-scheme='cyberpunk'] .form-check-input:focus {
+  box-shadow: 0 0 0 2px var(--ws-cyan);
+}
+
+[data-ws-scheme='cyberpunk'] .ws-option:has(input:checked) {
+  box-shadow: inset 4px 0 0 var(--ws-yellow);
+}
+[data-ws-scheme='cyberpunk'][data-bs-theme='light'] .ws-option:has(input:checked) {
+  box-shadow: inset 4px 0 0 var(--ws-line);
+}
+[data-ws-scheme='cyberpunk'] .ws-meter {
+  border-radius: 0;
+}
+
+/* The one moment: the hero title glitches a few times, then holds a faint red and cyan split.
+   A hazard stripe runs along the bottom. */
+[data-ws-scheme='cyberpunk'] .ws-hero {
+  position: relative;
+  padding-bottom: 2.5rem;
+  border-left: 0;
+}
+[data-ws-scheme='cyberpunk'][data-bs-theme='dark'] .ws-hero {
+  background:
+    linear-gradient(rgba(var(--ws-accent-strong-rgb), 0.05) 1px, transparent 1px) 0 0 / 100% 24px,
+    linear-gradient(
+        225deg,
+        transparent calc(var(--ws-cut) * 0.7071),
+        var(--ws-yellow) 0 calc(var(--ws-cut) * 0.7071 + 1.5px),
+        transparent 0
+      )
+      border-box,
+    var(--bs-body-bg);
+  border-color: var(--ws-yellow);
+}
+[data-ws-scheme='cyberpunk'][data-bs-theme='light'] .ws-hero {
+  --bs-body-bg: var(--ws-yellow);
+  --bs-border-color: var(--ws-line);
+  --ws-muted: #4a4410;
+}
+[data-ws-scheme='cyberpunk'] .ws-hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 10px;
+  background: repeating-linear-gradient(-45deg, var(--ws-accent) 0 8px, transparent 8px 16px);
+}
+[data-ws-scheme='cyberpunk'] .ws-hero h1 {
+  max-width: 16ch;
+  font-size: 3.25rem;
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: var(--ws-split);
+  animation: ws-glitch 2.6s steps(1) 0.3s 3;
+}
+@keyframes ws-glitch {
+  4% {
+    transform: translateX(4px) skewX(-10deg);
+    text-shadow:
+      -6px 0 var(--ws-red),
+      6px 0 var(--ws-cyan);
+  }
+  7% {
+    clip-path: inset(38% 0 30% 0);
+    transform: translateX(-10px);
+  }
+  9% {
+    clip-path: inset(0 0 62% 0);
+    transform: translateX(6px);
+    text-shadow:
+      5px 0 var(--ws-red),
+      -5px 0 var(--ws-cyan);
+  }
+  11% {
+    clip-path: none;
+    transform: none;
+    text-shadow: var(--ws-split);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ws-scheme='cyberpunk'] .ws-hero h1 {
+    animation: none;
+  }
+}
+
+[data-ws-scheme='cyberpunk'] .ws-main .cm-editor {
+  background: var(--ws-sunken);
+  color: var(--bs-body-color);
+}
+[data-ws-scheme='cyberpunk'] .ws-main .cm-editor .cm-gutters {
+  background: var(--ws-sunken);
+  border-right: 1px solid var(--bs-border-color);
+  color: var(--ws-muted);
+}
+[data-ws-scheme='cyberpunk'] .ws-main .cm-editor .cm-activeLine {
+  background: rgba(var(--ws-accent-strong-rgb), 0.06);
+}
+[data-ws-scheme='cyberpunk'] .ws-main .cm-editor .cm-activeLineGutter {
+  background: rgba(var(--ws-accent-strong-rgb), 0.1);
+  color: var(--bs-emphasis-color);
+}
+[data-ws-scheme='cyberpunk'] .ws-main .cm-editor .cm-cursor {
+  border-left: 2px solid var(--ws-cyan);
+}
+[data-ws-scheme='cyberpunk'] .ws-main .cm-editor .cm-selectionLayer .cm-selectionBackground {
+  background: rgba(var(--ws-accent-strong-rgb), 0.25);
+}
+[data-ws-scheme='cyberpunk'] .tok-keyword {
+  color: var(--ws-red);
+  font-weight: 700;
+}
+[data-ws-scheme='cyberpunk'] :is(.tok-definition, .tok-className, .tok-typeName) {
+  color: var(--ws-cyan);
+}
+
+[data-ws-scheme='cyberpunk'][data-bs-theme='light'] .ws-main .cm-editor,
+[data-ws-scheme='cyberpunk'][data-bs-theme='light'] .ws-main .cm-editor .cm-gutters {
+  background: var(--bs-body-bg);
+}
+
+@media (max-width: 760px) {
+  [data-ws-scheme='cyberpunk'] .ws-menu a {
+    font-size: 0.9375rem;
+  }
+  [data-ws-scheme='cyberpunk'] .ws-hero h1 {
+    font-size: 2.5rem;
   }
 }

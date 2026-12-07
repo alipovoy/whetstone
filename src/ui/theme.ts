@@ -4,7 +4,15 @@ import { preference } from './preference'
 
 type ThemeChoice = 'system' | 'light' | 'dark'
 export type Scheme =
-  'slate' | 'mint' | 'sunset' | 'amber' | 'emerald' | 'rainbow' | 'matrix' | 'matrix-revolutions'
+  | 'slate'
+  | 'mint'
+  | 'sunset'
+  | 'amber'
+  | 'emerald'
+  | 'rainbow'
+  | 'matrix'
+  | 'matrix-revolutions'
+  | 'cyberpunk'
 
 export const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark']
 export const THEME_LABEL: Record<ThemeChoice, string> = {
@@ -21,6 +29,7 @@ export const SCHEMES: Scheme[] = [
   'rainbow',
   'matrix',
   'matrix-revolutions',
+  'cyberpunk',
 ]
 
 // The Matrix schemes share the look and differ in palette.

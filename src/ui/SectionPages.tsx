@@ -20,6 +20,7 @@ const SCHEME: Record<Scheme, { label: string; text: string }> = {
   rainbow: { label: 'Rainbow', text: 'A colour for each section' },
   matrix: { label: 'Matrix', text: 'Neon code rain, or green-bar paper' },
   'matrix-revolutions': { label: 'Revolutions', text: 'Yellow-green film grade, or olive print' },
+  cyberpunk: { label: 'Cyberpunk', text: 'Acid yellow on night, or a yellow interface' },
 }
 
 const RAINBOW_SECTIONS = ['coding', 'quizzes', 'reports', 'settings']

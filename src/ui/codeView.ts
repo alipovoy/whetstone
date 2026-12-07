@@ -6,12 +6,13 @@ import { EditorView } from 'codemirror'
 import { useEffect, useState, type RefObject } from 'react'
 import { isMatrix, useDarkMode, useScheme, type Scheme } from './theme'
 
-// Matrix colours its code in app.css by the tok- classes; the dark flag picks CodeMirror's base
-// colours for what app.css leaves alone, such as panels.
-const MATRIX = syntaxHighlighting(classHighlighter)
+// Matrix and Cyberpunk colour their code in app.css by the tok- classes; the dark flag picks
+// CodeMirror's base colours for what app.css leaves alone, such as panels.
+const TOKEN_CLASSES = syntaxHighlighting(classHighlighter)
 
 function look(scheme: Scheme, dark: boolean): Extension {
-  if (isMatrix(scheme)) return [MATRIX, EditorView.darkTheme.of(dark)]
+  if (isMatrix(scheme) || scheme === 'cyberpunk')
+    return [TOKEN_CLASSES, EditorView.darkTheme.of(dark)]
   return dark ? oneDark : []
 }
 
