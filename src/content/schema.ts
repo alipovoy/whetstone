@@ -1,5 +1,10 @@
 import { z } from 'zod'
 
+// The page's policy forbids eval (vite.config.ts). Zod tries it when it builds its first object
+// schema, falls back, and still reports a violation; jitless skips the try. Every module with
+// schemas imports this one first.
+z.config({ jitless: true })
+
 const id = z
   .string()
   .regex(/^[a-z0-9][a-z0-9-]*$/, 'must use lowercase letters, digits and hyphens only')

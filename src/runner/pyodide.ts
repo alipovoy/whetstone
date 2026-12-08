@@ -29,6 +29,10 @@ export type Runner = Pick<PyodideRunner, 'run' | 'test' | 'warmUp' | 'status' | 
 
 export class PyodideRunner {
   private worker: WorkerLike | null = null
+  // The tests of the problem whose jobs the worker has run, null while it has run none. Code can
+  // hook the worker for the jobs after it, by replacing its handler or patching the harness, so
+  // the jobs of one problem share a worker and another problem's jobs get a fresh one.
+  private scope: string | null = null
   private ready: Promise<void> | null = null
   private settleReady: { resolve(): void; reject(error: Error): void } | null = null
   private loadTimer: ReturnType<typeof setTimeout> | undefined
@@ -50,12 +54,15 @@ export class PyodideRunner {
     return () => this.listeners.delete(listener)
   }
 
-  warmUp(): void {
+  // Opening a problem replaces a worker another problem used, while the user reads.
+  warmUp(tests?: string): void {
+    if (tests !== undefined && this.isOtherProblem(tests) && !this.pending) this.discardWorker()
     this.start().catch(() => undefined)
   }
 
-  async run(code: string): Promise<RunResult> {
-    const outcome = await this.enqueue({ type: 'run', code })
+  // The tests name the problem the code is for.
+  async run(code: string, tests: string): Promise<RunResult> {
+    const outcome = await this.enqueue({ type: 'run', code }, tests)
     if ('error' in outcome)
       return outcome.timedOut
         ? { ran: true, stdout: '', error: outcome.error }
@@ -65,7 +72,7 @@ export class PyodideRunner {
   }
 
   async test(code: string, tests: string, only: string[]): Promise<TestResult> {
-    const outcome = await this.enqueue({ type: 'test', code, tests, only })
+    const outcome = await this.enqueue({ type: 'test', code, tests, only }, tests)
     if ('error' in outcome)
       return outcome.timedOut
         ? { ran: true, tests: [], stdout: '', error: outcome.error }
@@ -86,14 +93,15 @@ export class PyodideRunner {
     }
   }
 
-  private enqueue(message: JobMessage): Promise<JobOutcome> {
+  private enqueue(message: JobMessage, tests: string): Promise<JobOutcome> {
     this.warmUp()
-    const job = this.queue.then(() => this.execute(message))
+    const job = this.queue.then(() => this.execute(message, tests))
     this.queue = job.catch(() => undefined)
     return job
   }
 
-  private async execute(message: JobMessage): Promise<JobOutcome> {
+  private async execute(message: JobMessage, tests: string): Promise<JobOutcome> {
+    if (this.isOtherProblem(tests)) this.discardWorker()
     try {
       await this.start()
     } catch (error) {
@@ -101,6 +109,7 @@ export class PyodideRunner {
     }
     const worker = this.worker
     if (!worker) return { error: 'Interrupted' }
+    this.scope = tests
     return new Promise<JobOutcome>((resolve) => {
       const id = this.nextId++
       const pending: Pending = {
@@ -125,8 +134,7 @@ export class PyodideRunner {
   // timedOut marks the solution's own time limit; a package download that never ends is not it.
   private stopJob(pending: Pending, reason: string, timedOut: boolean): void {
     if (this.pending !== pending) return
-    this.stopWorker()
-    this.ready = null
+    this.discardWorker()
     pending.resolve(timedOut ? { error: reason, timedOut } : { error: reason })
     this.warmUp()
   }
@@ -217,8 +225,19 @@ export class PyodideRunner {
     this.warmUp()
   }
 
+  private isOtherProblem(tests: string): boolean {
+    return this.scope !== null && this.scope !== tests
+  }
+
+  // The next job starts a new worker; a failed load instead keeps its rejection for the queue.
+  private discardWorker(): void {
+    this.stopWorker()
+    this.ready = null
+  }
+
   private stopWorker(): void {
     clearTimeout(this.loadTimer)
+    this.scope = null
     if (!this.worker) return
     this.worker.onmessage = null
     this.worker.onerror = null
