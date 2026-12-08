@@ -24,6 +24,7 @@ import { Icon } from './icons'
 import { Link } from './Link'
 import { preference } from './preference'
 import { TYPE_LABEL } from './progress'
+import { ask } from './Ask'
 
 const DEFAULT_SIZE = 10
 
@@ -52,8 +53,8 @@ export function QuizzesPage({ topics, quizzes, onStart, onOpen, onDiscard }: Pro
             <Button
               size="sm"
               variant="outline-danger"
-              onClick={() => {
-                if (confirm('Discard the quiz in progress?')) onDiscard(running.id)
+              onClick={async () => {
+                if (await ask('Discard the quiz in progress?', 'Discard')) onDiscard(running.id)
               }}
             >
               Discard
@@ -63,9 +64,10 @@ export function QuizzesPage({ topics, quizzes, onStart, onOpen, onDiscard }: Pro
       )}
       <NewQuiz
         topics={topics}
-        onStart={(setup) => {
+        onStart={async (setup) => {
           if (!running) return onStart(setup)
-          if (!confirm('Discard the quiz in progress and start a new one?')) return
+          const question = 'Discard the quiz in progress and start a new one?'
+          if (!(await ask(question, 'Discard and start'))) return
           onDiscard(running.id)
           onStart(setup)
         }}

@@ -15,6 +15,7 @@ import {
 } from '@/core/topics'
 import type { Problem, Topic } from '@/content/schema'
 import type { Runner } from '@/runner/pyodide'
+import { AskDialog } from './Ask'
 import { HomePage } from './HomePage'
 import { SubMenuPage, TopBar } from './Layout'
 import { ProblemPage } from './ProblemPage'
@@ -496,6 +497,7 @@ export function App({ runner, storage }: Props) {
             ),
           )}
       </main>
+      <AskDialog />
     </div>
   )
 }

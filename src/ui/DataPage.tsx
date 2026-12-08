@@ -16,6 +16,7 @@ import { checkProblem, type Check } from './check'
 import { plural } from './format'
 import { useHold } from './route'
 import { appearance } from './theme'
+import { ask } from './Ask'
 
 interface Props {
   saved: Saved
@@ -214,7 +215,7 @@ function ResetPanel({ saved, onReset }: Pick<Props, 'saved' | 'onReset'>) {
           ? ` ${plural(attempts.length, 'attempt')} and ${plural(quizzes.length, 'quiz', 'quizzes')} ${erase ? 'are erased.' : 'are kept.'}`
           : ''
       const question = `Replace ${plural(saved.topics.length, 'topic')}, your own included, with the ${plural(builtInTopics.length, 'built-in topic')}?${history}`
-      if (!confirm(question)) return
+      if (!(await ask(question, 'Reset'))) return
       const now = Date.now()
       onReset(
         builtInTopics.map((file) => topicFromFile(file, now)),

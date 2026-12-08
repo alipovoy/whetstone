@@ -90,8 +90,11 @@ test('filter the quiz questions, read one with its answers, delete it', async ({
   await expect(options.locator('li[data-correct]')).toHaveCount(1)
   await expect(page.getByRole('region', { name: 'Explanation' })).toBeVisible()
 
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Delete' }).click()
+  await page
+    .getByRole('dialog', { name: `Delete "${summary}"?` })
+    .getByRole('button', { name: 'Delete' })
+    .click()
   await expect(page).toHaveURL(/#\/settings\/questions\?/)
   await expect(page.getByRole('link', { name: summary, exact: true })).toHaveCount(0)
   await expect.poll(() => savedQuestions(page)).toBe(builtIn.length - 1)
@@ -116,4 +119,33 @@ test('edit a question beside its preview', async ({ page, context }) => {
   await expect(page).toHaveURL(new RegExp(`#/settings/questions/${topicId}/[^/]+$`))
   await expect(page.getByRole('heading', { level: 1, name: summary })).toBeVisible()
   await expect(page.getByText('Edited option').first()).toBeVisible()
+})
+
+test('leave unsaved edits only when asked, by a link or by Back', async ({ page }) => {
+  const { summary } = sample
+  await page.goto('./#/settings/questions')
+  await page.getByRole('link', { name: summary, exact: true }).click()
+  await page.getByRole('link', { name: 'Edit' }).click()
+  const editing = page.url()
+  const editor = page.getByRole('textbox', { name: 'Question JSON' })
+  await editor.click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.type(' ')
+  const dialog = page.getByRole('dialog', { name: 'Leave without saving your changes?' })
+
+  await page.getByRole('link', { name: 'Back to the question' }).click()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await page.goBack()
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  expect(page.url()).toBe(editing)
+  await expect(page.getByRole('heading', { level: 1, name: `Edit ${summary}` })).toBeVisible()
+
+  await page.goBack()
+  await dialog.getByRole('button', { name: 'Leave' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: summary })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/#\/settings\/questions$/)
 })

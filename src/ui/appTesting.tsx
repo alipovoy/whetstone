@@ -41,6 +41,12 @@ export function enter(label: string, text: string) {
   act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }))
 }
 
+// The in-page question, answered with one of its buttons.
+export async function reply(question: string | RegExp, button: string) {
+  const dialog = await screen.findByRole('dialog', { name: question })
+  await userEvent.click(within(dialog).getByRole('button', { name: button }))
+}
+
 export const conceptsToggle = () => screen.getByRole('button', { name: /^Concepts / })
 
 export const topic: TopicFile = {

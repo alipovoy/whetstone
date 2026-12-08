@@ -20,6 +20,7 @@ import { KINDS } from './kinds'
 import { Link } from './Link'
 import { DifficultyTag, EntryName, TYPE_LABEL } from './progress'
 import { addItemsFor, type Route } from './route'
+import { ask } from './Ask'
 
 const SOURCE_LABEL: Record<Source, string> = {
   'built-in': 'Built-in',
@@ -206,8 +207,9 @@ function LibraryItem({
   actions,
   children,
 }: LibraryItemProps) {
-  const remove = () => {
-    if (confirm([`Delete "${entry.title}"?`, confirmDelete].filter(Boolean).join(' '))) onDelete()
+  const remove = async () => {
+    const question = [`Delete "${entry.title}"?`, confirmDelete].filter(Boolean).join(' ')
+    if (await ask(question, 'Delete')) onDelete()
   }
   return (
     <section aria-label={entry.title} className="ws-report-page">
