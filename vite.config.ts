@@ -11,16 +11,17 @@ const PYODIDE = `https://cdn.jsdelivr.net/pyodide/v${version}/full/`
 
 // Python in the worker reaches its globals through `import js`; the policy confines it to the
 // site and Python's files, without eval. default-src also covers fonts: a worker has FontFace.
+const POLICY = [
+  `default-src 'self'`,
+  `script-src 'self' 'wasm-unsafe-eval' ${PYODIDE}`,
+  `connect-src 'self' ${PYODIDE}`,
+  `worker-src 'self' blob:`,
+  // CodeMirror adds <style> elements; Bootstrap's icons are data: images.
+  `style-src 'self' 'unsafe-inline'`,
+  `img-src 'self' data:`,
+].join('; ')
+
 function contentSecurityPolicy(): Plugin {
-  const policy = [
-    `default-src 'self'`,
-    `script-src 'self' 'wasm-unsafe-eval' ${PYODIDE}`,
-    `connect-src 'self' ${PYODIDE}`,
-    `worker-src 'self' blob:`,
-    // CodeMirror adds <style> elements; Bootstrap's icons are data: images.
-    `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' data:`,
-  ].join('; ')
   return {
     name: 'content-security-policy',
     // The dev server's own scripts and socket fall outside it.
@@ -28,15 +29,15 @@ function contentSecurityPolicy(): Plugin {
     transformIndexHtml: () => [
       {
         tag: 'meta',
-        attrs: { 'http-equiv': 'Content-Security-Policy', content: policy },
+        attrs: { 'http-equiv': 'Content-Security-Policy', content: POLICY },
         injectTo: 'head-prepend',
       },
     ],
   }
 }
 
-// The service worker gets the build's files to keep, a version that changes with any of them, and
-// the address Pyodide loads from.
+// The service worker gets the build's files to keep, a version that changes with any of them, the
+// address Pyodide loads from, and the policy for the Python worker.
 function serviceWorker(): Plugin {
   return {
     name: 'service-worker',
@@ -53,6 +54,7 @@ function serviceWorker(): Plugin {
         version: hash.digest('hex').slice(0, 16),
         files: [...publicFiles, ...Object.keys(bundle)],
         pyodide: PYODIDE,
+        policy: POLICY,
       }
       this.emitFile({
         type: 'asset',

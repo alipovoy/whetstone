@@ -1,5 +1,5 @@
-// The build puts BUILD above this line: the version, the files of the build and Pyodide's address
-// (vite.config.ts).
+// The build puts BUILD above this line: the version, the files of the build, Pyodide's address and
+// the page's policy (vite.config.ts).
 const scope = self.registration.scope
 // Caches are shared by every site of the origin, as on GitHub Pages: names start with this site's
 // address, and only those are cleaned.
@@ -67,6 +67,16 @@ self.addEventListener('fetch', (event) => {
       }),
     )
   } else if (request.url.startsWith(scope)) {
-    event.respondWith(kept(request).then((cached) => cached ?? fetch(request)))
+    const response = kept(request).then((cached) => cached ?? fetch(request))
+    event.respondWith(request.destination === 'worker' ? response.then(withPolicy) : response)
   }
 })
+
+// The Python worker started from its file takes its policy from the response, and the host sends
+// none (runner/index.ts).
+function withPolicy(response) {
+  const headers = new Headers(response.headers)
+  headers.set('Content-Security-Policy', BUILD.policy)
+  const { status, statusText } = response
+  return new Response(response.body, { status, statusText, headers })
+}
