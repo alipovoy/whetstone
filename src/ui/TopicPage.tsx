@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button, Form, Stack } from 'react-bootstrap'
 import type { TopicRecord } from '@/core/topics'
 import { TopicConcepts } from './TopicConcepts'
+import { ask } from './Ask'
 
 interface Props {
   topic: TopicRecord
@@ -67,9 +68,9 @@ function Header({ topic, onChange, onDelete }: HeaderProps) {
         <Button
           variant="outline-danger"
           className="ms-auto"
-          onClick={() => {
-            if (confirm(`Delete the topic "${topic.name}"? Its past attempts will be kept.`))
-              onDelete()
+          onClick={async () => {
+            const question = `Delete the topic "${topic.name}"? Its past attempts will be kept.`
+            if (await ask(question, 'Delete')) onDelete()
           }}
         >
           Delete topic

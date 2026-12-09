@@ -15,6 +15,7 @@ import { EmptyState } from './EmptyState'
 import { Link } from './Link'
 import { addItemsFor } from './route'
 import { DifficultyTag, EntryName, statusOptions, StatusPill, TestMarks } from './progress'
+import { ask } from './Ask'
 
 const STATUSES = statusOptions(PROBLEM_STATUSES)
 
@@ -92,8 +93,8 @@ export function ProblemsPage({
                     key={`${e.topic.id}/${e.problem.id}`}
                     entry={e}
                     onTry={() => onTry(e.topic, e.problem)}
-                    onDiscard={() => {
-                      if (confirm(`Discard your work on "${e.title}"?`))
+                    onDiscard={async () => {
+                      if (await ask(`Discard your work on "${e.title}"?`, 'Discard'))
                         onDiscard(e.topic, e.problem)
                     }}
                   />

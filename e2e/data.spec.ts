@@ -45,8 +45,8 @@ test('reset to the built-in topics and erase history', async ({ page }) => {
 
   await page.goto('./#/settings/data')
   await page.getByRole('checkbox', { name: /Also erase history/ }).check()
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Reset' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Reset' }).click()
   await expect(page.getByRole('alert')).toContainText('history erased')
 
   await page.getByRole('link', { name: 'Topics' }).click()

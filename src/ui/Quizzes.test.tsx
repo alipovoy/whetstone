@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { TopicFile } from '@/content/schema'
 import { startQuiz, submitQuiz, type Quiz } from '@/core/quiz'
 import { topicFromFile } from '@/core/topics'
-import { choiceQuestion, fakeRunner, quizOf, quizTopic, renderApp } from './appTesting'
+import { choiceQuestion, fakeRunner, quizOf, quizTopic, renderApp, reply } from './appTesting'
 
 describe('quizzes', () => {
   const withQuestions = (quizzes: Quiz[] = []) =>
@@ -247,9 +247,9 @@ describe('quizzes', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('1 question not answered.')
     await userEvent.click(screen.getByRole('button', { name: 'Keep working' }))
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     await userEvent.click(screen.getByRole('link', { name: 'Quizzes' }))
     await userEvent.click(screen.getByRole('button', { name: 'Start quiz' }))
+    await reply('Discard the quiz in progress and start a new one?', 'Discard and start')
     expect(put.quizzes.delete).toHaveBeenCalledWith(running.id)
     expect(lastSaved(put).questions).toHaveLength(2)
   })

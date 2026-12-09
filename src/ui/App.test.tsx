@@ -10,14 +10,15 @@ import {
   enter,
   fakeRunner,
   graded,
+  gradedFirst,
   mainLink,
   problem,
   problemRow,
   quizTopic,
   renderApp,
+  reply,
   startFirst,
   topic,
-  gradedFirst,
 } from './appTesting'
 
 describe('App', () => {
@@ -252,7 +253,6 @@ describe('App', () => {
   })
 
   it('discards every open attempt after a confirm, back to the status of the last grade', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const at = (index: number, time: number) =>
       startAttempt(crypto.randomUUID(), 't', topic.problems[index], '', time)
     const done = gradeAttempt(
@@ -267,12 +267,12 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Start First problem' })).toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'Discard Second problem' }))
-    expect(confirm).toHaveBeenCalledWith('Discard your work on "Second problem"?')
+    await reply('Discard your work on "Second problem"?', 'Cancel')
     expect(problemRow('Second problem')).toHaveTextContent('In progress')
     expect(store.deleteAttempt).not.toHaveBeenCalled()
 
-    confirm.mockReturnValue(true)
     await userEvent.click(screen.getByRole('button', { name: 'Discard Second problem' }))
+    await reply('Discard your work on "Second problem"?', 'Discard')
     expect(problemRow('Second problem')).toHaveTextContent('Needs work')
     expect(problemRow('Second problem')).toHaveTextContent('Last score 50')
     expect(screen.queryByRole('button', { name: 'Discard Second problem' })).toBeNull()
@@ -281,6 +281,7 @@ describe('App', () => {
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'Discard First problem' }))
+    await reply('Discard your work on "First problem"?', 'Discard')
     expect(problemRow('First problem')).toHaveTextContent('New')
     await userEvent.click(screen.getByRole('button', { name: 'Start First problem' }))
     expect(screen.getByRole('textbox', { name: 'Solution code' })).toHaveTextContent('pass')

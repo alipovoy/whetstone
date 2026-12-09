@@ -1,7 +1,7 @@
 import userEvent from '@testing-library/user-event'
 import { act, screen, within } from '@testing-library/react'
 import { EditorView } from 'codemirror'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { TopicFile } from '@/content/schema'
 import { topicFromFile, type TopicRecord } from '@/core/topics'
 import { href } from './route'
@@ -14,6 +14,7 @@ import {
   problem,
   quizTopic,
   renderApp,
+  reply,
   topic,
 } from './appTesting'
 
@@ -96,7 +97,6 @@ describe('library', () => {
   })
 
   it('shows why a problem is not served, and deletes it', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const put = renderApp(fakeRunner(), { topics: stored() }, { page: 'library', list: 'problems' })
     await userEvent.click(screen.getByRole('link', { name: 'Broken problem' }))
     expect(screen.getByRole('alert')).toHaveTextContent('hints: needs exactly three hints')
@@ -106,9 +106,7 @@ describe('library', () => {
     expect(screen.queryByRole('button', { name: 'Try it' })).toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    expect(window.confirm).toHaveBeenCalledWith(
-      'Delete "Broken problem"? Its past attempts will be kept.',
-    )
+    await reply('Delete "Broken problem"? Its past attempts will be kept.', 'Delete')
     expect(put.topics.put.mock.lastCall![0].problems.map((p) => p.id)).toEqual([
       'one',
       'two',
@@ -253,7 +251,6 @@ describe('question library', () => {
   })
 
   it('shows why a question is not served, and deletes it', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const put = renderApp(
       fakeRunner(),
       { topics: stored() },
@@ -264,7 +261,7 @@ describe('question library', () => {
       '"id": "broken"',
     )
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    expect(window.confirm).toHaveBeenCalledWith('Delete "broken"?')
+    await reply('Delete "broken"?', 'Delete')
     expect(put.topics.put.mock.lastCall![0].questions.map((q) => q.id)).toEqual([
       'pick-one',
       'pick-all',

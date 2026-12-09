@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+import { dismiss } from '@/ui/Ask'
 
 // Code views render at once, as tests look for them right away; the browser tests load them lazily.
 vi.mock('@/ui/lazyCode', async () => ({
@@ -10,6 +11,7 @@ vi.mock('@/ui/lazyCode', async () => ({
 
 afterEach(() => {
   cleanup()
+  dismiss()
   vi.useRealTimers()
   // Preferences of one test must not reach the next.
   if (typeof window !== 'undefined') localStorage.clear()

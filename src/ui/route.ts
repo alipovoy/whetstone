@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { DIFFICULTIES, QUESTION_TYPES, SOURCES, type Difficulty } from '@/content/schema'
 import type { ItemList } from '@/core/topics'
 import { conceptGroups, PROBLEM_STATUSES, type Filterable, type ItemFilter } from '@/core/problems'
+import { ask, dismiss } from './Ask'
 
 // Hash addresses need no server rewrite on GitHub Pages.
 export type Route =
@@ -285,8 +286,9 @@ const onHolds = (listener: () => void) => {
 }
 export const useHeld = (): boolean => useSyncExternalStore(onHolds, () => holds > 0)
 
-// A page with unsaved work asks before it is left or closed; false keeps it.
-let mayLeave: (() => boolean) | null = null
+// A page with unsaved work asks before it is left or closed; only the browser can ask on
+// closing. Gives the question while the work is unsaved.
+let leaveQuestion: (() => string | undefined) | null = null
 // Returns a mark of the work as saved, for a save that leaves the page in the same click.
 export function useUnsavedGuard(unsaved: boolean, question: string): () => void {
   const latest = useRef({ unsaved, question })
@@ -294,13 +296,13 @@ export function useUnsavedGuard(unsaved: boolean, question: string): () => void 
     latest.current = { unsaved, question }
   })
   useEffect(() => {
-    mayLeave = () => !latest.current.unsaved || confirm(latest.current.question)
+    leaveQuestion = () => (latest.current.unsaved ? latest.current.question : undefined)
     const unload = (event: BeforeUnloadEvent) => {
       if (latest.current.unsaved) event.preventDefault()
     }
     window.addEventListener('beforeunload', unload)
     return () => {
-      mayLeave = null
+      leaveQuestion = null
       window.removeEventListener('beforeunload', unload)
     }
   }, [])
@@ -315,7 +317,14 @@ let navigating = false
 
 // Shows the page at once; the browser's hashchange arrives later and finds it shown.
 export function navigate(route: Route): void {
-  if (mayLeave && !mayLeave()) return
+  const question = leaveQuestion?.()
+  if (!question) return go(route)
+  void ask(question, 'Leave').then((yes) => {
+    if (yes) go(route)
+  })
+}
+
+function go(route: Route) {
   window.location.hash = href(route)
   navigating = true
   listeners.forEach((l) => l())
@@ -328,22 +337,31 @@ export function replaceRoute(route: Route): void {
   listeners.forEach((l) => l())
 }
 
-// While held, or when the page asks to stay, a change of address (Back, a typed URL) is
-// undone, so a running check or unsaved work is not left behind. pushState does not fire
-// hashchange, so undoing does not loop.
+// While held, or while the page asks whether to leave, a change of address (Back, a typed URL)
+// is undone, so a running check or unsaved work is not left behind. pushState does not fire
+// hashchange, so undoing does not loop. Leaving after all goes back over the undo, to the
+// address that was asked for, and finds it shown.
 export function useRoute(): Route {
   const [hash, setHash] = useState(() => window.location.hash)
   const shown = useRef(hash)
   useEffect(() => {
+    const show = (next: string) => {
+      dismiss()
+      shown.current = next
+      setHash(next)
+    }
     const onChange = () => {
       const next = window.location.hash
       if (next === shown.current) return
-      if (!navigating && (holds > 0 || (mayLeave && !mayLeave()))) {
-        window.history.pushState(null, '', shown.current || '#/')
-        return
-      }
-      shown.current = next
-      setHash(next)
+      const question = leaveQuestion?.()
+      if (navigating || (holds === 0 && !question)) return show(next)
+      window.history.pushState(null, '', shown.current || '#/')
+      if (holds === 0 && question)
+        void ask(question, 'Leave').then((yes) => {
+          if (!yes) return
+          show(next)
+          window.history.back()
+        })
     }
     window.addEventListener('hashchange', onChange)
     listeners.add(onChange)

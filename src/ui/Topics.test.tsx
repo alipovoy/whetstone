@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event'
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { EditorView } from 'codemirror'
 import { describe, expect, it, vi } from 'vitest'
 import type { TestRun } from '@/runner/types'
@@ -14,6 +14,7 @@ import {
   openTopic,
   problem,
   renderApp,
+  reply,
   topic,
 } from './appTesting'
 
@@ -162,8 +163,8 @@ describe('Topics', () => {
     enter('Chat bot answer', 'I cannot help with that.')
     await userEvent.click(screen.getByRole('button', { name: 'Check' }))
     expect(screen.getByText(/Not valid JSON/)).toBeInTheDocument()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     await userEvent.click(screen.getByRole('link', { name: 'Back to coding problems' }))
+    await reply('Leave without adding the problems?', 'Leave')
     expect(window.location.hash).toBe('#/settings/problems?difficulty=Easy')
   })
 
@@ -281,7 +282,6 @@ describe('Topics', () => {
   })
 
   it('asks before leaving unsaved changes, and opens a broken problem to fix it', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const broken = { ...topic.problems[0], id: 'bad', hints: [] }
     renderApp(
       fakeRunner(),
@@ -297,7 +297,7 @@ describe('Topics', () => {
     expect(problemEditor().state.doc.toString()).toContain('"name": "C"')
 
     await userEvent.click(screen.getByRole('link', { name: 'Back to the problem' }))
-    expect(confirm).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(window.location.hash).toBe('#/settings/problems/t/bad')
     await userEvent.click(screen.getByRole('link', { name: 'Edit' }))
 
@@ -306,17 +306,22 @@ describe('Topics', () => {
       problemEditor().state.doc.toString().replace('"hints": []', '"hints": ["1", "2", "3"]'),
     )
     await userEvent.click(screen.getByRole('link', { name: 'Back to the problem' }))
-    expect(confirm).toHaveBeenCalledWith('Leave without saving your changes?')
+    await reply('Leave without saving your changes?', 'Cancel')
     expect(window.location.hash).toBe('#/settings/problems/t/bad/edit')
-    act(() => {
-      window.location.hash = '#/settings/problems'
-      window.dispatchEvent(new HashChangeEvent('hashchange'))
-    })
+    const typed = () =>
+      act(() => {
+        window.location.hash = '#/settings/problems'
+        window.dispatchEvent(new HashChangeEvent('hashchange'))
+      })
+    typed()
+    expect(window.location.hash).toBe('#/settings/problems/t/bad/edit')
+    await reply('Leave without saving your changes?', 'Cancel')
     expect(screen.getByRole('heading', { name: 'Edit First problem' })).toBeInTheDocument()
 
-    confirm.mockReturnValue(true)
-    await userEvent.click(mainLink('Coding problems'))
-    expect(window.location.hash).toBe('#/coding')
+    typed()
+    await reply('Leave without saving your changes?', 'Leave')
+    expect(window.location.hash).toBe('#/settings/problems')
+    expect(screen.getByRole('link', { name: 'First problem' })).toBeInTheDocument()
   })
 
   it('adds checked questions from a chat answer without running Python', async () => {
@@ -368,15 +373,13 @@ describe('Topics', () => {
   })
 
   it('asks before leaving an answer that is not added', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     renderApp(fakeRunner(), {}, { page: 'add-items', list: 'questions' })
     enter('Chat bot answer', '[]')
     await userEvent.click(mainLink('Quizzes'))
-    expect(confirm).toHaveBeenCalledWith('Leave without adding the questions?')
+    await reply('Leave without adding the questions?', 'Cancel')
     expect(window.location.hash).toBe('#/settings/questions/add')
     enter('Chat bot answer', '')
     await userEvent.click(mainLink('Quizzes'))
-    expect(confirm).toHaveBeenCalledTimes(1)
     expect(window.location.hash).toBe('#/quizzes')
   })
 
@@ -419,9 +422,9 @@ describe('Topics', () => {
         .map((a) => a.getAttribute('aria-label')),
     ).toEqual(['1 problem of D'])
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     act(() => navigate({ page: 'library-item', list: 'problems', topic: 't', item: 'two' }))
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await reply('Delete "Second problem"? Its past attempts will be kept.', 'Delete')
     expect(put.topics.put).toHaveBeenLastCalledWith(
       expect.objectContaining({ concepts: [{ id: 'c', name: 'C', group: 'G' }] }),
     )
@@ -444,9 +447,19 @@ describe('Topics', () => {
     expect(screen.queryByRole('listitem', { name: 'First problem' })).toBeNull()
     expect(screen.getByText(/No problems to practise/)).toBeInTheDocument()
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     await openTopic('Renamed')
     await userEvent.click(screen.getByRole('button', { name: 'Delete topic' }))
+    await screen.findByRole('dialog')
+    act(() => {
+      window.location.hash = '#/coding'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(put.topics.delete).not.toHaveBeenCalled()
+
+    await openTopic('Renamed')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete topic' }))
+    await reply('Delete the topic "Renamed"? Its past attempts will be kept.', 'Delete')
     expect(put.topics.delete).toHaveBeenCalledWith('t')
     expect(screen.getByText('No topics yet.')).toBeInTheDocument()
   })

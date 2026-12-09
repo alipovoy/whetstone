@@ -7,7 +7,16 @@ import { startQuiz, submitQuiz } from '@/core/quiz'
 import { topicFromFile } from '@/core/topics'
 import { builtInTopics } from '@/content'
 import { setScheme, setThemeChoice } from './theme'
-import { fakeRunner, graded, gradedFirst, problem, quizOf, renderApp, topic } from './appTesting'
+import {
+  fakeRunner,
+  graded,
+  gradedFirst,
+  problem,
+  quizOf,
+  renderApp,
+  reply,
+  topic,
+} from './appTesting'
 
 describe('Your data', () => {
   afterEach(() => {
@@ -117,20 +126,20 @@ describe('Your data', () => {
   })
 
   it('resets to the built-in topics, erasing history only when asked', async () => {
-    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
     const attempt = gradedFirst()
     const quiz = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), 1), 2)
     const put = renderApp(fakeRunner(), { attempts: [attempt], quizzes: [quiz] }, { page: 'data' })
     const reset = screen.getByRole('button', { name: 'Reset' })
     const builtIns = builtInTopics.map((t) => t.topic.id)
 
+    const question = `Replace 1 topic, your own included, with the ${builtIns.length} built-in topics? 1 attempt and 1 quiz are kept.`
     await userEvent.click(reset)
-    expect(ask).toHaveBeenLastCalledWith(
-      `Replace 1 topic, your own included, with the ${builtIns.length} built-in topics? 1 attempt and 1 quiz are kept.`,
-    )
+    await screen.findByRole('dialog', { name: question })
+    await userEvent.keyboard('{Escape}')
     expect(put.topics.delete).not.toHaveBeenCalled()
 
     await userEvent.click(reset)
+    await reply(question, 'Reset')
     expect(await screen.findByRole('alert')).toHaveTextContent('Reset to the built-in topics.')
     expect(put.topics.delete).toHaveBeenCalledWith('t')
     expect(put.topics.put.mock.calls.map(([t]) => t.id)).toEqual(builtIns)
@@ -139,9 +148,7 @@ describe('Your data', () => {
 
     await userEvent.click(screen.getByRole('checkbox', { name: /Also erase history/ }))
     await userEvent.click(reset)
-    expect(ask).toHaveBeenLastCalledWith(
-      expect.stringMatching(/1 attempt and 1 quiz are erased\.$/),
-    )
+    await reply(/1 attempt and 1 quiz are erased\.$/, 'Reset')
     expect(put.deleteAttempt).toHaveBeenCalledWith(attempt.id)
     expect(put.quizzes.delete).toHaveBeenCalledWith(quiz.id)
   })
