@@ -8,7 +8,8 @@ test.use({ serviceWorkers: 'allow' })
 
 test('installable; offline after one visit, a problem still runs', async ({ page, context }) => {
   await page.goto('./')
-  const manifest = await page.request.get('./manifest.webmanifest')
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href')
+  const manifest = await page.request.get(href!)
   expect(await manifest.json()).toMatchObject({ name: 'Whetstone', display: 'standalone' })
   // Installed once the worker has kept the build and Python, and controls the page.
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
