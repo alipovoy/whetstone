@@ -9,6 +9,7 @@ CLAUDE.local.md
 # dependencies and builds
 node_modules/
 dist/
+dist-artifact/
 coverage/
 playwright-report/
 test-results/

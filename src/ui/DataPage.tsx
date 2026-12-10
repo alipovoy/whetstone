@@ -17,6 +17,7 @@ import { plural } from './format'
 import { useHold } from './route'
 import { appearance } from './theme'
 import { ask } from './Ask'
+import { saveFile } from './saveFile'
 
 interface Props {
   saved: Saved
@@ -43,12 +44,16 @@ export function DataPage({ saved, runner, onImport, onReset }: Props) {
   const [progress, setProgress] = useState<string | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [exportError, setExportError] = useState<string | null>(null)
   // A new input forgets the file chosen.
   const [input, setInput] = useState(0)
   useHold(progress !== null)
 
   function exportFile() {
-    download(backupText(saved, appearance()), `whetstone-${day(Date.now())}.json`)
+    setExportError(null)
+    saveFile(backupText(saved, appearance()), `whetstone-${day(Date.now())}.json`).catch(
+      (error: unknown) => setExportError(errorText(error)),
+    )
   }
 
   // The same file can be chosen again.
@@ -114,6 +119,11 @@ export function DataPage({ saved, runner, onImport, onReset }: Props) {
           file.
         </p>
         <Button onClick={exportFile}>Export to a file</Button>
+        {exportError && (
+          <Alert variant="danger" className="mt-3 mb-0">
+            {exportError}
+          </Alert>
+        )}
       </section>
       <section className="ws-panel p-4" aria-labelledby="import-title">
         <h2 id="import-title" className="h5">
@@ -261,15 +271,6 @@ function ResetPanel({ saved, onReset }: Pick<Props, 'saved' | 'onReset'>) {
       )}
     </section>
   )
-}
-
-function download(text: string, name: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url))
 }
 
 // The local date, as a file name sorts it.

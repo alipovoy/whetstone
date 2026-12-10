@@ -39,7 +39,8 @@ npm run typecheck
 npm test                   # unit tests, including the built-in problems run in Pyodide
 npm run test:harness       # Python test harness under CPython
 npx playwright install chromium   # once
-npm run test:e2e           # browser tests against a fresh production build
+npm run test:e2e           # browser tests against fresh builds of the site and the artifact
+npm run build:artifact     # the claude.ai artifact, in dist-artifact
 ```
 
 ## Licence

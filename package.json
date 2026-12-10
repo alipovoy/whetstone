@@ -8,13 +8,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:artifact": "tsc -b && vite build --mode artifact",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "oxlint --deny-warnings && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
     "test:harness": "python3 -m unittest discover -s src/runner/python",
-    "test:e2e": "npm run build && playwright test"
+    "test:e2e": "npm run build && npm run build:artifact && playwright test"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
@@ -53,6 +54,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "fake-indexeddb": "^6.2.8",
+    "fflate": "^0.8.4",
     "jsdom": "^31.0.1",
     "oxlint": "^1.94.0",
     "prettier": "^3.10.1",
