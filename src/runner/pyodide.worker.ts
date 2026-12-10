@@ -36,12 +36,34 @@ interface Harness {
 
 async function init(): Promise<Harness> {
   scope.postMessage({ type: 'phase', text: 'starting the Python runtime' })
-  const py = await loadPyodide({ indexURL })
+  const py = await loadPyodide({
+    indexURL,
+    ...(TARGET === 'artifact' && (await shippedStandardLibrary())),
+  })
   lockDown()
   if (TARGET === 'artifact') py.runPython(STANDARD_LIBRARY_ONLY)
   scope.postMessage({ type: 'phase', text: 'loading the test runner' })
   py.runPython(harness)
   return { py, runCode: py.globals.get('run_code'), runTests: py.globals.get('run_tests') }
+}
+
+// The artifact ships the standard library as its sources (vite.config.ts). Pyodide still fetches
+// its archive, so it gets a placeholder; the sources go where Python is told to look.
+async function shippedStandardLibrary(): Promise<Parameters<typeof loadPyodide>[0]> {
+  const response = await fetch(new URL('python_stdlib.json', indexURL))
+  if (!response.ok) throw new Error(`Python's standard library did not load (${response.status})`)
+  const sources = (await response.json()) as Record<string, string>
+  return {
+    stdLibURL: new URL('python_stdlib.txt', indexURL).href,
+    env: { PYTHONPATH: PYTHON_LIB },
+    fsInit: async (FS) => {
+      for (const [name, text] of Object.entries(sources)) {
+        const path = `${PYTHON_LIB}/${name}`
+        FS.mkdirTree(path.slice(0, path.lastIndexOf('/')))
+        FS.writeFile(path, text)
+      }
+    },
+  }
 }
 
 // Loading starts with the worker; the runner posts jobs once it is ready.

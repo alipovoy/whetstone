@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { unzipSync } from 'fflate'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
@@ -9,15 +10,14 @@ import { defineConfig } from 'vitest/config'
 // `--mode artifact` builds the claude.ai artifact, any other mode the GitHub Pages site.
 type Target = 'pages' | 'artifact'
 
-const { version } = JSON.parse(readFileSync('node_modules/pyodide/package.json', 'utf8'))
+const PYODIDE = 'node_modules/pyodide'
+const { version } = JSON.parse(readFileSync(`${PYODIDE}/package.json`, 'utf8'))
 const PYODIDE_CDN = `https://cdn.jsdelivr.net/pyodide/v${version}/full/`
-// The files loadPyodide fetches. The artifact ships them, as its host blocks fetch to the CDN.
-const PYODIDE_FILES = [
-  'pyodide.asm.mjs',
-  'pyodide.asm.wasm',
-  'python_stdlib.zip',
-  'pyodide-lock.json',
-]
+// Where the artifact's worker puts the standard library, by Pyodide's Python version.
+const { python: pythonVersion } = JSON.parse(
+  readFileSync(`${PYODIDE}/pyodide-lock.json`, 'utf8'),
+).info
+const PYTHON_LIB = `/lib/python${pythonVersion.split('.').slice(0, 2).join('.')}`
 
 // Python in the worker reaches its globals through `import js`; the policy confines it to the
 // site and Python's files, without eval. default-src also covers fonts: a worker has FontFace.
@@ -88,17 +88,24 @@ function installable(pyodide: string, workerPolicy: string): Plugin {
   }
 }
 
+// The files loadPyodide fetches; the artifact's host blocks fetch to the CDN. It serves no zip
+// files, so the standard library ships as its sources in one JSON file, and Pyodide's own fetch of
+// the archive gets a placeholder (pyodide.worker.ts).
 function pythonFiles(): Plugin {
   return {
     name: 'python-files',
     apply: 'build',
     generateBundle() {
-      for (const file of PYODIDE_FILES)
-        this.emitFile({
-          type: 'asset',
-          fileName: `pyodide/${file}`,
-          source: readFileSync(`node_modules/pyodide/${file}`),
-        })
+      const emit = (fileName: string, source: string | Uint8Array) =>
+        this.emitFile({ type: 'asset', fileName: `pyodide/${fileName}`, source })
+      for (const file of ['pyodide.asm.mjs', 'pyodide.asm.wasm', 'pyodide-lock.json'])
+        emit(file, readFileSync(`${PYODIDE}/${file}`))
+      const text = new TextDecoder('utf-8', { fatal: true })
+      const sources = Object.entries(unzipSync(readFileSync(`${PYODIDE}/python_stdlib.zip`)))
+        .filter(([name]) => !name.endsWith('/'))
+        .map(([name, data]) => [name, text.decode(data)])
+      emit('python_stdlib.json', JSON.stringify(Object.fromEntries(sources)))
+      emit('python_stdlib.txt', 'The standard library is in python_stdlib.json.\n')
     },
   }
 }
@@ -120,6 +127,7 @@ export default defineConfig(({ mode }) => {
       TARGET: JSON.stringify(target),
       // The worker resolves it against its own file, which the build puts in assets/.
       PYODIDE_URL: JSON.stringify(pages ? PYODIDE_CDN : '../pyodide/'),
+      PYTHON_LIB: JSON.stringify(PYTHON_LIB),
     },
     plugins: [
       react(),

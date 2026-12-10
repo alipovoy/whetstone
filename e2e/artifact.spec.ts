@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { algorithms } from './content.ts'
 
@@ -26,6 +27,12 @@ test.beforeEach(async ({ page }) => {
   })
   // The host lets no fetch reach the Pyodide CDN, so Python must come from the build.
   await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort())
+})
+
+test('the build has no zip file, which claude.ai does not serve', () => {
+  const files = readdirSync('dist-artifact', { recursive: true, encoding: 'utf8' })
+  expect(files).toContain('pyodide/python_stdlib.json')
+  expect(files.filter((name) => name.endsWith('.zip'))).toEqual([])
 })
 
 test('runs Python from its own files, and exports through the host', async ({ page }) => {
