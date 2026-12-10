@@ -56,7 +56,7 @@ test('runs Python from its own files, and exports through the host', async ({ pa
   await page.goto('./#/settings/data')
   await page.getByRole('button', { name: 'Export to a file' }).click()
   const savedFiles = () => page.evaluate(() => (window as unknown as { saved: SavedFile[] }).saved)
-  await expect.poll(async () => (await savedFiles()).length).toBe(1)
+  await expect.poll(savedFiles).toHaveLength(1)
   const saved = await savedFiles()
   expect(saved[0].filename).toMatch(/^whetstone-\d{4}-\d{2}-\d{2}\.json$/)
   expect(JSON.parse(saved[0].data).attempts).toHaveLength(1)

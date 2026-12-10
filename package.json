@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:harness": "python3 -m unittest discover -s src/runner/python",
-    "test:e2e": "npm run build && vite build --mode artifact && playwright test"
+    "test:e2e": "npm run build && npm run build:artifact && playwright test"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",

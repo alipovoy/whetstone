@@ -1,5 +1,5 @@
 // The build puts BUILD above this line: the version, the files of the build, Pyodide's address and
-// the page's policy (vite.config.ts).
+// files, and the page's policy (vite.config.ts).
 const scope = self.registration.scope
 // Caches are shared by every site of the origin, as on GitHub Pages: names start with this site's
 // address, and only those are cleaned.
@@ -7,13 +7,6 @@ const APP = `${scope} app ${BUILD.version}`
 const PYTHON = `${scope} python ${BUILD.pyodide}`
 // Kept files are named by their content or version, so headers the server varies on do not matter.
 const MATCH = { ignoreVary: true }
-// Python is fetched with the app, so a problem opens offline even if none was opened online.
-const PYTHON_FILES = [
-  'pyodide-lock.json',
-  'pyodide.asm.mjs',
-  'pyodide.asm.wasm',
-  'python_stdlib.zip',
-]
 
 // Past the browser's HTTP cache, which may still hold the page of the previous build.
 const fresh = (url) => new Request(url, { cache: 'reload' })
@@ -22,10 +15,11 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     Promise.all([
       caches.open(APP).then((cache) => cache.addAll(BUILD.files.map(fresh))),
+      // Python is fetched with the app, so a problem opens offline even if none was opened online.
       // Python missing offline does not keep the app from installing.
       caches
         .open(PYTHON)
-        .then((cache) => cache.addAll(PYTHON_FILES.map((file) => BUILD.pyodide + file)))
+        .then((cache) => cache.addAll(BUILD.python.map((file) => BUILD.pyodide + file)))
         .catch(() => undefined),
     ]).then(() => self.skipWaiting()),
   )

@@ -8,9 +8,10 @@ import { defineConfig } from 'vitest/config'
 
 // Each deployment is a build target; what its host cannot use is left out of its build.
 // `--mode artifact` builds the claude.ai artifact, any other mode the GitHub Pages site.
-type Target = 'pages' | 'artifact'
 
 const PYODIDE = 'node_modules/pyodide'
+// The files loadPyodide fetches besides the standard library.
+const PYODIDE_FILES = ['pyodide.asm.mjs', 'pyodide.asm.wasm', 'pyodide-lock.json']
 const { version } = JSON.parse(readFileSync(`${PYODIDE}/package.json`, 'utf8'))
 const PYODIDE_CDN = `https://cdn.jsdelivr.net/pyodide/v${version}/full/`
 // Where the artifact's worker puts the standard library, by Pyodide's Python version.
@@ -18,6 +19,7 @@ const { python: pythonVersion } = JSON.parse(
   readFileSync(`${PYODIDE}/pyodide-lock.json`, 'utf8'),
 ).info
 const PYTHON_LIB = `/lib/python${pythonVersion.split('.').slice(0, 2).join('.')}`
+const PAGES_POLICY = policy(PYODIDE_CDN)
 
 // Python in the worker reaches its globals through `import js`; the policy confines it to the
 // site and Python's files, without eval. default-src also covers fonts: a worker has FontFace.
@@ -50,9 +52,9 @@ function contentSecurityPolicy(content: string): Plugin {
 }
 
 // The site's icons and manifest, and a service worker that gets the build's files to keep, a
-// version that changes with any of them, the address Pyodide loads from, and the policy for the
-// Python worker.
-function installable(pyodide: string, workerPolicy: string): Plugin {
+// version that changes with any of them, Python's address and files, and the policy for the Python
+// worker.
+function installable(): Plugin {
   const link = (rel: string, href: string, type?: string) => ({
     tag: 'link',
     attrs: { rel, href, ...(type && { type }) },
@@ -76,8 +78,9 @@ function installable(pyodide: string, workerPolicy: string): Plugin {
       const build = {
         version: hash.digest('hex').slice(0, 16),
         files: [...publicFiles, ...Object.keys(bundle)],
-        pyodide,
-        policy: workerPolicy,
+        pyodide: PYODIDE_CDN,
+        python: [...PYODIDE_FILES, 'python_stdlib.zip'],
+        policy: PAGES_POLICY,
       }
       this.emitFile({
         type: 'asset',
@@ -88,9 +91,9 @@ function installable(pyodide: string, workerPolicy: string): Plugin {
   }
 }
 
-// The files loadPyodide fetches; the artifact's host blocks fetch to the CDN. It serves no zip
-// files, so the standard library ships as its sources in one JSON file, and Pyodide's own fetch of
-// the archive gets a placeholder (pyodide.worker.ts).
+// The artifact's host blocks fetch to the CDN, so Python's files ship with the build. It serves no
+// zip files, so the standard library ships as its sources in one JSON file, and Pyodide's own fetch
+// of the archive gets a placeholder (pyodide.worker.ts).
 function pythonFiles(): Plugin {
   return {
     name: 'python-files',
@@ -98,8 +101,7 @@ function pythonFiles(): Plugin {
     generateBundle() {
       const emit = (fileName: string, source: string | Uint8Array) =>
         this.emitFile({ type: 'asset', fileName: `pyodide/${fileName}`, source })
-      for (const file of ['pyodide.asm.mjs', 'pyodide.asm.wasm', 'pyodide-lock.json'])
-        emit(file, readFileSync(`${PYODIDE}/${file}`))
+      for (const file of PYODIDE_FILES) emit(file, readFileSync(`${PYODIDE}/${file}`))
       const text = new TextDecoder('utf-8', { fatal: true })
       const sources = Object.entries(unzipSync(readFileSync(`${PYODIDE}/python_stdlib.zip`)))
         .filter(([name]) => !name.endsWith('/'))
@@ -111,9 +113,7 @@ function pythonFiles(): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  const target: Target = mode === 'artifact' ? 'artifact' : 'pages'
-  const pages = target === 'pages'
-  const pagesPolicy = policy(PYODIDE_CDN)
+  const pages = mode !== 'artifact'
   return {
     // Relative asset paths: the same build works under /whetstone/ on GitHub Pages and on other
     // hosts.
@@ -124,15 +124,15 @@ export default defineConfig(({ mode }) => {
     // that imports it.
     worker: { format: 'es' },
     define: {
-      TARGET: JSON.stringify(target),
+      TARGET: JSON.stringify(pages ? 'pages' : 'artifact'),
       // The worker resolves it against its own file, which the build puts in assets/.
       PYODIDE_URL: JSON.stringify(pages ? PYODIDE_CDN : '../pyodide/'),
       PYTHON_LIB: JSON.stringify(PYTHON_LIB),
     },
     plugins: [
       react(),
-      contentSecurityPolicy(pages ? pagesPolicy : policy()),
-      pages ? installable(PYODIDE_CDN, pagesPolicy) : pythonFiles(),
+      contentSecurityPolicy(pages ? PAGES_POLICY : policy()),
+      pages ? installable() : pythonFiles(),
     ],
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

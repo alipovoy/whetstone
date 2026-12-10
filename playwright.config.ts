@@ -12,17 +12,17 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? 'github' : 'list',
   // The service worker would fetch Python for every test; the offline test allows it.
-  use: { serviceWorkers: 'block' },
+  use: { ...devices['Desktop Chrome'], serviceWorkers: 'block' },
   projects: [
     {
       name: 'pages',
       testIgnore: 'artifact.spec.ts',
-      use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:4173/' },
+      use: { baseURL: 'http://localhost:4173/' },
     },
     {
       name: 'artifact',
       testMatch: 'artifact.spec.ts',
-      use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:4174/' },
+      use: { baseURL: 'http://localhost:4174/' },
     },
   ],
   webServer: [server(4173), server(4174, '--mode artifact')],

@@ -73,6 +73,6 @@ if (TARGET === 'pages') {
   // every save. Without it the app still works online.
   if (import.meta.env.PROD && 'serviceWorker' in navigator)
     navigator.serviceWorker.register('./sw.js').catch(() => undefined)
-  // Asks the browser not to evict saved work when space runs low.
-  navigator.storage?.persist?.().catch(() => undefined)
 }
+// Asks the browser not to evict saved work when space runs low.
+navigator.storage?.persist?.().catch(() => undefined)
