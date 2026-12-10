@@ -8,7 +8,25 @@ const scope = self as unknown as {
   onmessage: ((event: MessageEvent<ToWorker>) => void) | null
 }
 
-const indexURL = PYODIDE_URL
+// A relative address names the build's own copy of Python.
+const indexURL = new URL(PYODIDE_URL, import.meta.url).href
+
+// A build that ships Python's files has no other packages to load.
+const STANDARD_LIBRARY_ONLY = `
+import sys
+
+class StandardLibraryOnly:
+    # Last on the path, so it sees only a top-level module that no other finder has.
+    def find_spec(self, name, path=None, target=None):
+        if path is None:
+            raise ModuleNotFoundError(
+                f"No module named '{name}'. Only Python's standard library is available here.",
+                name=name,
+            )
+
+sys.meta_path.append(StandardLibraryOnly())
+del StandardLibraryOnly
+`
 
 interface Harness {
   runCode(code: string): string
@@ -20,6 +38,7 @@ async function init(): Promise<Harness> {
   scope.postMessage({ type: 'phase', text: 'starting the Python runtime' })
   const py = await loadPyodide({ indexURL })
   lockDown()
+  if (TARGET === 'artifact') py.runPython(STANDARD_LIBRARY_ONLY)
   scope.postMessage({ type: 'phase', text: 'loading the test runner' })
   py.runPython(harness)
   return { py, runCode: py.globals.get('run_code'), runTests: py.globals.get('run_tests') }
@@ -38,9 +57,10 @@ scope.onmessage = async (event) => {
     const { py, runCode, runTests } = await ready
     const tests = message.type === 'test' ? message.tests : ''
     // A package that fails to load surfaces later as an ordinary ImportError in the user's code.
-    await py.loadPackagesFromImports(`${message.code}\n${tests}`).catch((error: unknown) => {
-      if (isFatal(error)) throw error
-    })
+    if (TARGET === 'pages')
+      await py.loadPackagesFromImports(`${message.code}\n${tests}`).catch((error: unknown) => {
+        if (isFatal(error)) throw error
+      })
     scope.postMessage({ type: 'started', id: message.id })
     const json: string =
       message.type === 'run'

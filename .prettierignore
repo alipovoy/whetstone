@@ -1,4 +1,5 @@
 dist
+dist-artifact
 coverage
 playwright-report
 test-results
