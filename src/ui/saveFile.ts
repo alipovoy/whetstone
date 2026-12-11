@@ -1,3 +1,5 @@
+import { errorText } from '@/core/errors'
+
 interface Downloads {
   save(request: { filename: string; data: string }): Promise<unknown>
 }
@@ -11,9 +13,8 @@ export async function saveFile(text: string, name: string): Promise<void> {
     try {
       await downloads.save({ filename: name, data: text })
     } catch (error) {
-      const { code, message } = error as { code?: string; message?: string }
-      if (code !== 'declined')
-        throw new Error(`The file was not saved: ${message ?? code}`, { cause: error })
+      if ((error as { code?: string }).code !== 'declined')
+        throw new Error(`The file was not saved: ${errorText(error)}`, { cause: error })
     }
     return
   }
