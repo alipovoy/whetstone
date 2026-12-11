@@ -5,7 +5,8 @@ import { builtInTopics } from '@/content'
 import { startAttempt } from '@/core/attempt'
 import { startQuiz } from '@/core/quiz'
 import { topicFromFile, type TopicRecord } from '@/core/topics'
-import { DATABASE_VERSION, openDatabase } from './database'
+import { openDatabase } from './database'
+import { DATABASE_VERSION } from './records'
 
 const [builtIn] = builtInTopics
 const problem = builtIn.problems[0]

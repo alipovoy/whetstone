@@ -21,6 +21,7 @@ import { createRoot } from 'react-dom/client'
 import { createPyodideRunner } from './runner'
 import { errorText } from './core/errors'
 import { topicFromFile } from './core/topics'
+import { openClaudeDatabase } from './storage/claudeDatabase'
 import { openDatabase } from './storage/database'
 import { App, type AppStorage } from './ui/App'
 import { applyTheme } from './ui/theme'
@@ -40,7 +41,7 @@ window.addEventListener('vite:preloadError', (event) => {
 
 async function openStorage(): Promise<AppStorage> {
   try {
-    const store = await openDatabase()
+    const store = await (TARGET === 'artifact' ? openClaudeDatabase(window.claude) : openDatabase())
     const [attempts, topics, quizzes] = await Promise.all([
       store.attempts.all(),
       store.topics.all(),

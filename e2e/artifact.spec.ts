@@ -10,7 +10,8 @@ interface SavedFile {
 }
 
 // The claude.ai host, as far as this build uses it: downloads saves what the page hands it, or
-// fails with the error a test sets.
+// fails with the error a test sets; db keeps one viewer's documents in localStorage, so they
+// outlast a reload.
 interface Host {
   error?: { code: string; message: string }
   asked: number
@@ -29,16 +30,48 @@ test.beforeEach(async ({ page }) => {
         return { status: 'saved' }
       },
     }
+    const stored = (path: string) => {
+      const text = localStorage.getItem(`db:${path}`)
+      return {
+        exists: text !== null,
+        data: () => (text === null ? undefined : JSON.parse(text)),
+        metadata: { fromCache: false },
+      }
+    }
+    const doc = (path: string): unknown => ({
+      get: async () => stored(path),
+      set: async (data: unknown) => localStorage.setItem(`db:${path}`, JSON.stringify(data)),
+      delete: async () => localStorage.removeItem(`db:${path}`),
+      acquire: async () => ({ acquired: true }),
+      onSnapshot: () => () => undefined,
+      collection: (name: string) => ({
+        get: async () => ({
+          docs: Object.keys(localStorage)
+            .filter((key) => key.startsWith(`db:${path}/${name}/`))
+            .toSorted()
+            .map((key) => stored(key.slice('db:'.length))),
+          metadata: { fromCache: false },
+        }),
+        doc: (id: string) => doc(`${path}/${name}/${id}`),
+      }),
+    })
+    const capabilities: Record<string, unknown> = {
+      downloads,
+      db: { doc },
+      user: { id: async () => 'viewer', can: async () => true },
+    }
     Object.assign(window, {
       host,
-      claude: { use: async (name: string) => (name === 'downloads' ? downloads : null) },
+      claude: { use: async (name: string) => capabilities[name] ?? null },
     })
   })
   // The host lets no fetch reach the Pyodide CDN, so Python must come from the build.
   await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort())
 })
 
-test('runs Python from its own files, and exports through the host', async ({ page }) => {
+test('runs Python from its own files, keeps work in the host, and exports through it', async ({
+  page,
+}) => {
   await page.goto('./#/coding')
   await page.getByRole('button', { name: `Start ${title}` }).click()
   await expect(page.getByText('Python is ready')).toBeVisible({ timeout: 90_000 })
@@ -61,6 +94,14 @@ test('runs Python from its own files, and exports through the host', async ({ pa
   await expect(results).toContainText(
     "No module named 'numpy'. Only Python's standard library is available here.",
   )
+
+  await page.reload()
+  await page.goto('./#/coding')
+  await expect(page.getByRole('button', { name: `Resume ${title}` })).toBeVisible()
+  const hostKeys = await page.evaluate(() => Object.keys(localStorage))
+  expect(
+    hostKeys.filter((key) => key.startsWith('db:data/users/viewer/whetstone/attempts/')),
+  ).toHaveLength(1)
 
   await page.goto('./#/settings/data')
   await page.getByRole('button', { name: 'Export to a file' }).click()
