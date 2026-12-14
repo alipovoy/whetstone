@@ -67,6 +67,14 @@ test.beforeEach(async ({ page }) => {
   await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort())
 })
 
+test('describes itself for claude.ai, after its title', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.locator('title + meta[name="claude:search"]')).toHaveAttribute(
+    'content',
+    /^Interview practice: /,
+  )
+})
+
 test('runs Python from its own files, keeps work in the host, and exports through it', async ({
   page,
 }) => {
