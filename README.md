@@ -56,25 +56,16 @@ Each push to `main` runs the checks and deploys the site to `https://<owner>.git
 
 ### claude.ai
 
-On claude.ai, Whetstone runs as an artifact for one person. Your work is kept in claude.ai's storage
-instead of the browser. Python comes with the artifact, standard library only.
+Whetstone runs as a claude.ai artifact for one person, and your work is saved on claude.ai.
 
-1. Download this repository's source.
-2. Add the folder to a Claude chat and ask it to deploy Whetstone to claude.ai. For a newer version,
-   download it and ask Claude to update Whetstone.
-3. Open the artifact Claude links to.
+1. Download this repository (Code → Download ZIP) and unzip it.
+2. Add the folder to a Claude chat and ask "Deploy Whetstone to claude.ai", or "Update Whetstone on
+   claude.ai" for a newer version.
+3. Open the link Claude gives you.
 
-Claude builds the artifact and publishes it to claude.ai. What it needs to know:
-
-- The build is `npm ci`, then `npm run build:artifact`; every file of `dist-artifact` is published.
-- Files that are not text are byte-identical copies of files from packages pinned in
-  `package-lock.json`: Pyodide's runtime and the fonts.
-- An update goes to the same artifact, titled "Whetstone", and replaces its files. Saved work
-  belongs to the artifact; a new one starts empty.
-- Capabilities: `db` and `user` keep the work, `downloads` exports it.
-
-Each release is deployed to claude.ai this way and checked there: run a problem's tests, reload, and
-export.
+Behind the scenes, Claude builds the app, checks that the files it cannot read (Python's runtime and
+the fonts) match the packages pinned in `package-lock.json`, and uploads the build. An update
+replaces the files of the same artifact, so your saved work stays.
 
 ## Licence
 
