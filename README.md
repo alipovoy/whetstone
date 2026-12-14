@@ -17,7 +17,7 @@ Works without AI and without any key. AI guidance — generation, grading, tutor
 - Your data: export everything to a file and import it into another browser. An import adds what is
   new, replaces only older copies, and runs new problems against their tests first. Reset brings
   back the built-in topics, with or without your history.
-- Appearance: light, dark or as the system, in one of nine colour schemes.
+- Appearance: light, dark or as the system, in one of nine color schemes.
 
 The site installs as an app and, after one visit, works offline, Python included. Python runs in
 your browser (Pyodide in a Web Worker). Nothing is sent to a server. Your topics, attempts and
@@ -43,6 +43,30 @@ npm run test:e2e           # browser tests against fresh builds of the site and 
 npm run build:artifact     # the claude.ai artifact, in dist-artifact
 ```
 
-## Licence
+## Deploy your own copy
+
+### GitHub Pages
+
+1. Fork this repository.
+2. In the fork's Actions tab, turn workflows on.
+3. In Settings → Pages, set Source to GitHub Actions.
+4. Run "Deploy to GitHub Pages" from the Actions tab, or push to `main`.
+
+Each push to `main` runs the checks and deploys the site to `https://<owner>.github.io/<repository>/`.
+
+### claude.ai
+
+Whetstone runs as a claude.ai artifact for one person, and your work is saved on claude.ai.
+
+1. Download this repository (Code → Download ZIP) and unzip it.
+2. Add the folder to a Claude chat and ask "Deploy Whetstone to claude.ai", or "Update Whetstone on
+   claude.ai" for a newer version.
+3. Open the link Claude gives you.
+
+Behind the scenes, Claude builds the app, checks that the files it cannot read (Python's runtime and
+the fonts) match the packages pinned in `package-lock.json`, and uploads the build. An update
+replaces the files of the same artifact, so your saved work stays.
+
+## License
 
 [MIT](LICENSE)

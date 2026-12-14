@@ -112,6 +112,22 @@ function pythonFiles(): Plugin {
   }
 }
 
+// claude.ai finds an artifact by this description, which any viewer can read.
+function searchDescription(): Plugin {
+  const content = [
+    'Interview practice: write Python solutions to coding problems, run them against tests in the',
+    'browser, take hints and grade them, or take timed multiple-choice quizzes by topic.',
+    'A code editor with test results, quiz pages and progress reports, in light or dark color',
+    'schemes. A coding interview trainer.',
+  ].join(' ')
+  return {
+    name: 'search-description',
+    // Right after the title, where claude.ai asks for it.
+    transformIndexHtml: (html) =>
+      html.replace('</title>', `</title>\n    <meta name="claude:search" content="${content}" />`),
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const pages = mode !== 'artifact'
   return {
@@ -132,7 +148,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       contentSecurityPolicy(pages ? PAGES_POLICY : policy()),
-      pages ? installable() : pythonFiles(),
+      ...(pages ? [installable()] : [pythonFiles(), searchDescription()]),
     ],
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
