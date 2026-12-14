@@ -61,12 +61,12 @@
       {
         "id": "dynamic-programming",
         "name": "Dynamic programming",
-        "group": "Optimisation"
+        "group": "Optimization"
       },
       {
         "id": "greedy",
         "name": "Greedy choice",
-        "group": "Optimisation"
+        "group": "Optimization"
       }
     ]
   },
@@ -357,7 +357,7 @@
         }
       ],
       "starter_code": "def count_groups(n, links):\n    \"\"\"Return the number of connected groups among nodes 0 to n - 1.\"\"\"\n    pass",
-      "reference_solution": "def count_groups(n, links):\n    \"\"\"Return the number of connected groups among nodes 0 to n - 1.\"\"\"\n    neighbours = [[] for _ in range(n)]\n    for a, b in links:\n        neighbours[a].append(b)\n        neighbours[b].append(a)\n    seen = [False] * n\n    groups = 0\n    for start in range(n):\n        if seen[start]:\n            continue\n        groups += 1\n        seen[start] = True\n        stack = [start]\n        while stack:\n            for other in neighbours[stack.pop()]:\n                if not seen[other]:\n                    seen[other] = True\n                    stack.append(other)\n    return groups",
+      "reference_solution": "def count_groups(n, links):\n    \"\"\"Return the number of connected groups among nodes 0 to n - 1.\"\"\"\n    neighbors = [[] for _ in range(n)]\n    for a, b in links:\n        neighbors[a].append(b)\n        neighbors[b].append(a)\n    seen = [False] * n\n    groups = 0\n    for start in range(n):\n        if seen[start]:\n            continue\n        groups += 1\n        seen[start] = True\n        stack = [start]\n        while stack:\n            for other in neighbors[stack.pop()]:\n                if not seen[other]:\n                    seen[other] = True\n                    stack.append(other)\n    return groups",
       "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"A group of three and a group of two.\"\"\"\n    assert count_groups(5, [[0, 1], [1, 2], [3, 4]]) == 2\n\n\ndef test_example_2():\n    \"\"\"No links: every node is its own group.\"\"\"\n    assert count_groups(3, []) == 3\n\n\ndef test_one_node():\n    \"\"\"A single node is one group.\"\"\"\n    assert count_groups(1, []) == 1\n\n\ndef test_cycle():\n    \"\"\"A ring of links is still one group.\"\"\"\n    assert count_groups(4, [[0, 1], [1, 2], [2, 3], [3, 0]]) == 1\n\n\ndef test_repeats_and_loops():\n    \"\"\"Repeated links and a node linked to itself.\"\"\"\n    assert count_groups(3, [[0, 1], [1, 0], [2, 2]]) == 2\n\n\ndef test_long_chain():\n    \"\"\"100,000 nodes in one chain.\"\"\"\n    links = [[i, i + 1] for i in range(99999)]\n    assert count_groups(100000, links) == 1\n\n\ndef test_many_pairs():\n    \"\"\"50,000 separate pairs.\"\"\"\n    links = [[i, i + 1] for i in range(0, 100000, 2)]\n    assert count_groups(100000, links) == 50000",
       "visible_tests": [
         "test_example_1",
@@ -365,8 +365,8 @@
       ],
       "hints": [
         "Starting from one node, how do you find everything in its group?",
-        "Build a neighbour list per node. Go through the nodes; each one not yet seen starts a new group, and a depth-first search from it marks the whole group as seen.",
-        "Use an explicit stack instead of recursion: push the start, pop a node, push its unseen neighbours after marking them. Every node and link is handled once: O(n + links)."
+        "Build a neighbor list per node. Go through the nodes; each one not yet seen starts a new group, and a depth-first search from it marks the whole group as seen.",
+        "Use an explicit stack instead of recursion: push the start, pop a node, push its unseen neighbors after marking them. Every node and link is handled once: O(n + links)."
       ],
       "summary": "Count the connected groups of a graph with an iterative depth-first search",
       "source": "built-in"
@@ -594,8 +594,8 @@
       ],
       "hints": [
         "Links take different times, so the fewest links is not the fastest path. Which node is it safe to settle next?",
-        "The node with the smallest known arrival time among those not settled yet can not be reached any sooner, since every link takes 0 or more minutes. Settle it and update its neighbours: Dijkstra's algorithm.",
-        "Keep a min-heap of (time, node). Pop the smallest; skip it if the node is settled, else record its time and push (time + minutes, neighbour) for each link. The answer is the largest arrival time. O((n + links) log n)."
+        "The node with the smallest known arrival time among those not settled yet can not be reached any sooner, since every link takes 0 or more minutes. Settle it and update its neighbors: Dijkstra's algorithm.",
+        "Keep a min-heap of (time, node). Pop the smallest; skip it if the node is settled, else record its time and push (time + minutes, neighbor) for each link. The answer is the largest arrival time. O((n + links) log n)."
       ],
       "summary": "Find the latest arrival of a signal with Dijkstra's algorithm",
       "source": "built-in"
@@ -817,7 +817,7 @@
         1
       ],
       "explanation": "Both are about contiguous stretches whose state can be updated as an end moves forward:\na set of characters, a running sum. Pairs need not be adjacent, and the median is about\nthe whole list, not a stretch.",
-      "summary": "Recognising problems that suit a sliding window",
+      "summary": "Recognizing problems that suit a sliding window",
       "source": "built-in"
     },
     {
@@ -943,7 +943,7 @@
       "answers": [
         0
       ],
-      "explanation": "Each call waits for the next, so frames pile up until the runtime stops with a stack\noverflow or a recursion limit error. Every recursive call must move towards a base case.",
+      "explanation": "Each call waits for the next, so frames pile up until the runtime stops with a stack\noverflow or a recursion limit error. Every recursive call must move toward a base case.",
       "summary": "Recursion without a reachable base case",
       "source": "built-in"
     },
@@ -993,7 +993,7 @@
       "answers": [
         0
       ],
-      "explanation": "Several neighbours can each add the same unmarked node before it is taken out. The first\ncopy out still has the right distance, but the queue can grow far beyond the number of\nnodes. Mark nodes when you add them.",
+      "explanation": "Several neighbors can each add the same unmarked node before it is taken out. The first\ncopy out still has the right distance, but the queue can grow far beyond the number of\nnodes. Mark nodes when you add them.",
       "summary": "Why breadth-first search marks nodes when it queues them",
       "source": "built-in"
     },
@@ -1335,7 +1335,7 @@
       ],
       "wordings": [
         {
-          "text": "The edit distance of strings of lengths m and n fills a table of (m + 1) × (n + 1) cells, each from its neighbours above, to the left, and above-left. What does it cost when only two rows are kept?",
+          "text": "The edit distance of strings of lengths m and n fills a table of (m + 1) × (n + 1) cells, each from its neighbors above, to the left, and above-left. What does it cost when only two rows are kept?",
           "options": [
             "O(m · n) time and O(n) memory",
             "O(m + n) time and O(n) memory",

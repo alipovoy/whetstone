@@ -40,8 +40,6 @@ export function useRecords<T extends Stored>(
         if (next && next !== current) put(next)
       },
       remove,
-      // Every record, as it is by now.
-      clear: () => remove(...latest.current.map((r) => r.id)),
     }
   }, [store, onError])
   return [list, change] as const

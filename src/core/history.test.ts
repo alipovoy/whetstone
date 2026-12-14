@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Topic } from '@/content/schema'
-import { makeProblem } from '@/test-fixtures'
+import { makeProblem, makeQuestion } from '@/test-fixtures'
 import { gradeAttempt, startAttempt } from './attempt'
-import { HISTORY_STATUSES, historyEntries } from './history'
+import { HISTORY_STATUSES, historyEntries, outdatedWork } from './history'
+import { startQuiz } from './quiz'
 import { applicableFilter, filterEntries } from './problems'
 
 const topic: Topic = {
@@ -58,5 +59,68 @@ describe('historyEntries', () => {
     expect(applicableFilter({ status: 'solved' }, entries, HISTORY_STATUSES)).toEqual({
       status: 'solved',
     })
+  })
+})
+
+describe('outdatedWork', () => {
+  // As the built-in topic was, with a concept the content has since retired.
+  const older: Topic = {
+    id: 'object-oriented-design',
+    name: 'Object-oriented design',
+    concepts: [
+      { id: 'behavioural-patterns', name: 'Behavioural patterns', group: 'Patterns' },
+      { id: 'classes', name: 'Classes', group: 'Basics' },
+    ],
+  }
+  const current: Topic = {
+    ...older,
+    concepts: [
+      { id: 'behavioral-patterns', name: 'Behavioral patterns', group: 'Patterns' },
+      { id: 'classes', name: 'Classes', group: 'Basics' },
+    ],
+  }
+  const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
+  const solved = (n: number, on: Topic, concepts: string[]) => {
+    const asked = makeProblem({ id: `p${n}`, concepts })
+    return gradeAttempt(
+      startAttempt(id(n), on.id, asked, 'x', 1),
+      on,
+      asked,
+      { tests: [{ name: 'test_a', doc: '', passed: true, stdout: '' }], loaded: true },
+      2,
+    )
+  }
+  const quiz = (n: number, on: Topic, concepts: string[]) =>
+    startQuiz(
+      id(n),
+      {
+        questions: [{ topic: on, question: makeQuestion({ id: `q${n}`, concepts }) }],
+        timed: false,
+      },
+      1,
+    )
+
+  it('finds work that names a retired concept its topic no longer has', () => {
+    const attempts = [
+      solved(1, older, ['behavioural-patterns']),
+      solved(2, older, ['classes']),
+      startAttempt(id(3), older.id, makeProblem({ concepts: ['behavioural-patterns'] }), 'x', 1),
+    ]
+    const quizzes = [
+      quiz(4, older, ['classes', 'behavioural-patterns']),
+      quiz(5, older, ['classes']),
+    ]
+    expect(outdatedWork([current], attempts, quizzes)).toEqual({
+      attempts: [id(1)],
+      quizzes: [id(4)],
+    })
+  })
+
+  it('keeps work current while its topic has the concept, and in other topics', () => {
+    const attempts = [solved(1, older, ['behavioural-patterns'])]
+    const own: Topic = { ...older, id: 'own' }
+    const quizzes = [quiz(2, own, ['behavioural-patterns'])]
+    expect(outdatedWork([older], attempts, quizzes)).toEqual({ attempts: [], quizzes: [] })
+    expect(outdatedWork([current], [], quizzes)).toEqual({ attempts: [], quizzes: [] })
   })
 })

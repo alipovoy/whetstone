@@ -11,7 +11,7 @@ const STILL_STEPS = 40
 const glyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)]
 
 // Falling glyphs behind the content of its parent: a bright head, and a trail in the canvas's
-// own colour.
+// own color.
 export function DigitalRain() {
   const ref = useRef<HTMLCanvasElement>(null)
 
@@ -27,12 +27,12 @@ export function DigitalRain() {
     let head = ''
 
     const step = () => {
-      // Fades what is drawn towards transparent, so the parent's background shows through.
+      // Fades what is drawn toward transparent, so the parent's background shows through.
       context.globalCompositeOperation = 'destination-out'
       context.fillStyle = 'rgba(0, 0, 0, 0.12)'
       context.fillRect(0, 0, width, height)
       context.globalCompositeOperation = 'source-over'
-      // The cell each head leaves is redrawn in the trail colour, then every head moves on.
+      // The cell each head leaves is redrawn in the trail color, then every head moves on.
       context.fillStyle = trail
       context.globalAlpha = TRAIL_ALPHA
       drops.forEach((drop, column) => {

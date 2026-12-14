@@ -22,7 +22,7 @@ import {
 } from './appTesting'
 
 describe('App', () => {
-  it('lists the problems, opens one on Start with its statement sanitised, and warms up Python', async () => {
+  it('lists the problems, opens one on Start with its statement sanitized, and warms up Python', async () => {
     const runner = fakeRunner()
     renderApp(runner)
     expect(runner.warmUp).toHaveBeenCalled()
@@ -179,7 +179,7 @@ describe('App', () => {
     await userEvent.click(mainLink('Coding problems'))
     expect(problemRow('Second problem')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'Whetstone' }))
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Practise')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Practice')
     expect(window.location.hash).toBe('#/')
   })
 

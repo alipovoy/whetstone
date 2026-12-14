@@ -11,9 +11,10 @@ import {
   type ToCheck,
 } from '@/core/backup'
 import { errorText } from '@/core/errors'
+import { outdatedWork, type WorkIds } from '@/core/history'
 import { topicFromFile, type TopicRecord } from '@/core/topics'
 import { checkProblem, type Check } from './check'
-import { plural } from './format'
+import { plural, workCount } from './format'
 import { useHold } from './route'
 import { appearance } from './theme'
 import { ask } from './Ask'
@@ -23,7 +24,8 @@ interface Props {
   saved: Saved
   runner: Check
   onImport: (plan: ImportPlan) => void
-  onReset: (builtIns: TopicRecord[], eraseHistory: boolean) => void
+  // The history listed in erased goes with the reset.
+  onReset: (builtIns: TopicRecord[], erased: WorkIds) => void
 }
 
 interface Preview {
@@ -115,7 +117,7 @@ export function DataPage({ saved, runner, onImport, onReset }: Props) {
         </h2>
         <p className="text-body-secondary">
           Saves {plural(saved.topics.length, 'topic')}, {plural(saved.attempts.length, 'attempt')},{' '}
-          {plural(saved.quizzes.length, 'quiz', 'quizzes')}, the theme and the colour scheme to a
+          {plural(saved.quizzes.length, 'quiz', 'quizzes')}, the theme and the color scheme to a
           file.
         </p>
         <Button onClick={exportFile}>Export to a file</Button>
@@ -191,7 +193,7 @@ export function DataPage({ saved, runner, onImport, onReset }: Props) {
               </>
             )}
             {restyles(preview.plan) && (
-              <p>The theme and the colour scheme are set as in the file.</p>
+              <p>The theme and the color scheme are set as in the file.</p>
             )}
             {STORES.some(({ key }) => count(preview.plan[key]) > 0) || restyles(preview.plan) ? (
               <div className="d-flex gap-2">
@@ -219,18 +221,28 @@ function ResetPanel({ saved, onReset }: Pick<Props, 'saved' | 'onReset'>) {
     setResult(null)
     try {
       const { builtInTopics } = await import('@/content')
-      const { attempts, quizzes } = saved
-      const history =
-        attempts.length + quizzes.length > 0
-          ? ` ${plural(attempts.length, 'attempt')} and ${plural(quizzes.length, 'quiz', 'quizzes')} ${erase ? 'are erased.' : 'are kept.'}`
-          : ''
-      const question = `Replace ${plural(saved.topics.length, 'topic')}, your own included, with the ${plural(builtInTopics.length, 'built-in topic')}?${history}`
-      if (!(await ask(question, 'Reset'))) return
       const now = Date.now()
-      onReset(
-        builtInTopics.map((file) => topicFromFile(file, now)),
-        erase,
-      )
+      const builtIns = builtInTopics.map((file) => topicFromFile(file, now))
+      const { attempts, quizzes } = saved
+      const ids = <T extends { id: string }>(records: T[]) => records.map((r) => r.id)
+      const erased = erase
+        ? { attempts: ids(attempts), quizzes: ids(quizzes) }
+        : outdatedWork(builtIns, attempts, quizzes)
+      const are = (n: number) => (n === 1 ? 'is' : 'are')
+      const keptAttempts = attempts.length - erased.attempts.length
+      const keptQuizzes = quizzes.length - erased.quizzes.length
+      const keptCount = keptAttempts + keptQuizzes
+      const kept = keptCount
+        ? ` ${workCount(keptAttempts, keptQuizzes)} ${are(keptCount)} kept.`
+        : ''
+      const goneCount = erased.attempts.length + erased.quizzes.length
+      const why = erase ? '' : ' made for older built-in topics'
+      const gone = goneCount
+        ? ` ${workCount(erased.attempts.length, erased.quizzes.length)}${why} ${are(goneCount)} erased.`
+        : ''
+      const question = `Replace ${plural(saved.topics.length, 'topic')}, your own included, with the ${plural(builtIns.length, 'built-in topic')}?${kept}${gone}`
+      if (!(await ask(question, 'Reset'))) return
+      onReset(builtIns, erased)
       setResult({
         ok: true,
         text: erase

@@ -42,7 +42,7 @@ export function dismiss(): void {
 export function AskDialog() {
   const { question, action, open, answer } = useSyncExternalStore(subscribe, () => asked)
   const titleId = useId()
-  // Inside the app, so the dialog takes the section's colours.
+  // Inside the app, so the dialog takes the section's colors.
   const here = useRef<HTMLDivElement>(null)
   return (
     <div ref={here}>

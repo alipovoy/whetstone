@@ -114,7 +114,7 @@ describe('Topics', () => {
     expect(screen.getByRole('heading', { name: /Reverse words/ })).toBeInTheDocument()
   })
 
-  it('adds only the ticked problems that pass, and says why the others fail', async () => {
+  it('adds only the selected problems that pass, and says why the others fail', async () => {
     const runner = fakeRunner()
     runner.test
       .mockResolvedValueOnce(allPass)
@@ -445,7 +445,7 @@ describe('Topics', () => {
     await userEvent.click(screen.getByRole('switch', { name: 'Enabled' }))
     await userEvent.click(mainLink('Coding problems'))
     expect(screen.queryByRole('listitem', { name: 'First problem' })).toBeNull()
-    expect(screen.getByText(/No problems to practise/)).toBeInTheDocument()
+    expect(screen.getByText(/No problems to practice/)).toBeInTheDocument()
 
     await openTopic('Renamed')
     await userEvent.click(screen.getByRole('button', { name: 'Delete topic' }))

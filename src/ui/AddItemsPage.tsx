@@ -44,7 +44,7 @@ interface Checked<T> {
   draft: Draft<T>
   // Errors of the kind's own check, for an item that reads.
   errors: string[]
-  ticked: boolean
+  selected: boolean
 }
 
 function AddItems<T>({
@@ -118,7 +118,7 @@ function AddItems<T>({
       const results: Checked<T>[] = []
       for (const draft of drafts) {
         const errors = draft.ok && kind.check ? await kind.check(runner, draft.item) : []
-        results.push({ draft, errors, ticked: draft.ok && errors.length === 0 })
+        results.push({ draft, errors, selected: draft.ok && errors.length === 0 })
       }
       setChecked(results)
     } catch (e) {
@@ -128,12 +128,12 @@ function AddItems<T>({
     }
   }
 
-  const ticked = (checked ?? []).filter((c) => c.ticked)
+  const selected = (checked ?? []).filter((c) => c.selected)
   function add() {
     if (!record) return
     const added = kind.add(
       record,
-      ticked.map((c) => c.draft.raw),
+      selected.map((c) => c.draft.raw),
       () => crypto.randomUUID(),
     )
     if (added.ok) {
@@ -227,14 +227,14 @@ function AddItems<T>({
                 number={i + 1}
                 onTick={(on) =>
                   setChecked(
-                    (all) => all && all.map((x, j) => (j === i ? { ...x, ticked: on } : x)),
+                    (all) => all && all.map((x, j) => (j === i ? { ...x, selected: on } : x)),
                   )
                 }
               />
             ))}
           </ul>
-          <Button disabled={ticked.length === 0} onClick={add}>
-            Add {plural(ticked.length, noun)}
+          <Button disabled={selected.length === 0} onClick={add}>
+            Add {plural(selected.length, noun)}
           </Button>
         </section>
       )}
@@ -253,7 +253,7 @@ interface RowProps<T> {
 function DraftRow<T>({
   kind,
   record,
-  checked: { draft, errors, ticked },
+  checked: { draft, errors, selected },
   number,
   onTick,
 }: RowProps<T>) {
@@ -265,7 +265,7 @@ function DraftRow<T>({
       <Form.Check
         id={`draft-${number}`}
         label={title}
-        checked={ticked}
+        checked={selected}
         disabled={!passes}
         onChange={(e) => onTick(e.target.checked)}
       />

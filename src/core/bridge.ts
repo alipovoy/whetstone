@@ -56,7 +56,7 @@ const QUESTION = {
   difficulty: 'Easy',
   wordings: [
     {
-      text: 'Moving one index from each end of a list towards the middle finds a pair with a given sum. What must be true of the list?',
+      text: 'Moving one index from each end of a list toward the middle finds a pair with a given sum. What must be true of the list?',
       options: ['It is sorted', 'It has no repeated values', 'It holds only positive numbers'],
     },
   ],
@@ -76,15 +76,15 @@ export function problemRequest(
   return [
     ...ask(order, topic, 'Python coding interview problem', 'problem'),
     ...interview(order, [
-      '- Set each problem in a realistic situation and never name the technique in its title or statement: recognising it is part of the task.',
-      '- Practise the topic itself: a language topic gets tasks on its features and standard library, an algorithms topic gets algorithm tasks.',
+      '- Set each problem in a realistic situation and never name the technique in its title or statement: recognizing it is part of the task.',
+      '- Practice the topic itself: a language topic gets tasks on its features and standard library, an algorithms topic gets algorithm tasks.',
       '- A statement may leave details to infer from its examples, as an interviewer would; the tests stay exact.',
       '- Avoid the best-known textbook problems, and give each problem its own setting and angle.',
     ]),
     ...specialRequest(order),
     ...shape('problems', PROBLEM),
     'Rules:',
-    `- \`concepts\` lists the 1 to ${MAX_CONCEPTS} different ideas the problem practises. Reuse an existing concept when it fits; otherwise add a new one, with its area as \`group\`.`,
+    `- \`concepts\` lists the 1 to ${MAX_CONCEPTS} different ideas the problem practices. Reuse an existing concept when it fits; otherwise add a new one, with its area as \`group\`.`,
     '- `difficulty` is Easy, Medium or Hard. `statement` is Markdown.',
     '- `tests` is a Python module: it imports from `solution` and defines functions named `test_*`, each with a one-line docstring and plain `assert`s. There is no pytest: `with raises(SomeError) as caught:` checks that a block raises, and `caught.value` is the error.',
     '- `visible_tests` names some of the tests; at least one test stays hidden.',
@@ -104,7 +104,7 @@ export function questionRequest(
     ...(order.count > 1 ? ['Mix single and multiple choice.'] : []),
     ...interview(order, [
       '- Ask how things behave rather than what they are called: what a short snippet prints or returns, which edge case breaks it, which of two ways is right and why.',
-      '- Practise the specifics of the topic, the details an interviewer probes.',
+      '- Practice the specifics of the topic, the details an interviewer probes.',
       '- Avoid the best-known trivia, and give each question its own angle.',
     ]),
     ...specialRequest(order),

@@ -1,4 +1,4 @@
-/* Whetstone look: tinted neutrals and one accent per colour scheme, applied through Bootstrap's
+/* Whetstone look: tinted neutrals and one accent per color scheme, applied through Bootstrap's
    CSS variables. Bootstrap hard-codes its blue in a few components; those are restyled below. */
 
 :root,
@@ -53,7 +53,7 @@
   --bs-code-color: var(--ws-accent-strong);
 }
 
-/* Colour schemes; every pair of text and background meets WCAG AA. */
+/* Color schemes; every pair of text and background meets WCAG AA. */
 :root,
 [data-ws-scheme='slate'][data-bs-theme='light'],
 [data-ws-scheme='rainbow'][data-bs-theme='light'] {
@@ -208,7 +208,7 @@
   --bs-primary-border-subtle: #1f6a3c;
 }
 /* Matrix: green phosphor on tube glass in dark, ink on green-bar listing paper in light. Text is one
-   hue at several strengths, as on a monochrome terminal; the difficulty colours are the exception. */
+   hue at several strengths, as on a monochrome terminal; the difficulty colors are the exception. */
 [data-ws-scheme^='matrix'] {
   --ws-radius: 2px;
   --ws-radius-panel: 3px;
@@ -1223,7 +1223,7 @@ a[aria-disabled='true'] {
   align-items: center;
   gap: 0.5rem 0.75rem;
 }
-/* A key hint inside a button, in the button's own colours. */
+/* A key hint inside a button, in the button's own colors. */
 .ws-key {
   margin-left: 0.35em;
   padding: 0;

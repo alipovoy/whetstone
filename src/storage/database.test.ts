@@ -222,7 +222,7 @@ describe('openDatabase', () => {
     let checksum = 0
     for (const char of JSON.stringify(builtInTopics))
       checksum = (checksum * 31 + char.charCodeAt(0)) | 0
-    expect(`${DATABASE_VERSION} ${checksum}`).toBe('10 621461364')
+    expect(`${DATABASE_VERSION} ${checksum}`).toBe('11 -250113831')
   })
 
   it('gives stored questions a difficulty of Easy', async () => {

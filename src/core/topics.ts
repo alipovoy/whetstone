@@ -86,7 +86,7 @@ export const byCreation = (records: TopicRecord[]): TopicRecord[] =>
 // Records are replaced, not changed in place, so each is read once.
 const servedFiles = new WeakMap<TopicRecord, TopicFile>()
 
-// The topic as practised: only the items that follow the current rules.
+// The topic as practiced: only the items that follow the current rules.
 export function served(record: TopicRecord): TopicFile {
   let file = servedFiles.get(record)
   if (!file) {

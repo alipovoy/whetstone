@@ -29,24 +29,24 @@
         "group": "Patterns"
       },
       {
-        "id": "behavioural-patterns",
-        "name": "Behavioural patterns",
+        "id": "behavioral-patterns",
+        "name": "Behavioral patterns",
         "group": "Patterns"
       },
       {
         "id": "domain-classes",
         "name": "Classes for a domain",
-        "group": "Modelling"
+        "group": "Modeling"
       },
       {
         "id": "state-machines",
         "name": "State machines",
-        "group": "Modelling"
+        "group": "Modeling"
       },
       {
         "id": "value-objects",
         "name": "Immutability and value objects",
-        "group": "Modelling"
+        "group": "Modeling"
       }
     ]
   },
@@ -105,7 +105,7 @@
       "wordings": [
         {
           "title": "Order states",
-          "statement": "Write a class `Order`. A new order is in the state `\"created\"`. These actions move it\nfrom one state to another:\n\n- `\"pay\"`: from `\"created\"` to `\"paid\"`\n- `\"ship\"`: from `\"paid\"` to `\"shipped\"`\n- `\"deliver\"`: from `\"shipped\"` to `\"delivered\"`\n- `\"cancel\"`: from `\"created\"` or `\"paid\"` to `\"cancelled\"`\n\nMethods:\n\n- `state()` returns the current state.\n- `can(action)` returns `true` when the action is allowed in the current state.\n- `apply(action)` makes the move and returns `true`. When the action is not allowed, it\n  returns `false` and the state stays.\n- `history()` returns the list of states the order has been in, oldest first, starting\n  with `\"created\"`. Changing the returned list does not change the order.\n\nAny other action name is never allowed.",
+          "statement": "Write a class `Order`. A new order is in the state `\"created\"`. These actions move it\nfrom one state to another:\n\n- `\"pay\"`: from `\"created\"` to `\"paid\"`\n- `\"ship\"`: from `\"paid\"` to `\"shipped\"`\n- `\"deliver\"`: from `\"shipped\"` to `\"delivered\"`\n- `\"cancel\"`: from `\"created\"` or `\"paid\"` to `\"canceled\"`\n\nMethods:\n\n- `state()` returns the current state.\n- `can(action)` returns `true` when the action is allowed in the current state.\n- `apply(action)` makes the move and returns `true`. When the action is not allowed, it\n  returns `false` and the state stays.\n- `history()` returns the list of states the order has been in, oldest first, starting\n  with `\"created\"`. Changing the returned list does not change the order.\n\nAny other action name is never allowed.",
           "examples": [
             {
               "input": "Order(), then apply(\"pay\"), apply(\"deliver\"), apply(\"ship\"), state()",
@@ -114,7 +114,7 @@
             },
             {
               "input": "Order(), then apply(\"cancel\"), apply(\"pay\"), history()",
-              "output": "true, false, [\"created\", \"cancelled\"]"
+              "output": "true, false, [\"created\", \"canceled\"]"
             }
           ],
           "constraints": [
@@ -123,8 +123,8 @@
         }
       ],
       "starter_code": "class Order:\n    def state(self):\n        pass\n\n    def can(self, action):\n        pass\n\n    def apply(self, action):\n        pass\n\n    def history(self):\n        pass",
-      "reference_solution": "MOVES = {\n    ('created', 'pay'): 'paid',\n    ('paid', 'ship'): 'shipped',\n    ('shipped', 'deliver'): 'delivered',\n    ('created', 'cancel'): 'cancelled',\n    ('paid', 'cancel'): 'cancelled',\n}\n\n\nclass Order:\n    def __init__(self):\n        self._states = ['created']\n\n    def state(self):\n        return self._states[-1]\n\n    def can(self, action):\n        return (self.state(), action) in MOVES\n\n    def apply(self, action):\n        if not self.can(action):\n            return False\n        self._states.append(MOVES[self.state(), action])\n        return True\n\n    def history(self):\n        return list(self._states)",
-      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"A paid order is shipped before it is delivered.\"\"\"\n    order = Order()\n    assert order.apply('pay') is True\n    assert order.apply('deliver') is False\n    assert order.apply('ship') is True\n    assert order.state() == 'shipped'\n\n\ndef test_example_2():\n    \"\"\"A cancelled order cannot be paid.\"\"\"\n    order = Order()\n    assert order.apply('cancel') is True\n    assert order.apply('pay') is False\n    assert order.history() == ['created', 'cancelled']\n\n\ndef test_new_order():\n    \"\"\"A new order is created and has only that state.\"\"\"\n    order = Order()\n    assert order.state() == 'created'\n    assert order.history() == ['created']\n\n\ndef test_full_path():\n    \"\"\"Pay, ship and deliver in order.\"\"\"\n    order = Order()\n    for action in ['pay', 'ship', 'deliver']:\n        assert order.apply(action) is True\n    assert order.state() == 'delivered'\n    assert order.history() == ['created', 'paid', 'shipped', 'delivered']\n\n\ndef test_can_does_not_move():\n    \"\"\"can() answers without changing the state.\"\"\"\n    order = Order()\n    assert order.can('pay') is True\n    assert order.can('ship') is False\n    assert order.state() == 'created'\n    assert order.history() == ['created']\n\n\ndef test_cancel_after_payment():\n    \"\"\"A paid order can still be cancelled.\"\"\"\n    order = Order()\n    order.apply('pay')\n    assert order.apply('cancel') is True\n    assert order.history() == ['created', 'paid', 'cancelled']\n\n\ndef test_no_cancel_after_shipping():\n    \"\"\"A shipped or delivered order cannot be cancelled.\"\"\"\n    order = Order()\n    order.apply('pay')\n    order.apply('ship')\n    assert order.can('cancel') is False\n    assert order.apply('cancel') is False\n    order.apply('deliver')\n    assert order.apply('cancel') is False\n    assert order.state() == 'delivered'\n\n\ndef test_final_states():\n    \"\"\"No action is allowed after delivery or cancellation.\"\"\"\n    delivered = Order()\n    for action in ['pay', 'ship', 'deliver']:\n        delivered.apply(action)\n    cancelled = Order()\n    cancelled.apply('cancel')\n    for order in [delivered, cancelled]:\n        for action in ['pay', 'ship', 'deliver', 'cancel']:\n            assert order.can(action) is False\n            assert order.apply(action) is False\n\n\ndef test_repeated_action():\n    \"\"\"Paying twice fails the second time.\"\"\"\n    order = Order()\n    assert order.apply('pay') is True\n    assert order.apply('pay') is False\n    assert order.history() == ['created', 'paid']\n\n\ndef test_unknown_action():\n    \"\"\"An unknown action is never allowed.\"\"\"\n    order = Order()\n    assert order.can('refund') is False\n    assert order.apply('refund') is False\n    assert order.state() == 'created'\n\n\ndef test_history_is_a_copy():\n    \"\"\"Changing the returned history leaves the order as it was.\"\"\"\n    order = Order()\n    order.history().append('paid')\n    assert order.history() == ['created']\n    assert order.state() == 'created'\n\n\ndef test_orders_are_separate():\n    \"\"\"Two orders keep their own states.\"\"\"\n    first = Order()\n    second = Order()\n    first.apply('pay')\n    assert second.state() == 'created'\n    assert second.history() == ['created']",
+      "reference_solution": "MOVES = {\n    ('created', 'pay'): 'paid',\n    ('paid', 'ship'): 'shipped',\n    ('shipped', 'deliver'): 'delivered',\n    ('created', 'cancel'): 'canceled',\n    ('paid', 'cancel'): 'canceled',\n}\n\n\nclass Order:\n    def __init__(self):\n        self._states = ['created']\n\n    def state(self):\n        return self._states[-1]\n\n    def can(self, action):\n        return (self.state(), action) in MOVES\n\n    def apply(self, action):\n        if not self.can(action):\n            return False\n        self._states.append(MOVES[self.state(), action])\n        return True\n\n    def history(self):\n        return list(self._states)",
+      "tests": "from solution import *\n\n\ndef test_example_1():\n    \"\"\"A paid order is shipped before it is delivered.\"\"\"\n    order = Order()\n    assert order.apply('pay') is True\n    assert order.apply('deliver') is False\n    assert order.apply('ship') is True\n    assert order.state() == 'shipped'\n\n\ndef test_example_2():\n    \"\"\"A canceled order cannot be paid.\"\"\"\n    order = Order()\n    assert order.apply('cancel') is True\n    assert order.apply('pay') is False\n    assert order.history() == ['created', 'canceled']\n\n\ndef test_new_order():\n    \"\"\"A new order is created and has only that state.\"\"\"\n    order = Order()\n    assert order.state() == 'created'\n    assert order.history() == ['created']\n\n\ndef test_full_path():\n    \"\"\"Pay, ship and deliver in order.\"\"\"\n    order = Order()\n    for action in ['pay', 'ship', 'deliver']:\n        assert order.apply(action) is True\n    assert order.state() == 'delivered'\n    assert order.history() == ['created', 'paid', 'shipped', 'delivered']\n\n\ndef test_can_does_not_move():\n    \"\"\"can() answers without changing the state.\"\"\"\n    order = Order()\n    assert order.can('pay') is True\n    assert order.can('ship') is False\n    assert order.state() == 'created'\n    assert order.history() == ['created']\n\n\ndef test_cancel_after_payment():\n    \"\"\"A paid order can still be canceled.\"\"\"\n    order = Order()\n    order.apply('pay')\n    assert order.apply('cancel') is True\n    assert order.history() == ['created', 'paid', 'canceled']\n\n\ndef test_no_cancel_after_shipping():\n    \"\"\"A shipped or delivered order cannot be canceled.\"\"\"\n    order = Order()\n    order.apply('pay')\n    order.apply('ship')\n    assert order.can('cancel') is False\n    assert order.apply('cancel') is False\n    order.apply('deliver')\n    assert order.apply('cancel') is False\n    assert order.state() == 'delivered'\n\n\ndef test_final_states():\n    \"\"\"No action is allowed after delivery or cancellation.\"\"\"\n    delivered = Order()\n    for action in ['pay', 'ship', 'deliver']:\n        delivered.apply(action)\n    canceled = Order()\n    canceled.apply('cancel')\n    for order in [delivered, canceled]:\n        for action in ['pay', 'ship', 'deliver', 'cancel']:\n            assert order.can(action) is False\n            assert order.apply(action) is False\n\n\ndef test_repeated_action():\n    \"\"\"Paying twice fails the second time.\"\"\"\n    order = Order()\n    assert order.apply('pay') is True\n    assert order.apply('pay') is False\n    assert order.history() == ['created', 'paid']\n\n\ndef test_unknown_action():\n    \"\"\"An unknown action is never allowed.\"\"\"\n    order = Order()\n    assert order.can('refund') is False\n    assert order.apply('refund') is False\n    assert order.state() == 'created'\n\n\ndef test_history_is_a_copy():\n    \"\"\"Changing the returned history leaves the order as it was.\"\"\"\n    order = Order()\n    order.history().append('paid')\n    assert order.history() == ['created']\n    assert order.state() == 'created'\n\n\ndef test_orders_are_separate():\n    \"\"\"Two orders keep their own states.\"\"\"\n    first = Order()\n    second = Order()\n    first.apply('pay')\n    assert second.state() == 'created'\n    assert second.history() == ['created']",
       "visible_tests": [
         "test_example_1",
         "test_example_2"
@@ -140,7 +140,7 @@
     {
       "id": "event-bus",
       "concepts": [
-        "behavioural-patterns",
+        "behavioral-patterns",
         "encapsulation-and-interfaces"
       ],
       "difficulty": "Medium",
@@ -182,7 +182,7 @@
     {
       "id": "undo-editor",
       "concepts": [
-        "behavioural-patterns"
+        "behavioral-patterns"
       ],
       "difficulty": "Medium",
       "language": "python",
@@ -348,7 +348,7 @@
         0
       ],
       "explanation": "The class has three reasons to change: pricing rules, layout and delivery. Splitting it\ninto a calculator, a renderer and a sender lets each change, and be tested, on its own.",
-      "summary": "Recognising a class with several responsibilities",
+      "summary": "Recognizing a class with several responsibilities",
       "source": "built-in"
     },
     {
@@ -448,7 +448,7 @@
       "answers": [
         0
       ],
-      "explanation": "An adapter makes an existing interface fit the one a client expects. A decorator keeps\nthe same interface and adds behaviour; a facade gives a simple interface to several\nparts; a proxy stands in for an object with the same interface.",
+      "explanation": "An adapter makes an existing interface fit the one a client expects. A decorator keeps\nthe same interface and adds behavior; a facade gives a simple interface to several\nparts; a proxy stands in for an object with the same interface.",
       "summary": "Fitting one interface to another with an adapter",
       "source": "built-in"
     },
@@ -473,8 +473,8 @@
       "answers": [
         0
       ],
-      "explanation": "Each decorator is a `DataSource` that holds another one, adds its behaviour around\n`read()` and calls through. Wrapping them in any order gives any combination; subclasses\nwould need one class for each of the 7 combinations.",
-      "summary": "Combining behaviours by wrapping with decorators",
+      "explanation": "Each decorator is a `DataSource` that holds another one, adds its behavior around\n`read()` and calls through. Wrapping them in any order gives any combination; subclasses\nwould need one class for each of the 7 combinations.",
+      "summary": "Combining behaviors by wrapping with decorators",
       "source": "built-in"
     },
     {
@@ -482,7 +482,7 @@
       "type": "single",
       "difficulty": "Easy",
       "concepts": [
-        "behavioural-patterns"
+        "behavioral-patterns"
       ],
       "wordings": [
         {
@@ -507,7 +507,7 @@
       "type": "single",
       "difficulty": "Medium",
       "concepts": [
-        "behavioural-patterns"
+        "behavioral-patterns"
       ],
       "wordings": [
         {
@@ -523,7 +523,7 @@
       "answers": [
         0
       ],
-      "explanation": "Strategy puts interchangeable algorithms behind one interface. The checkout no longer\ngrows an if/else branch per rule, and a new rule is a new class. The state pattern looks\nalike, but there the object switches its own behaviour as its state changes.",
+      "explanation": "Strategy puts interchangeable algorithms behind one interface. The checkout no longer\ngrows an if/else branch per rule, and a new rule is a new class. The state pattern looks\nalike, but there the object switches its own behavior as its state changes.",
       "summary": "Interchangeable rules with the strategy pattern",
       "source": "built-in"
     },
@@ -574,7 +574,7 @@
       "answers": [
         0
       ],
-      "explanation": "Put behaviour with the data it uses: tell the cart what you need instead of asking for\nits insides. A helper removes the copies, but the cart still holds a total that anyone\ncan set out of step with its items.",
+      "explanation": "Put behavior with the data it uses: tell the cart what you need instead of asking for\nits insides. A helper removes the copies, but the cart still holds a total that anyone\ncan set out of step with its items.",
       "summary": "Moving logic into the class that owns the data",
       "source": "built-in"
     },
@@ -613,7 +613,7 @@
       ],
       "wordings": [
         {
-          "text": "An order has the flags `is_paid`, `is_shipped` and `is_cancelled`, and bugs have produced orders that are shipped and cancelled at once. Which design rules that out?",
+          "text": "An order has the flags `is_paid`, `is_shipped` and `is_canceled`, and bugs have produced orders that are shipped and canceled at once. Which design rules that out?",
           "options": [
             "One state field, with a table of the moves allowed from each state",
             "A check of all three flags before each change",
@@ -700,7 +700,7 @@
       "answers": [
         0
       ],
-      "explanation": "A proxy has the interface of the object it stands for and controls access to it: it\nloads it late, checks permissions, or reaches it over a network. A decorator adds\nbehaviour around an object that already exists.",
+      "explanation": "A proxy has the interface of the object it stands for and controls access to it: it\nloads it late, checks permissions, or reaches it over a network. A decorator adds\nbehavior around an object that already exists.",
       "summary": "The proxy pattern",
       "source": "built-in"
     },
@@ -709,7 +709,7 @@
       "type": "single",
       "difficulty": "Medium",
       "concepts": [
-        "behavioural-patterns",
+        "behavioral-patterns",
         "composition-vs-inheritance"
       ],
       "wordings": [
@@ -735,7 +735,7 @@
       "type": "single",
       "difficulty": "Easy",
       "concepts": [
-        "behavioural-patterns"
+        "behavioral-patterns"
       ],
       "wordings": [
         {

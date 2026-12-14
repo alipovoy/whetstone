@@ -6,7 +6,7 @@ import { topicFromFile, TopicRecordSchema, type TopicRecord } from '@/core/topic
 
 // Also bumped when built-in content changes, which reaches the topics the user has not changed.
 // Both databases upgrade to it: a change to stored records goes to database.ts and claudeDatabase.ts.
-export const DATABASE_VERSION = 10
+export const DATABASE_VERSION = 11
 
 export type StoreName = 'attempts' | 'topics' | 'quizzes'
 

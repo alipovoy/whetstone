@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Alert } from 'react-bootstrap'
 import { problemAttempts, startAttempt, type Attempt, type Grade } from '@/core/attempt'
+import { outdatedWork, type WorkIds } from '@/core/history'
 import { findProblem } from '@/core/problems'
 import { startQuiz, submitQuiz, type Quiz, type QuizSetup } from '@/core/quiz'
 import type { LibraryEntry } from '@/core/library'
@@ -26,7 +27,7 @@ import { TopicPage } from './TopicPage'
 import { TopicsPage } from './TopicsPage'
 import { KINDS } from './kinds'
 import { LibraryPage, LibraryProblem, LibraryQuestion } from './LibraryPages'
-import { plural } from './format'
+import { plural, workCount } from './format'
 import { Link } from './Link'
 import {
   href,
@@ -94,14 +95,18 @@ export function App({ runner, storage }: Props) {
     quizRecords.put(...plan.quizzes.added, ...plan.quizzes.updated)
     setAppearance(plan.appearance)
   }
-  const resetData = (builtIns: TopicRecord[], erase: boolean) => {
+  const resetData = (builtIns: TopicRecord[], erased: WorkIds) => {
     const kept = new Set(builtIns.map((t) => t.id))
     topicRecords.remove(...topics.filter((t) => !kept.has(t.id)).map((t) => t.id))
     topicRecords.put(...builtIns)
-    if (!erase) return
-    attemptRecords.clear()
-    quizRecords.clear()
+    attemptRecords.remove(...erased.attempts)
+    quizRecords.remove(...erased.quizzes)
   }
+  const outdated = useMemo(
+    () => outdatedWork(topics, attempts, quizzes),
+    [topics, attempts, quizzes],
+  )
+  const outdatedCount = outdated.attempts.length + outdated.quizzes.length
 
   const updateQuiz = quizRecords.update
   const beginQuiz = (setup: QuizSetup) => {
@@ -253,8 +258,8 @@ export function App({ runner, storage }: Props) {
     <div className="ws-app" data-ws-section={section}>
       <TopBar section={section} />
       <main className="ws-main">
-        {(saveError || storage.skipped > 0) && (
-          <div className="ws-page pb-0">
+        {(saveError || storage.skipped > 0 || outdatedCount > 0) && (
+          <div className="ws-page pb-0 d-grid gap-2">
             {saveError && (
               <Alert variant="warning" className="mb-0">
                 Your work is not being saved: {saveError}
@@ -264,6 +269,14 @@ export function App({ runner, storage }: Props) {
               <Alert variant="info" dismissible className="mb-0">
                 {storage.skipped} saved records could not be read by this version of Whetstone and
                 were not loaded.
+              </Alert>
+            )}
+            {outdatedCount > 0 && (
+              <Alert variant="info" dismissible className="mb-0">
+                {workCount(outdated.attempts.length, outdated.quizzes.length)}{' '}
+                {outdatedCount === 1 ? 'was' : 'were'} made for built-in topics that have changed
+                since, and show only what was saved with them. Reset, under{' '}
+                <Link to={{ page: 'data' }}>Your data</Link>, clears them.
               </Alert>
             )}
           </div>

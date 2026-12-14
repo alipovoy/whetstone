@@ -43,7 +43,7 @@ function Taking({ quiz, onChange }: Props) {
   )
   const [confirming, setConfirming] = useState(false)
   const titleId = useId()
-  // Inside the page, so the dialog takes the section's colours.
+  // Inside the page, so the dialog takes the section's colors.
   const page = useRef<HTMLDivElement>(null)
   const question = useRef<HTMLElement>(null)
   // On narrow screens the panel is below the question, which a jump then brings into view.

@@ -48,7 +48,7 @@ export function ProblemsPage({
     <>
       <h1 className="h3 mb-0">Coding problems</h1>
       {entries.length === 0 ? (
-        <EmptyState title="No problems to practise" text="Add problems to a topic, or enable one.">
+        <EmptyState title="No problems to practice" text="Add problems to a topic, or enable one.">
           <Link className="btn btn-primary" to={{ page: 'add-items', list: 'problems' }}>
             Add problems
           </Link>

@@ -630,7 +630,7 @@
       "answers": [
         0
       ],
-      "explanation": "A handler that recognises a repeat, or whose effect is the same when repeated, is safe\nunder at-least-once delivery. Deleting the message first loses it if the worker crashes\nmidway.",
+      "explanation": "A handler that recognizes a repeat, or whose effect is the same when repeated, is safe\nunder at-least-once delivery. Deleting the message first loses it if the worker crashes\nmidway.",
       "summary": "Handling duplicate messages",
       "source": "built-in"
     },
