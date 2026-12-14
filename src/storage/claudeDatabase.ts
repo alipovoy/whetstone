@@ -39,8 +39,8 @@ interface ClaudeUser {
 
 const NOT_SAVED =
   "claude.ai saves work only for a signed-in viewer the artifact's owner lets contribute."
-// How long one tab may take to bring the built-in topics, while others wait.
-const UPGRADE_LEASE = 60_000
+// How long one tab holds the upgrade between writes, so another takes over soon after a reload.
+const UPGRADE_LEASE = 10_000
 
 // Each viewer's work is private to them, in documents under their own path.
 export async function openClaudeDatabase(claude: Window['claude']): Promise<Database> {
@@ -63,6 +63,7 @@ export async function openClaudeDatabase(claude: Window['claude']): Promise<Data
       if (version(snapshot) > DATABASE_VERSION)
         connection.stopped = `Whetstone was updated ${connection.elsewhere}. Reload this page.`
     },
+    // A failed listener loses only this check; stopping every save for it would cost more.
     () => undefined,
   )
   return openRecords(connection, (name) => {
@@ -83,19 +84,32 @@ export async function openClaudeDatabase(claude: Window['claude']): Promise<Data
 // brings it the built-in topics, while the others wait.
 async function upgrade(home: DocumentReference) {
   const holder = crypto.randomUUID()
+  let heldAt = 0
+  const hold = async () => {
+    const askedAt = Date.now()
+    const { acquired } = await home.acquire({ holder, ttlMs: UPGRADE_LEASE })
+    if (acquired) heldAt = askedAt
+    return acquired
+  }
   for (;;) {
     const stored = version(answered(await home.get()))
     if (stored === DATABASE_VERSION) return
     if (stored > DATABASE_VERSION)
       throw new Error('This work was saved by a newer version of Whetstone.')
-    const { acquired } = await home.acquire({ holder, ttlMs: UPGRADE_LEASE })
+    const acquired = await hold()
     // Another tab may have upgraded before this one got the lease: then it reads again.
     if (acquired && version(answered(await home.get())) === stored) {
       const topics = home.collection('topics')
       await putBuiltIns(
         {
           get: async (topicId) => answered(await topics.doc(topicId).get()).data(),
-          put: (topic) => topics.doc(topic.id).set(plain(topic)),
+          // A tab held up past its lease leaves the upgrade to the one that took it. Renewing a
+          // lease that lapsed could succeed after another tab held it and let it go.
+          put: async (topic) => {
+            if (Date.now() - heldAt >= UPGRADE_LEASE || !(await hold()))
+              throw new Error('Another tab is updating Whetstone. Reload this page.')
+            await topics.doc(topic.id).set(plain(topic))
+          },
         },
         await builtInsFor(stored),
         stored,

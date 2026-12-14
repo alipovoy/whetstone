@@ -486,7 +486,7 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Grade' })).toBeInTheDocument()
   })
 
-  it('saves code within a second, the clock every 10 s, and the rest when hidden or left', () => {
+  it('saves code when typing pauses or every 10 s, the clock with it, and the rest when hidden or left', () => {
     vi.useFakeTimers()
     const open = startAttempt(crypto.randomUUID(), 't', topic.problems[0], 'pass', 5)
     const put = renderApp(
@@ -498,16 +498,24 @@ describe('App', () => {
     const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 
     enter('Solution code', 'a')
-    wait(999)
+    wait(1_999)
     expect(put).not.toHaveBeenCalled()
     wait(1)
     expect(saved().code).toBe('a')
 
-    wait(8_999)
+    wait(20_000)
     expect(put).toHaveBeenCalledTimes(1)
-    wait(1)
+
+    for (let second = 1; second < 10; second++) {
+      enter('Solution code', `a${second}`)
+      wait(1_000)
+    }
+    expect(put).toHaveBeenCalledTimes(1)
+    enter('Solution code', 'a10')
+    wait(1_000)
     expect(put).toHaveBeenCalledTimes(2)
-    expect(saved().elapsed_ms).toBeGreaterThanOrEqual(9_000)
+    expect(saved().code).toBe('a10')
+    expect(saved().elapsed_ms).toBeGreaterThanOrEqual(30_000)
 
     enter('Solution code', 'b')
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })

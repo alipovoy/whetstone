@@ -21,7 +21,6 @@ function fakeHost({ id = 'viewer' as string | null, canWrite = true as boolean |
   const listeners = new Map<string, ((snapshot: unknown) => void)[]>()
   const metadata = () => ({ fromCache: host.offline })
   const snapshot = (path: string) => ({
-    exists: !host.offline && docs.has(path),
     data: () => (host.offline ? undefined : docs.get(path)),
     metadata: metadata(),
   })
@@ -181,6 +180,17 @@ describe('openClaudeDatabase', () => {
 
     const topicWrites = set.mock.calls.filter(([path]) => path.startsWith(`${HOME}/topics/`))
     expect(topicWrites).toHaveLength(builtInIds.length)
+  })
+
+  it('stops bringing the built-in topics once held up past its lease', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const host = fakeHost()
+    vi.spyOn(host.docs, 'set').mockImplementationOnce(function (this: typeof host.docs, ...args) {
+      vi.setSystemTime(Date.now() + 10_000)
+      return Map.prototype.set.apply(this, args)
+    })
+    await expect(openClaudeDatabase(host.claude)).rejects.toThrow('Another tab is updating')
+    expect(host.docs.has(HOME)).toBe(false)
   })
 
   it('does not bring the built-in topics while the store cannot be reached', async () => {

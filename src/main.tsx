@@ -22,7 +22,6 @@ import { createPyodideRunner } from './runner'
 import { errorText } from './core/errors'
 import { topicFromFile } from './core/topics'
 import { openClaudeDatabase } from './storage/claudeDatabase'
-import { openDatabase } from './storage/database'
 import { App, type AppStorage } from './ui/App'
 import { applyTheme } from './ui/theme'
 
@@ -41,7 +40,10 @@ window.addEventListener('vite:preloadError', (event) => {
 
 async function openStorage(): Promise<AppStorage> {
   try {
-    const store = await (TARGET === 'artifact' ? openClaudeDatabase(window.claude) : openDatabase())
+    // Imported here, so the artifact's build leaves out idb, which has effects on load.
+    const store = await (TARGET === 'artifact'
+      ? openClaudeDatabase(window.claude)
+      : (await import('./storage/database')).openDatabase())
     const [attempts, topics, quizzes] = await Promise.all([
       store.attempts.all(),
       store.topics.all(),

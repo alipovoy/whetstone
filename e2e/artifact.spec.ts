@@ -33,7 +33,6 @@ test.beforeEach(async ({ page }) => {
     const stored = (path: string) => {
       const text = localStorage.getItem(`db:${path}`)
       return {
-        exists: text !== null,
         data: () => (text === null ? undefined : JSON.parse(text)),
         metadata: { fromCache: false },
       }
@@ -41,7 +40,6 @@ test.beforeEach(async ({ page }) => {
     const doc = (path: string): unknown => ({
       get: async () => stored(path),
       set: async (data: unknown) => localStorage.setItem(`db:${path}`, JSON.stringify(data)),
-      delete: async () => localStorage.removeItem(`db:${path}`),
       acquire: async () => ({ acquired: true }),
       onSnapshot: () => () => undefined,
       collection: (name: string) => ({
