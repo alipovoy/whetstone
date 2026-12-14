@@ -118,7 +118,7 @@ function searchDescription(): Plugin {
     'Interview practice: write Python solutions to coding problems, run them against tests in the',
     'browser, take hints and grade them, or take timed multiple-choice quizzes by topic.',
     'A code editor with test results, quiz pages and progress reports, in light or dark colour',
-    'schemes. A LeetCode-style coding interview trainer.',
+    'schemes. A coding interview trainer.',
   ].join(' ')
   return {
     name: 'search-description',
