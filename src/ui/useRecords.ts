@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { errorText } from '@/core/errors'
-import type { Records, Stored } from '@/storage/database'
+import type { Records, Stored } from '@/storage/records'
 
 export type RecordStore<T extends Stored> = Pick<Records<T>, 'put' | 'delete'>
 

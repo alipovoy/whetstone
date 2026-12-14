@@ -64,24 +64,29 @@ const resultsShown = preference(
   (shown) => (shown ? 'shown' : 'collapsed'),
 )
 
-// Hints, grades and new attempts are saved at once, code within a second, the clock every 10 s,
-// and whatever is left when the page is hidden or left.
-const SAVE_CODE_MS = 1000
-const SAVE_CLOCK_MS = 10_000
+// Hints, grades and new attempts are saved at once; code once typing pauses, and at least every
+// 10 s while it goes on; the clock with them, and when the page is hidden or left. claude.ai's
+// storage is remote, so nothing is saved on a timer alone.
+const SAVE_PAUSE_MS = 2000
+const SAVE_TYPING_MS = 10_000
 
 function useSave(attempt: Attempt, initial: Attempt | undefined, onSave: (a: Attempt) => void) {
   const saved = useRef(initial)
   const latest = useRef(attempt)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // When the first code not yet saved was typed.
+  const typedAt = useRef<number>(undefined)
   const flush = useCallback(() => {
     clearTimeout(timer.current)
     timer.current = undefined
+    typedAt.current = undefined
     if (saved.current === latest.current) return
     saved.current = latest.current
     onSave(latest.current)
   }, [onSave])
 
   useEffect(() => {
+    const previous = latest.current
     latest.current = attempt
     const before = saved.current
     if (
@@ -90,15 +95,19 @@ function useSave(attempt: Attempt, initial: Attempt | undefined, onSave: (a: Att
       before.grade !== attempt.grade
     )
       flush()
-    else if (before.code !== attempt.code) timer.current ??= setTimeout(flush, SAVE_CODE_MS)
+    else if (previous.code !== attempt.code) {
+      const now = Date.now()
+      typedAt.current ??= now
+      clearTimeout(timer.current)
+      const wait = Math.min(SAVE_PAUSE_MS, typedAt.current + SAVE_TYPING_MS - now)
+      timer.current = setTimeout(flush, Math.max(0, wait))
+    }
   }, [attempt, flush])
 
   useEffect(() => {
-    const clock = setInterval(flush, SAVE_CLOCK_MS)
     const hidden = () => document.visibilityState === 'hidden' && flush()
     document.addEventListener('visibilitychange', hidden)
     return () => {
-      clearInterval(clock)
       document.removeEventListener('visibilitychange', hidden)
       flush()
     }
