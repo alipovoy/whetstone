@@ -117,7 +117,7 @@ function searchDescription(): Plugin {
   const content = [
     'Interview practice: write Python solutions to coding problems, run them against tests in the',
     'browser, take hints and grade them, or take timed multiple-choice quizzes by topic.',
-    'A code editor with test results, quiz pages and progress reports, in light or dark colour',
+    'A code editor with test results, quiz pages and progress reports, in light or dark color',
     'schemes. A coding interview trainer.',
   ].join(' ')
   return {

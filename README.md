@@ -17,7 +17,7 @@ Works without AI and without any key. AI guidance — generation, grading, tutor
 - Your data: export everything to a file and import it into another browser. An import adds what is
   new, replaces only older copies, and runs new problems against their tests first. Reset brings
   back the built-in topics, with or without your history.
-- Appearance: light, dark or as the system, in one of nine colour schemes.
+- Appearance: light, dark or as the system, in one of nine color schemes.
 
 The site installs as an app and, after one visit, works offline, Python included. Python runs in
 your browser (Pyodide in a Web Worker). Nothing is sent to a server. Your topics, attempts and
@@ -67,6 +67,6 @@ Behind the scenes, Claude builds the app, checks that the files it cannot read (
 the fonts) match the packages pinned in `package-lock.json`, and uploads the build. An update
 replaces the files of the same artifact, so your saved work stays.
 
-## Licence
+## License
 
 [MIT](LICENSE)
