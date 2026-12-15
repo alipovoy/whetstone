@@ -1,6 +1,7 @@
 import {
   builtInsFor,
   DATABASE_VERSION,
+  FIRST_VERSION,
   openRecords,
   putBuiltIns,
   type Connection,
@@ -112,7 +113,7 @@ async function upgrade(home: DocumentReference) {
           },
         },
         await builtInsFor(stored),
-        stored,
+        stored < FIRST_VERSION,
       )
       await home.set({ version: DATABASE_VERSION })
       return

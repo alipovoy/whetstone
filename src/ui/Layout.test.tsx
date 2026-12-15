@@ -16,8 +16,6 @@ import {
   startFirst,
   topic,
   gradedFirst,
-  outdatedAttempt,
-  outdatedQuiz,
 } from './appTesting'
 
 describe('Layout', () => {
@@ -176,31 +174,6 @@ describe('Layout', () => {
     await userEvent.click(side.getByRole('link', { name: 'Quizzes' }))
     expect(side.getByRole('link', { current: 'page' })).toHaveTextContent('Quizzes')
     expect(screen.getByRole('link', { name: 'Build a quiz' })).toBeInTheDocument()
-  })
-
-  it('warns of work made for older built-in topics, and still reports what it saved', async () => {
-    const attempt = outdatedAttempt()
-    const quiz = outdatedQuiz()
-    renderApp(
-      fakeRunner(),
-      { attempts: [attempt], quizzes: [quiz] },
-      { page: 'reports', section: 'coding' },
-    )
-    expect(
-      screen.getByText(/^1 attempt and 1 quiz were made for built-in topics that have changed/),
-    ).toHaveTextContent('Reset, under Your data, clears them.')
-    const row = screen.getByRole('listitem', { name: /^Older problem, / })
-    expect(row).toHaveTextContent('Object-oriented design')
-    expect(row).toHaveTextContent('Behavioural patterns')
-    expect(row).toHaveTextContent(`Score ${attempt.grade!.score}`)
-
-    const side = within(screen.getByRole('navigation', { name: 'Reports' }))
-    await userEvent.click(side.getByRole('link', { name: 'Quizzes' }))
-    expect(screen.getByRole('region', { name: 'Past quizzes' })).toHaveTextContent(
-      `Score ${quiz.result!.score}`,
-    )
-    await userEvent.click(screen.getByRole('link', { name: /^Open quiz of / }))
-    expect((await screen.findAllByText('Behavioural patterns'))[0]).toBeVisible()
   })
 
   it('reports graded attempts, filtered in the address, and opens one read-only', async () => {

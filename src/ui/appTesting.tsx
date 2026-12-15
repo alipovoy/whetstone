@@ -6,7 +6,7 @@ import type { Question, TopicFile } from '@/content/schema'
 import { makeProblem, makeQuestion } from '@/test-fixtures'
 import type { RunnerStatus, RunResult, TestRun } from '@/runner/types'
 import { gradeAttempt, startAttempt, type Attempt } from '@/core/attempt'
-import { candidates, startQuiz, submitQuiz, type Quiz } from '@/core/quiz'
+import { candidates, type Quiz } from '@/core/quiz'
 import { topicFromFile, type TopicRecord } from '@/core/topics'
 import type { Runner } from '@/runner/pyodide'
 import { App, type AppStorage } from './App'
@@ -86,36 +86,6 @@ export const quizOf = (types: ('single' | 'multiple')[], timed = false) => ({
   }),
   timed,
 })
-
-// Work saved on a built-in topic as it was before one of its concepts was retired.
-const older: TopicFile = {
-  topic: {
-    id: 'object-oriented-design',
-    name: 'Object-oriented design',
-    concepts: [{ id: 'behavioural-patterns', name: 'Behavioural patterns', group: 'Patterns' }],
-  },
-  problems: [{ ...problem('old', 'Older problem'), concepts: ['behavioural-patterns'] }],
-  questions: [
-    { ...choiceQuestion('old', 'single', ['a', 'b'], [1]), concepts: ['behavioural-patterns'] },
-  ],
-}
-export const outdatedAttempt = () =>
-  gradeAttempt(
-    startAttempt(crypto.randomUUID(), older.topic.id, older.problems[0], '', 1),
-    older.topic,
-    older.problems[0],
-    { tests: graded.tests, loaded: true },
-    2,
-  )
-export const outdatedQuiz = () =>
-  submitQuiz(
-    startQuiz(
-      crypto.randomUUID(),
-      { questions: [{ topic: older.topic, question: older.questions[0] }], timed: false },
-      1,
-    ),
-    2,
-  )
 
 export const graded: TestRun = {
   ran: true,

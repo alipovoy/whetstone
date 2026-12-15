@@ -11,8 +11,6 @@ import {
   fakeRunner,
   graded,
   gradedFirst,
-  outdatedAttempt,
-  outdatedQuiz,
   problem,
   quizOf,
   renderApp,
@@ -151,23 +149,5 @@ describe('Your data', () => {
     await reply(/1 attempt and 1 quiz are erased\.$/, 'Reset')
     expect(put.deleteAttempt).toHaveBeenCalledWith(attempt.id)
     expect(put.quizzes.delete).toHaveBeenCalledWith(quiz.id)
-  })
-
-  it('erases on reset the history made for older built-in topics', async () => {
-    const outdated = outdatedAttempt()
-    const current = gradedFirst()
-    const quiz = outdatedQuiz()
-    const put = renderApp(
-      fakeRunner(),
-      { attempts: [outdated, current], quizzes: [quiz] },
-      { page: 'data' },
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
-    await reply(
-      /\? 1 attempt is kept\. 1 attempt and 1 quiz made for older built-in topics are erased\.$/,
-      'Reset',
-    )
-    expect(put.deleteAttempt.mock.calls).toEqual([[outdated.id]])
-    expect(put.quizzes.delete.mock.calls).toEqual([[quiz.id]])
   })
 })

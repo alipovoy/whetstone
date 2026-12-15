@@ -11,7 +11,6 @@ import {
   newTopic,
   readDrafts,
   served,
-  TopicRecordSchema,
   type TopicRecord,
 } from './topics'
 
@@ -60,11 +59,6 @@ describe('served', () => {
     const record = { ...topic, questions: [question] }
     expect(served(record)).toBe(served(record))
     expect(served({ ...record, questions: [] }).questions).toEqual([])
-  })
-
-  it('reads a topic stored before questions existed', () => {
-    const { questions: _, ...old } = topic
-    expect(TopicRecordSchema.parse(old).questions).toEqual([])
   })
 })
 

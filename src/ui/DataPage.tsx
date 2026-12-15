@@ -11,10 +11,9 @@ import {
   type ToCheck,
 } from '@/core/backup'
 import { errorText } from '@/core/errors'
-import { outdatedWork, type WorkIds } from '@/core/history'
 import { topicFromFile, type TopicRecord } from '@/core/topics'
 import { checkProblem, type Check } from './check'
-import { plural, workCount } from './format'
+import { plural } from './format'
 import { useHold } from './route'
 import { appearance } from './theme'
 import { ask } from './Ask'
@@ -24,8 +23,7 @@ interface Props {
   saved: Saved
   runner: Check
   onImport: (plan: ImportPlan) => void
-  // The history listed in erased goes with the reset.
-  onReset: (builtIns: TopicRecord[], erased: WorkIds) => void
+  onReset: (builtIns: TopicRecord[], eraseHistory: boolean) => void
 }
 
 interface Preview {
@@ -221,28 +219,18 @@ function ResetPanel({ saved, onReset }: Pick<Props, 'saved' | 'onReset'>) {
     setResult(null)
     try {
       const { builtInTopics } = await import('@/content')
-      const now = Date.now()
-      const builtIns = builtInTopics.map((file) => topicFromFile(file, now))
       const { attempts, quizzes } = saved
-      const ids = <T extends { id: string }>(records: T[]) => records.map((r) => r.id)
-      const erased = erase
-        ? { attempts: ids(attempts), quizzes: ids(quizzes) }
-        : outdatedWork(builtIns, attempts, quizzes)
-      const are = (n: number) => (n === 1 ? 'is' : 'are')
-      const keptAttempts = attempts.length - erased.attempts.length
-      const keptQuizzes = quizzes.length - erased.quizzes.length
-      const keptCount = keptAttempts + keptQuizzes
-      const kept = keptCount
-        ? ` ${workCount(keptAttempts, keptQuizzes)} ${are(keptCount)} kept.`
-        : ''
-      const goneCount = erased.attempts.length + erased.quizzes.length
-      const why = erase ? '' : ' made for older built-in topics'
-      const gone = goneCount
-        ? ` ${workCount(erased.attempts.length, erased.quizzes.length)}${why} ${are(goneCount)} erased.`
-        : ''
-      const question = `Replace ${plural(saved.topics.length, 'topic')}, your own included, with the ${plural(builtIns.length, 'built-in topic')}?${kept}${gone}`
+      const history =
+        attempts.length + quizzes.length > 0
+          ? ` ${plural(attempts.length, 'attempt')} and ${plural(quizzes.length, 'quiz', 'quizzes')} ${erase ? 'are erased.' : 'are kept.'}`
+          : ''
+      const question = `Replace ${plural(saved.topics.length, 'topic')}, your own included, with the ${plural(builtInTopics.length, 'built-in topic')}?${history}`
       if (!(await ask(question, 'Reset'))) return
-      onReset(builtIns, erased)
+      const now = Date.now()
+      onReset(
+        builtInTopics.map((file) => topicFromFile(file, now)),
+        erase,
+      )
       setResult({
         ok: true,
         text: erase

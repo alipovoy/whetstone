@@ -30,8 +30,7 @@ export const TopicRecordSchema = z.object({
   updated_at: time,
   concepts: z.array(z.object({ id: z.string(), name: z.string(), group: z.string() })),
   problems: z.array(z.looseObject({ id: z.string() })),
-  // Records stored before questions existed have none.
-  questions: z.array(z.looseObject({ id: z.string() })).default([]),
+  questions: z.array(z.looseObject({ id: z.string() })),
 })
 
 export type TopicRecord = z.infer<typeof TopicRecordSchema>

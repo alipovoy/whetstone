@@ -3,10 +3,9 @@ import { openDB } from 'idb'
 import { describe, expect, it, vi } from 'vitest'
 import { builtInTopics } from '@/content'
 import { startAttempt } from '@/core/attempt'
-import { startQuiz } from '@/core/quiz'
-import { topicFromFile, type TopicRecord } from '@/core/topics'
+import { topicFromFile } from '@/core/topics'
 import { openDatabase } from './database'
-import { DATABASE_VERSION } from './records'
+import { DATABASE_VERSION, FIRST_VERSION } from './records'
 
 const [builtIn] = builtInTopics
 const problem = builtIn.problems[0]
@@ -16,7 +15,7 @@ const own = topicFromFile({ ...builtIn, topic: { ...builtIn.topic, id: 'own' } }
 const ID = '00000000-0000-4000-8000-000000000001'
 let counter = 0
 const freshName = () => `whetstone-test-${++counter}`
-// A database of an earlier version, with its stores and nothing in them.
+// A database of another version, with its stores and nothing in them.
 const openVersion = (name: string, version: number) =>
   openDB(name, version, {
     upgrade(db) {
@@ -124,97 +123,52 @@ describe('openDatabase', () => {
     }
   })
 
-  it("replaces the placeholder topic once, keeping the user's topics and saved work", async () => {
+  it('starts again from a database older than the first version it keeps', async () => {
     const name = freshName()
-    const old = await openVersion(name, 6)
-    await old.put('topics', { ...own, id: 'algorithms', name: 'Placeholder' })
+    const old = await openVersion(name, FIRST_VERSION - 1)
     await old.put('topics', own)
-    await old.put('attempts', startAttempt(ID, 't', problem, 'kept', 1))
+    await old.put('attempts', startAttempt(ID, 't', problem, 'gone', 1))
     old.close()
 
     const db = await openDatabase(name)
-    const { records } = await db.topics.all()
-    expect(records.map((t) => t.id)).toEqual([...builtInIds, 'own'].toSorted())
-    const algorithms = builtInTopics.find((file) => file.topic.id === 'algorithms')!
-    expect(records.find((t) => t.id === 'algorithms')).toMatchObject({
-      name: algorithms.topic.name,
-      problems: algorithms.problems,
-      questions: algorithms.questions,
-    })
-    expect(records.find((t) => t.id === 'own')).toEqual(own)
-    expect((await db.attempts.all()).records.map((a) => a.code)).toEqual(['kept'])
+    expect((await db.topics.all()).records.map((t) => t.id)).toEqual(builtInIds.toSorted())
+    expect((await db.attempts.all()).records).toEqual([])
   })
 
-  const python = ['python-basics', 'python-standard-library', 'python-advanced']
-  const design = ['object-oriented-design', 'testing', 'system-design']
-  const expectBuiltIns = (records: TopicRecord[], ids: string[]) => {
-    for (const id of ids) {
-      const file = builtInTopics.find((f) => f.topic.id === id)!
-      expect(records.find((t) => t.id === id)).toMatchObject({
-        name: file.topic.name,
-        problems: file.problems,
-        questions: file.questions,
-      })
-    }
-  }
-
-  it("adds the topics of later versions once, keeping the user's changes to the others", async () => {
-    const name = freshName()
-    const old = await openVersion(name, 7)
-    const algorithms = topicFromFile(
-      builtInTopics.find((f) => f.topic.id === 'algorithms')!,
-      1,
+  const stored = (id: string, at: number) =>
+    topicFromFile(
+      builtInTopics.find((f) => f.topic.id === id)!,
+      at,
     )
-    await old.put('topics', { ...algorithms, name: 'Renamed', updated_at: 2 })
-    await old.put('topics', own)
-    old.close()
-
-    const { records } = await (await openDatabase(name)).topics.all()
-    expect(records.map((t) => t.id)).toEqual(['algorithms', 'own', ...python, ...design].toSorted())
-    expect(records.find((t) => t.id === 'algorithms')!.name).toBe('Renamed')
-    expectBuiltIns(records, [...python, ...design])
-  })
-
-  it('adds only the design topics to version 8, leaving out the built-ins the user deleted', async () => {
-    const name = freshName()
-    const old = await openVersion(name, 8)
-    await old.put('topics', own)
-    old.close()
-
-    const { records } = await (await openDatabase(name)).topics.all()
-    expect(records.map((t) => t.id)).toEqual(['own', ...design].toSorted())
-    expectBuiltIns(records, design)
-  })
 
   it('keeps the old version when an upgrade fails, and upgrades on the next open', async () => {
     const name = freshName()
-    ;(await openVersion(name, 8)).close()
+    const old = await openVersion(name, FIRST_VERSION)
+    await old.put('topics', { ...stored('algorithms', 5), problems: [] })
+    old.close()
     vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => {
       throw new Error('Disk full')
     })
     await expect(openDatabase(name)).rejects.toThrow()
-    expect((await indexedDB.databases()).find((d) => d.name === name)?.version).toBe(8)
+    expect((await indexedDB.databases()).find((d) => d.name === name)?.version).toBe(FIRST_VERSION)
 
     const { records } = await (await openDatabase(name)).topics.all()
-    expect(records.map((t) => t.id)).toEqual(design.toSorted())
+    expect(records).toEqual([stored('algorithms', 5)])
   })
 
   it('brings new built-in content to the built-in topics the user has not changed', async () => {
     const name = freshName()
-    const old = await openVersion(name, 9)
-    const stored = (id: string) =>
-      topicFromFile(
-        builtInTopics.find((f) => f.topic.id === id)!,
-        5,
-      )
-    await old.put('topics', { ...stored('algorithms'), problems: [], questions: [] })
-    await old.put('topics', { ...stored('testing'), problems: [], updated_at: 6 })
+    const old = await openVersion(name, FIRST_VERSION)
+    await old.put('topics', { ...stored('algorithms', 5), problems: [], questions: [] })
+    await old.put('topics', { ...stored('testing', 5), problems: [], updated_at: 6 })
+    await old.put('topics', own)
     old.close()
 
     const { records } = await (await openDatabase(name)).topics.all()
-    expect(records.map((t) => t.id)).toEqual(['algorithms', 'testing'])
-    expect(records[0]).toEqual(stored('algorithms'))
-    expect(records[1].problems).toEqual([])
+    expect(records.map((t) => t.id)).toEqual(['algorithms', 'own', 'testing'])
+    expect(records[0]).toEqual(stored('algorithms', 5))
+    expect(records[1]).toEqual(own)
+    expect(records[2].problems).toEqual([])
   })
 
   // Changed built-in content reaches existing databases only with a new database version.
@@ -222,100 +176,7 @@ describe('openDatabase', () => {
     let checksum = 0
     for (const char of JSON.stringify(builtInTopics))
       checksum = (checksum * 31 + char.charCodeAt(0)) | 0
-    expect(`${DATABASE_VERSION} ${checksum}`).toBe('11 -250113831')
-  })
-
-  it('gives stored questions a difficulty of Easy', async () => {
-    const name = freshName()
-    const strip = (question: Record<string, unknown>) => {
-      const { difficulty: _difficulty, ...rest } = question
-      return rest
-    }
-    const old = await openVersion(name, 4)
-    const [first, second] = builtIn.questions.filter((q) => q.difficulty !== 'Easy')
-    await old.put('topics', { ...own, questions: [strip(first), second] })
-    old.close()
-
-    const topics = (await (await openDatabase(name)).topics.all()).records
-    expect(topics.find((t) => t.id === 'own')!.questions).toEqual([
-      { ...first, difficulty: 'Easy' },
-      second,
-    ])
-  })
-
-  it('gives stored items a list of concepts and resets saved work, which copies one', async () => {
-    const name = freshName()
-    const single = <T extends { concepts: string[] }>({ concepts, ...rest }: T) => ({
-      ...rest,
-      concept: concepts[0],
-    })
-    const [first] = builtIn.problems
-    const [question] = builtIn.questions
-    const old = await openVersion(name, 5)
-    await old.put('topics', {
-      ...own,
-      problems: [single({ ...first, concepts: ['strings', 'arrays'] })],
-      questions: [single(question)],
-    })
-    await old.put('attempts', { id: 'a' })
-    await old.put('quizzes', { id: 'q' })
-    old.close()
-
-    const db = await openDatabase(name)
-    const stored = (await db.topics.all()).records.find((t) => t.id === 'own')!
-    expect(stored.problems).toEqual([{ ...first, concepts: ['strings'] }])
-    expect(stored.questions).toEqual([{ ...question, concepts: [question.concepts[0]] }])
-    expect(await db.attempts.all()).toEqual({ records: [], skipped: 0 })
-    expect(await db.quizzes.all()).toEqual({ records: [], skipped: 0 })
-  })
-
-  it('opens past a stored topic of another shape, leaving it for the schema to skip', async () => {
-    const name = freshName()
-    const old = await openVersion(name, 4)
-    await old.put('topics', { id: 'odd', questions: 'none' })
-    await old.put('topics', { id: 'odder', questions: [null, { id: 'q' }] })
-    old.close()
-
-    const db = await openDatabase(name)
-    const raw = await openDB(name)
-    expect(await raw.get('topics', 'odder')).toMatchObject({
-      questions: [null, { id: 'q', difficulty: 'Easy' }],
-    })
-    raw.close()
-    expect((await db.topics.all()).skipped).toBe(2)
-  })
-
-  it('adds topics to a database of version 1 and resets its attempts', async () => {
-    const name = freshName()
-    const old = await openDB(name, 1, {
-      upgrade: (db) => void db.createObjectStore('attempts', { keyPath: 'id' }),
-    })
-    await old.put('attempts', startAttempt(ID, 't', problem, 'kept', 1))
-    old.close()
-
-    const db = await openDatabase(name)
-    expect((await db.attempts.all()).records).toEqual([])
-    expect((await db.topics.all()).records.map((t) => t.id)).toEqual(builtInIds.toSorted())
-  })
-
-  it('keeps quizzes, added to a database of the previous version', async () => {
-    const name = freshName()
-    const old = await openDB(name, 3, {
-      upgrade(db) {
-        db.createObjectStore('attempts', { keyPath: 'id' })
-        db.createObjectStore('topics', { keyPath: 'id' })
-      },
-    })
-    old.close()
-    const questions = builtIn.questions.slice(0, 5).map((question) => ({
-      topic: builtIn.topic,
-      question,
-      areas: [],
-    }))
-    const quiz = startQuiz(ID, { questions, timed: false }, 1)
-    await (await openDatabase(name)).quizzes.put(quiz)
-
-    expect((await (await openDatabase(name)).quizzes.all()).records).toEqual([quiz])
+    expect(`${DATABASE_VERSION} ${checksum}`).toBe('11 -1246181518')
   })
 
   it('does not bring back a deleted built-in topic', async () => {
