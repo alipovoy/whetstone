@@ -340,18 +340,18 @@
         }
       ],
       "starter_code": "def longest_palindrome(text):\n    \"\"\"Return the first longest part of text that reads the same backwards.\"\"\"\n    pass",
-      "reference_solution": "def longest_palindrome(text):\n    \"\"\"Return the first longest part of text that reads the same backwards.\"\"\"\n    start, length = 0, 0\n    # 2n - 1 centres: each character, and each gap between two characters.\n    for centre in range(2 * len(text) - 1):\n        left = centre // 2\n        right = left + centre % 2\n        while left >= 0 and right < len(text) and text[left] == text[right]:\n            left -= 1\n            right += 1\n        if right - left - 1 > length:\n            start, length = left + 1, right - left - 1\n    return text[start : start + length]",
+      "reference_solution": "def longest_palindrome(text):\n    \"\"\"Return the first longest part of text that reads the same backwards.\"\"\"\n    start, length = 0, 0\n    # 2n - 1 centers: each character, and each gap between two characters.\n    for center in range(2 * len(text) - 1):\n        left = center // 2\n        right = left + center % 2\n        while left >= 0 and right < len(text) and text[left] == text[right]:\n            left -= 1\n            right += 1\n        if right - left - 1 > length:\n            start, length = left + 1, right - left - 1\n    return text[start : start + length]",
       "tests": "import random\n\nfrom solution import *\n\n\ndef test_example_1():\n    \"\"\"Two palindromes of three letters: the first wins.\"\"\"\n    assert longest_palindrome('babad') == 'bab'\n\n\ndef test_example_2():\n    \"\"\"A palindrome of even length.\"\"\"\n    assert longest_palindrome('cbbd') == 'bb'\n\n\ndef test_empty():\n    \"\"\"An empty text gives an empty answer.\"\"\"\n    assert longest_palindrome('') == ''\n\n\ndef test_one_letter():\n    \"\"\"One letter reads the same backwards.\"\"\"\n    assert longest_palindrome('x') == 'x'\n\n\ndef test_no_repeats():\n    \"\"\"Without repeats, the first letter.\"\"\"\n    assert longest_palindrome('abcd') == 'a'\n\n\ndef test_whole_text():\n    \"\"\"The whole text is a palindrome.\"\"\"\n    assert longest_palindrome('racecar') == 'racecar'\n\n\ndef test_same_letters():\n    \"\"\"2,000 equal letters.\"\"\"\n    assert longest_palindrome('a' * 2000) == 'a' * 2000\n\n\ndef test_long_text():\n    \"\"\"A palindrome of 101 letters hidden in 2,000.\"\"\"\n    rng = random.Random(7)\n    half = ''.join(rng.choice('xyz') for _ in range(50))\n    hidden = half + 'q' + half[::-1]\n    text = ''.join(rng.choice('abcdefghij') for _ in range(1000)) + hidden\n    text += ''.join(rng.choice('abcdefghij') for _ in range(899))\n    assert longest_palindrome(text) == hidden",
       "visible_tests": [
         "test_example_1",
         "test_example_2"
       ],
       "hints": [
-        "Every palindrome has a centre. What happens if you grow outwards from it?",
-        "Try every centre: each character for odd lengths, and each gap between two characters for even lengths. Expand while the characters on both sides match.",
-        "There are 2n - 1 centres and each expansion takes up to n steps: O(n²) time, O(1) memory. Keep the start and length of the best one; replace it only when a longer one is found, so the first wins ties."
+        "Every palindrome has a center. What happens if you grow outwards from it?",
+        "Try every center: each character for odd lengths, and each gap between two characters for even lengths. Expand while the characters on both sides match.",
+        "There are 2n - 1 centers and each expansion takes up to n steps: O(n²) time, O(1) memory. Keep the start and length of the best one; replace it only when a longer one is found, so the first wins ties."
       ],
-      "summary": "Find the longest palindrome by expanding around each centre",
+      "summary": "Find the longest palindrome by expanding around each center",
       "source": "built-in"
     },
     {
@@ -635,7 +635,7 @@
       "hints": [
         "A hash map finds a key in O(1). What else must you find in O(1) to drop the least recently used key?",
         "Keep the keys in order of use in a doubly linked list: a used key moves to the front and the oldest is at the back. The hash map points from each key to its list node.",
-        "Moving or removing a node only changes its neighbours' links: O(1). In Python, collections.OrderedDict does both parts at once with move_to_end(key) and popitem(last=False); interviewers often ask for the linked list itself."
+        "Moving or removing a node only changes its neighbors' links: O(1). In Python, collections.OrderedDict does both parts at once with move_to_end(key) and popitem(last=False); interviewers often ask for the linked list itself."
       ],
       "summary": "Build an LRU cache from a hash map and a doubly linked list",
       "source": "built-in"
@@ -678,7 +678,7 @@
       ],
       "hints": [
         "Trust pairs are the edges of a directed graph. What does the judge look like in that graph?",
-        "The judge has no outgoing edges and n - 1 incoming ones. Counting the edges at each node answers it; there is no need to store whole neighbour lists.",
+        "The judge has no outgoing edges and n - 1 incoming ones. Counting the edges at each node answers it; there is no need to store whole neighbor lists.",
         "Count, for each person, how many they trust and how many trust them, in one pass over the pairs. Then find the person with counts 0 and n - 1. O(n + pairs)."
       ],
       "summary": "Find a node by its in-degree and out-degree",
@@ -1154,7 +1154,7 @@
           "text": "Which representation answers \"is there an edge from u to v?\" in O(1) time?",
           "options": [
             "An adjacency matrix",
-            "An adjacency list that keeps each vertex's neighbours in an array",
+            "An adjacency list that keeps each vertex's neighbors in an array",
             "A single list of all edges",
             "A list of the vertices in breadth-first order"
           ]
@@ -1163,7 +1163,7 @@
       "answers": [
         0
       ],
-      "explanation": "The matrix cell at row u, column v holds the answer. An adjacency list scans u's\nneighbours, O(degree of u), and an edge list scans all E edges. Keeping neighbours in a\nhash set instead also answers in O(1) on average.",
+      "explanation": "The matrix cell at row u, column v holds the answer. An adjacency list scans u's\nneighbors, O(degree of u), and an edge list scans all E edges. Keeping neighbors in a\nhash set instead also answers in O(1) on average.",
       "summary": "Representation with a constant-time edge check",
       "source": "built-in"
     },

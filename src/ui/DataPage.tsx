@@ -115,7 +115,7 @@ export function DataPage({ saved, runner, onImport, onReset }: Props) {
         </h2>
         <p className="text-body-secondary">
           Saves {plural(saved.topics.length, 'topic')}, {plural(saved.attempts.length, 'attempt')},{' '}
-          {plural(saved.quizzes.length, 'quiz', 'quizzes')}, the theme and the colour scheme to a
+          {plural(saved.quizzes.length, 'quiz', 'quizzes')}, the theme and the color scheme to a
           file.
         </p>
         <Button onClick={exportFile}>Export to a file</Button>
@@ -191,7 +191,7 @@ export function DataPage({ saved, runner, onImport, onReset }: Props) {
               </>
             )}
             {restyles(preview.plan) && (
-              <p>The theme and the colour scheme are set as in the file.</p>
+              <p>The theme and the color scheme are set as in the file.</p>
             )}
             {STORES.some(({ key }) => count(preview.plan[key]) > 0) || restyles(preview.plan) ? (
               <div className="d-flex gap-2">

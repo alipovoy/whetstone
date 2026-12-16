@@ -12,12 +12,12 @@ import {
 } from './theme'
 
 const SCHEME: Record<Scheme, { label: string; text: string }> = {
-  slate: { label: 'Slate', text: 'Steel blue on stone grey' },
+  slate: { label: 'Slate', text: 'Steel blue on stone gray' },
   mint: { label: 'Mint', text: 'Cool green on a green tint' },
   sunset: { label: 'Sunset', text: 'Burnt orange on a warm tint' },
-  amber: { label: 'Amber', text: 'Bright orange on plain grey' },
+  amber: { label: 'Amber', text: 'Bright orange on plain gray' },
   emerald: { label: 'Emerald', text: 'Vivid green on navy' },
-  rainbow: { label: 'Rainbow', text: 'A colour for each section' },
+  rainbow: { label: 'Rainbow', text: 'A color for each section' },
   matrix: { label: 'Matrix', text: 'Neon code rain, or green-bar paper' },
   'matrix-revolutions': { label: 'Revolutions', text: 'Yellow-green film grade, or olive print' },
   cyberpunk: { label: 'Cyberpunk', text: 'Acid yellow on night, or a yellow interface' },
@@ -56,7 +56,7 @@ export function AppearancePage() {
       </div>
       <div className="ws-panel p-4">
         <fieldset>
-          <legend className="h5">Colour scheme</legend>
+          <legend className="h5">Color scheme</legend>
           <div className="ws-choices">
             {SCHEMES.map((s) => (
               <label key={s} className="ws-choice">

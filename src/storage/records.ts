@@ -1,12 +1,14 @@
 import type { z } from 'zod'
-import type { BuiltInTopic } from '@/content'
+import type { TopicFile } from '@/content/schema'
 import { AttemptSchema, type Attempt } from '@/core/attempt'
 import { QuizSchema, type Quiz } from '@/core/quiz'
 import { topicFromFile, TopicRecordSchema, type TopicRecord } from '@/core/topics'
 
 // Also bumped when built-in content changes, which reaches the topics the user has not changed.
 // Both databases upgrade to it: a change to stored records goes to database.ts and claudeDatabase.ts.
-export const DATABASE_VERSION = 10
+export const DATABASE_VERSION = 11
+// The oldest version an upgrade keeps: an older database starts again with the built-in topics.
+export const FIRST_VERSION = 10
 
 export type StoreName = 'attempts' | 'topics' | 'quizzes'
 
@@ -41,7 +43,7 @@ export function openRecords(connection: Connection, store: (name: StoreName) => 
 }
 
 // The built-in topics, loaded only to create or upgrade a database of this version.
-export async function builtInsFor(version: number): Promise<BuiltInTopic[]> {
+export async function builtInsFor(version: number): Promise<TopicFile[]> {
   return version < DATABASE_VERSION ? (await import('@/content')).builtInTopics : []
 }
 
@@ -50,12 +52,12 @@ interface Topics {
   put(topic: TopicRecord): Promise<unknown>
 }
 
-// A built-in topic is added by the version that brings it, so one the user deleted stays deleted.
-// Later versions bring their content to it while the user has not changed it, keeping its place.
-export async function putBuiltIns(topics: Topics, files: BuiltInTopic[], oldVersion: number) {
+// A new database gets every built-in topic. An upgrade brings new content to the ones the user has
+// not changed, keeping their place; one the user deleted stays deleted.
+export async function putBuiltIns(topics: Topics, files: TopicFile[], fresh: boolean) {
   const now = Date.now()
   for (const file of files) {
-    if (file.since > oldVersion) {
+    if (fresh) {
       await topics.put(topicFromFile(file, now))
       continue
     }
@@ -66,12 +68,9 @@ export async function putBuiltIns(topics: Topics, files: BuiltInTopic[], oldVers
   }
 }
 
-export interface StoredTopic {
-  id: string
+interface StoredTopic {
   created_at?: unknown
   updated_at?: unknown
-  problems?: unknown
-  questions?: unknown
 }
 
 interface Saved<T> {

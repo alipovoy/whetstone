@@ -116,7 +116,7 @@ describe('Layout', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Go to the home page' }))
     expect(window.location.hash).toBe('#/')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Practise for the technical',
+      'Practice for the technical',
     )
   })
 
@@ -133,7 +133,7 @@ describe('Layout', () => {
     )
   })
 
-  it('switches the colour scheme in Appearance and restores it on load', async () => {
+  it('switches the color scheme in Appearance and restores it on load', async () => {
     renderApp(fakeRunner(), {}, { page: 'appearance' })
     await userEvent.click(screen.getByRole('radio', { name: /Rainbow/ }))
     expect(document.documentElement).toHaveAttribute('data-ws-scheme', 'rainbow')

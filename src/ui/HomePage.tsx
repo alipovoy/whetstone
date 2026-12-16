@@ -44,9 +44,9 @@ export function HomePage({ topics, attempts, quizzes, onTry }: Props) {
   return (
     <div className="ws-page ws-home">
       <section className="ws-panel ws-hero" aria-labelledby="home-title">
-        {/* A new key restarts the rain in the colours of the new mode. */}
+        {/* A new key restarts the rain in the colors of the new mode. */}
         {isMatrix(scheme) && <DigitalRain key={dark ? 'dark' : 'light'} />}
-        <h1 id="home-title">Practise for the technical interview</h1>
+        <h1 id="home-title">Practice for the technical interview</h1>
         <p className="ws-lead">
           Solve Python problems against their tests and take timed quizzes. Your code runs in this
           browser.

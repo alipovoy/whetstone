@@ -83,9 +83,7 @@ describe('Your data', () => {
     expect(row('Attempts')).toHaveTextContent('Attempts100')
     // Only the problem that is new to this browser is run.
     expect(runner.test).toHaveBeenCalledTimes(2)
-    expect(
-      screen.getByText('The theme and the colour scheme are set as in the file.'),
-    ).toBeVisible()
+    expect(screen.getByText('The theme and the color scheme are set as in the file.')).toBeVisible()
     expect(put.topics.put).not.toHaveBeenCalled()
 
     await userEvent.click(screen.getByRole('button', { name: 'Import' }))

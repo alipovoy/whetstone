@@ -4,7 +4,7 @@ test('move between the sections from the top bar, reload, switch the theme', asy
   await page.goto('./')
   const menu = page.getByRole('navigation', { name: 'Main' })
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Practise for the technical interview',
+    'Practice for the technical interview',
   )
 
   for (const [label, heading] of [
@@ -39,7 +39,7 @@ test('move between the sections from the top bar, reload, switch the theme', asy
   await expect(page).toHaveURL(/#\/$/)
 })
 
-test('switch the colour scheme, in light and dark, and keep it', async ({ page }) => {
+test('switch the color scheme, in light and dark, and keep it', async ({ page }) => {
   await page.goto('./#/settings/appearance')
   const accent = () =>
     page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--bs-primary').trim())

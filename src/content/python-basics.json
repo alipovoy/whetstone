@@ -503,7 +503,7 @@
         "The text and the comparison only need area(), so Shape can define them once and call self.area(): each subclass supplies its own. type(self).__name__ gives the name of the actual class.",
         "Square.__init__ calls super().__init__(side, side), so it reuses Rectangle. sorted() needs only __lt__. repr() calls __repr__, which each class writes to look like its own call; str() uses __str__."
       ],
-      "summary": "Share behaviour through a base class and super()",
+      "summary": "Share behavior through a base class and super()",
       "source": "built-in"
     }
   ],
@@ -1062,7 +1062,7 @@
       "answers": [
         0
       ],
-      "explanation": "`//` rounds down, towards minus infinity, and `%` takes the sign of the divisor, so\n`(a // b) * b + a % b == a` always holds. C and Java round towards zero and give -3 and\n-1.",
+      "explanation": "`//` rounds down, toward minus infinity, and `%` takes the sign of the divisor, so\n`(a // b) * b + a % b == a` always holds. C and Java round toward zero and give -3 and\n-1.",
       "summary": "Floor division and modulo of negative numbers",
       "source": "built-in"
     },
@@ -1087,7 +1087,7 @@
       "answers": [
         0
       ],
-      "explanation": "`round` sends halves to the even neighbour, which avoids a bias when many values are\nrounded. For rounding money half up, use `decimal.Decimal` with `ROUND_HALF_UP`.",
+      "explanation": "`round` sends halves to the even neighbor, which avoids a bias when many values are\nrounded. For rounding money half up, use `decimal.Decimal` with `ROUND_HALF_UP`.",
       "summary": "round() rounds halves to even",
       "source": "built-in"
     },

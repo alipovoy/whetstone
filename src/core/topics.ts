@@ -30,8 +30,7 @@ export const TopicRecordSchema = z.object({
   updated_at: time,
   concepts: z.array(z.object({ id: z.string(), name: z.string(), group: z.string() })),
   problems: z.array(z.looseObject({ id: z.string() })),
-  // Records stored before questions existed have none.
-  questions: z.array(z.looseObject({ id: z.string() })).default([]),
+  questions: z.array(z.looseObject({ id: z.string() })),
 })
 
 export type TopicRecord = z.infer<typeof TopicRecordSchema>
@@ -86,7 +85,7 @@ export const byCreation = (records: TopicRecord[]): TopicRecord[] =>
 // Records are replaced, not changed in place, so each is read once.
 const servedFiles = new WeakMap<TopicRecord, TopicFile>()
 
-// The topic as practised: only the items that follow the current rules.
+// The topic as practiced: only the items that follow the current rules.
 export function served(record: TopicRecord): TopicFile {
   let file = servedFiles.get(record)
   if (!file) {
