@@ -4,7 +4,8 @@ Interview practice in the browser: Python coding problems with tests, and timed 
 
 Works without AI and without any key. AI guidance — generation, grading, tutoring, mock interviews — is a later, optional layer.
 
-**Status:** v0.2. Live at <https://alipovoy.github.io/whetstone/>.
+**Status:** v0.3. Live at <https://alipovoy.github.io/whetstone/>, and runs as your own claude.ai
+artifact (see [Deploy your own copy](#deploy-your-own-copy)).
 
 - Coding problems: write Python, run the visible tests, take up to three hints, then grade against
   hidden tests.
@@ -19,10 +20,10 @@ Works without AI and without any key. AI guidance — generation, grading, tutor
   back the built-in topics, with or without your history.
 - Appearance: light, dark or as the system, in one of nine color schemes.
 
-The site installs as an app and, after one visit, works offline, Python included. Python runs in
-your browser (Pyodide in a Web Worker). Nothing is sent to a server. Your topics, attempts and
-quizzes are kept in this browser only; clearing the site data removes them, so export them to keep a
-copy.
+Python runs in your browser (Pyodide in a Web Worker). The site installs as an app and, after one
+visit, works offline, Python included. Nothing is sent to a server: your topics, attempts and quizzes
+are kept in this browser only, and clearing the site data removes them, so export them to keep a copy.
+On claude.ai, your work is saved in claude.ai's storage, for you only.
 
 Reference solutions and hidden tests are in this public repository. That is accepted: the app is for
 self-practice.
