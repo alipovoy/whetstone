@@ -40,12 +40,12 @@ const listeners = new Set<() => void>()
 
 // One of `values`, the first until another is chosen.
 function setting<T extends string>(key: string, values: T[]) {
-  const stored = preference(key, (s) => values.find((v) => v === s), String)
+  const stored = preference(key, (s) => values.find((v) => v === s), String, values[0])
   let value = values[0]
   return {
     get: () => value,
     load() {
-      value = stored.load() ?? values[0]
+      value = stored.load()
     },
     set(next: T) {
       value = next

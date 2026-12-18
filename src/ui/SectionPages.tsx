@@ -1,9 +1,9 @@
-import { useState } from 'react'
 import { Form } from 'react-bootstrap'
 import { PRACTICE_DAY_CHOICES } from '@/core/practice'
 import { plural } from './format'
 import { Icon } from './icons'
-import { conceptsHidden, practiceDays } from './progress'
+import { usePreference } from './preference'
+import { conceptsHidden, practiceDays } from './settings'
 import {
   SCHEMES,
   THEME_CHOICES,
@@ -96,8 +96,8 @@ export function AppearancePage() {
 }
 
 export function PracticePage() {
-  const [days, setDays] = useState(practiceDays.load)
-  const [hideConcepts, setHideConcepts] = useState(() => conceptsHidden.load() ?? false)
+  const [days, setDays] = usePreference(practiceDays)
+  const [hideConcepts, setHideConcepts] = usePreference(conceptsHidden)
   return (
     <section aria-labelledby="practice-title" className="d-grid gap-3">
       <h1 id="practice-title" className="h3">
@@ -119,10 +119,7 @@ export function PracticePage() {
                   name="practice-days"
                   value={d}
                   checked={days === d}
-                  onChange={() => {
-                    practiceDays.save(d)
-                    setDays(d)
-                  }}
+                  onChange={() => setDays(d)}
                 />
                 {d === 0 ? 'Off' : plural(d, 'day')}
                 {d === 0 && <small>Every result counts</small>}
@@ -145,10 +142,7 @@ export function PracticePage() {
           id="hide-concepts"
           label="Hide concepts until the problem is solved or a hint is opened"
           checked={hideConcepts}
-          onChange={({ target: { checked } }) => {
-            conceptsHidden.save(checked)
-            setHideConcepts(checked)
-          }}
+          onChange={({ target: { checked } }) => setHideConcepts(checked)}
         />
       </section>
     </section>

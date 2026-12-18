@@ -1884,8 +1884,11 @@ a[aria-disabled='true'] {
   border-color: var(--ws-hard);
   box-shadow: inset 3px 0 0 var(--ws-hard);
 }
-.ws-tag {
+/* An answer's tags go to the end of its row: the first one takes the free space. */
+.ws-answer-options :not(.ws-tag) + .ws-tag {
   margin-left: auto;
+}
+.ws-tag {
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
   background: var(--ws-sunken);
@@ -1893,16 +1896,9 @@ a[aria-disabled='true'] {
   font-size: 0.75rem;
   font-weight: 700;
 }
-.ws-tag + .ws-tag {
-  margin-left: 0;
-}
 .ws-tag-correct {
   background: var(--bs-success-bg-subtle);
   color: var(--bs-success-text-emphasis);
-}
-/* Placed with the facts it sits among, not pushed to the end of the row like an answer's tags. */
-.ws-practice {
-  margin-left: 0;
 }
 .ws-explanation {
   max-width: 70ch;

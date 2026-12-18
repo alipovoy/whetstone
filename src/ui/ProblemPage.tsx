@@ -34,7 +34,8 @@ import { Countdown } from './Countdown'
 import { Icon } from './icons'
 import { Link } from './Link'
 import { preference } from './preference'
-import { conceptsHidden, PracticeTag, practiceDays, StatusPill, TestMarks } from './progress'
+import { PracticeTag, StatusPill, TestMarks } from './progress'
+import { conceptsHidden, practiceDays } from './settings'
 import { useHold, type Route } from './route'
 import { SplitView } from './SplitView'
 import { Statement } from './Statement'
@@ -51,8 +52,6 @@ interface Props {
   initial?: Attempt
   // The latest graded attempt: its score shows, and the reference solution with it.
   last?: Attempt
-  // A saved attempt solved the problem or opened a hint, so hidden concepts show.
-  conceptsEarned: boolean
   // Saved attempts, which decide whether a grade is practice.
   attempts: Attempt[]
   runner: Runner
@@ -68,6 +67,7 @@ const resultsShown = preference(
   'whetstone.results',
   (stored) => stored !== 'collapsed',
   (shown) => (shown ? 'shown' : 'collapsed'),
+  true,
 )
 
 // Hints, grades, new attempts and opening the reference are saved at once; code once typing
@@ -123,7 +123,7 @@ function useSave(attempt: Attempt, initial: Attempt | undefined, onSave: (a: Att
 
 // Only the toggle saves it: a new result opens the panel for this problem alone.
 function useResultsShown() {
-  const [shown, setShown] = useState(() => resultsShown.load() ?? true)
+  const [shown, setShown] = useState(resultsShown.load)
   const toggle = () => {
     resultsShown.save(!shown)
     setShown(!shown)
@@ -136,7 +136,6 @@ export function ProblemPage({
   problem,
   initial,
   last,
-  conceptsEarned,
   attempts,
   runner,
   onSave,
@@ -150,7 +149,7 @@ export function ProblemPage({
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const results = useResultsShown()
-  const [hideConcepts] = useState(() => conceptsHidden.load() ?? false)
+  const [hideConcepts] = useState(conceptsHidden.load)
   const resultsId = useId()
   const wording = problem.wordings[0]
   const open = !attempt.grade
@@ -239,13 +238,16 @@ export function ProblemPage({
   }
 
   const status = problemStatus(attempt, attempt)
+  const conceptsEarned = [attempt, ...attempts].some(
+    (a) => a.topic === topic.id && a.problem === problem.id && earnsConcepts(a),
+  )
 
   const statement = (
     <Statement
       topic={topic}
       problem={problem}
       wording={wording}
-      hideConcepts={hideConcepts && !(conceptsEarned || earnsConcepts(attempt))}
+      hideConcepts={hideConcepts && !conceptsEarned}
     >
       <Hints
         hints={problem.hints.slice(0, hintsShown)}

@@ -13,6 +13,7 @@ import {
   type Attempt,
   type GradedTest,
 } from './attempt'
+import { DAY_MS } from './practice'
 
 const topic: Topic = {
   id: 't',
@@ -88,8 +89,7 @@ describe('openAttempt', () => {
 })
 
 describe('isPractice', () => {
-  const DAY = 86_400_000
-  const now = 10 * DAY
+  const now = 10 * DAY_MS
   const current = startAttempt(uuid(1), 't', problem, '', now - 1)
   const earlier = (at: number, change: Partial<Attempt> = {}, practice = false) => ({
     ...gradeAttempt(
@@ -107,39 +107,39 @@ describe('isPractice', () => {
     [
       'is practice after opening the reference',
       [],
-      { reference_opened_at: now - 3 * DAY + 1 },
+      { reference_opened_at: now - 3 * DAY_MS + 1 },
       true,
     ],
     [
       'counts once the reference was opened 3 days ago',
       [],
-      { reference_opened_at: now - 3 * DAY },
+      { reference_opened_at: now - 3 * DAY_MS },
       false,
     ],
     [
       'is practice after opening the reference on an earlier attempt',
-      [earlier(now - 5 * DAY, { reference_opened_at: now - DAY })],
+      [earlier(now - 5 * DAY_MS, { reference_opened_at: now - DAY_MS })],
       {},
       true,
     ],
-    ['is practice after a counted grade', [earlier(now - 3 * DAY + 1)], {}, true],
-    ['counts once the counted grade is 3 days old', [earlier(now - 3 * DAY)], {}, false],
-    ['counts after a practice grade', [earlier(now - DAY, {}, true)], {}, false],
+    ['is practice after a counted grade', [earlier(now - 3 * DAY_MS + 1)], {}, true],
+    ['counts once the counted grade is 3 days old', [earlier(now - 3 * DAY_MS)], {}, false],
+    ['counts after a practice grade', [earlier(now - DAY_MS, {}, true)], {}, false],
     [
       'ignores the saved copy of the current attempt',
-      [earlier(now - DAY, { id: current.id })],
+      [earlier(now - DAY_MS, { id: current.id })],
       {},
       false,
     ],
     [
       'counts after a grade and opening of another problem',
-      [earlier(now - DAY, { problem: 'q', reference_opened_at: now - DAY })],
+      [earlier(now - DAY_MS, { problem: 'q', reference_opened_at: now - DAY_MS })],
       {},
       false,
     ],
     [
       'counts after a grade and opening of the same problem in another topic',
-      [earlier(now - DAY, { topic: 'other', reference_opened_at: now - DAY })],
+      [earlier(now - DAY_MS, { topic: 'other', reference_opened_at: now - DAY_MS })],
       {},
       false,
     ],
@@ -149,11 +149,11 @@ describe('isPractice', () => {
 
   it('takes the window given, and nothing is practice with none', () => {
     const seen = { ...current, reference_opened_at: now }
-    const graded = [earlier(now - 3 * DAY)]
+    const graded = [earlier(now - 3 * DAY_MS)]
     expect(isPractice(graded, current, 7, now)).toBe(true)
     expect(isPractice(graded, current, 1, now)).toBe(false)
     expect(isPractice(graded, seen, 0, now)).toBe(false)
-    expect(isPractice([], { ...current, reference_opened_at: now + DAY }, 0, now)).toBe(false)
+    expect(isPractice([], { ...current, reference_opened_at: now + DAY_MS }, 0, now)).toBe(false)
   })
 })
 

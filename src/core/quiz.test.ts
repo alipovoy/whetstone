@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Difficulty, Question, TopicFile } from '@/content/schema'
 import { makeQuestion } from '@/test-fixtures'
+import { DAY_MS } from './practice'
 import {
   candidates,
   choose,
@@ -285,8 +286,7 @@ describe('answering and submitting', () => {
 })
 
 describe('practice at submission', () => {
-  const DAY = 86_400_000
-  const now = 10 * DAY
+  const now = 10 * DAY_MS
   // Of the three questions, it asks t1's: s1 and m1.
   const earlier = (at: number) =>
     submitQuiz(
@@ -301,12 +301,12 @@ describe('practice at submission', () => {
   it.each<[string, number, number, string[]]>([
     [
       'marks the questions of a quiz submitted within the window',
-      now - 3 * DAY + 1,
+      now - 3 * DAY_MS + 1,
       3,
       ['s1', 'm1'],
     ],
-    ['counts every question once the window is over', now - 3 * DAY, 3, []],
-    ['takes the window given', now - 5 * DAY, 7, ['s1', 'm1']],
+    ['counts every question once the window is over', now - 3 * DAY_MS, 3, []],
+    ['takes the window given', now - 5 * DAY_MS, 7, ['s1', 'm1']],
     ['counts every question with no window', now - 1, 0, []],
   ])('%s', (_, at, days, practice) => {
     const done = submitQuiz(startQuiz(ID, setup({}), now - 1), [earlier(at)], days, now)
@@ -315,12 +315,12 @@ describe('practice at submission', () => {
   })
 
   it('runs the window back from when the answers were given, the deadline of a late quiz', () => {
-    const quiz = startQuiz(ID, setup({}, true), DAY)
-    const late = quiz.deadline! + 5 * DAY
-    const before = submitQuiz(quiz, [earlier(quiz.deadline! - DAY)], 3, late)
+    const quiz = startQuiz(ID, setup({}, true), DAY_MS)
+    const late = quiz.deadline! + 5 * DAY_MS
+    const before = submitQuiz(quiz, [earlier(quiz.deadline! - DAY_MS)], 3, late)
     expect(before.result!.at).toBe(quiz.deadline)
     expect(practiced(before)).toEqual(['s1', 'm1'])
-    expect(practiced(submitQuiz(quiz, [earlier(quiz.deadline! + DAY)], 3, late))).toEqual([])
+    expect(practiced(submitQuiz(quiz, [earlier(quiz.deadline! + DAY_MS)], 3, late))).toEqual([])
   })
 
   it('takes when another late quiz showed its answers, not the deadline it is dated', () => {
@@ -329,7 +329,7 @@ describe('practice at submission', () => {
       setup({ scope: { t1: true } }, true),
       0,
     )
-    const shown = submitQuiz(other, [], 3, now - DAY)
+    const shown = submitQuiz(other, [], 3, now - DAY_MS)
     expect(shown.result!.at).toBe(other.deadline)
     const done = submitQuiz(startQuiz(ID, setup({}), now - 1), [shown], 3, now)
     expect(practiced(done)).toEqual(['s1', 'm1'])
@@ -398,7 +398,7 @@ describe('quizReport', () => {
   })
 
   it('leaves out the time of an untimed quiz', () => {
-    const quiz = submitQuiz(startQuiz(ID, setup({}), 0), [], 3, 86_400_000)
+    const quiz = submitQuiz(startQuiz(ID, setup({}), 0), [], 3, DAY_MS)
     expect(quizReport(quiz)?.time).toBeUndefined()
   })
 })

@@ -79,6 +79,9 @@ function servedItems<T>(items: unknown[], read: ItemReader<T>, concepts: Set<str
   })
 }
 
+// Problem and question ids are unique only within a topic.
+export const itemKey = (topic: string, id: string): string => JSON.stringify([topic, id])
+
 export const byCreation = (records: TopicRecord[]): TopicRecord[] =>
   records.toSorted((a, b) => a.created_at - b.created_at)
 

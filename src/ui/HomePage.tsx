@@ -3,15 +3,16 @@ import { Button } from 'react-bootstrap'
 import type { Problem, Topic, TopicFile } from '@/content/schema'
 import { problemAttempts, type Attempt } from '@/core/attempt'
 import { findProblem } from '@/core/problems'
+import { DAY_MS } from '@/core/practice'
 import { answeredCount, quizTopics, type Quiz } from '@/core/quiz'
 import { DigitalRain } from './DigitalRain'
 import { plural } from './format'
 import { Icon } from './icons'
 import { Link } from './Link'
+import { ResultScore } from './progress'
 import { isMatrix, useDarkMode, useScheme } from './theme'
 
 const RECENT = 5
-const DAY_MS = 86_400_000
 
 interface Props {
   topics: TopicFile[]
@@ -166,10 +167,7 @@ function Recent({ attempts, quizzes, now, find }: RecentProps) {
               <span className="ws-when">
                 {item.kind}, {when(item.at, now)}
               </span>
-              <span className="ws-score">
-                <span className="visually-hidden">Score </span>
-                {item.score}
-              </span>
+              <ResultScore score={item.score} />
             </li>
           ))}
         </ul>

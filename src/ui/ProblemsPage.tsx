@@ -14,14 +14,8 @@ import { Icon } from './icons'
 import { EmptyState } from './EmptyState'
 import { Link } from './Link'
 import { addItemsFor } from './route'
-import {
-  conceptsHidden,
-  DifficultyTag,
-  EntryName,
-  statusOptions,
-  StatusPill,
-  TestMarks,
-} from './progress'
+import { DifficultyTag, EntryName, statusOptions, StatusPill, TestMarks } from './progress'
+import { conceptsHidden } from './settings'
 import { ask } from './Ask'
 
 const STATUSES = statusOptions(PROBLEM_STATUSES)
@@ -45,7 +39,7 @@ export function ProblemsPage({
 }: Props) {
   const entries = useMemo(() => problemEntries(topics, attempts), [topics, attempts])
   const { filter, shown, onFilter } = filterList(asked, entries, PROBLEM_STATUSES, change)
-  const [hideConcepts] = useState(() => conceptsHidden.load() ?? false)
+  const [hideConcepts] = useState(conceptsHidden.load)
 
   const random = () => {
     const pick = shown[Math.floor(Math.random() * shown.length)]

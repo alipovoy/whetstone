@@ -34,9 +34,9 @@ export function useRecords<T extends Stored>(
     return {
       put,
       // An unchanged record is not saved again.
-      update: (id: string, edit: (record: T) => T) => {
+      update: (id: string, edit: (record: T, all: T[]) => T) => {
         const current = latest.current.find((r) => r.id === id)
-        const next = current && edit(current)
+        const next = current && edit(current, latest.current)
         if (next && next !== current) put(next)
       },
       remove,
