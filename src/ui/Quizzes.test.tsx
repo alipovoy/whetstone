@@ -256,7 +256,7 @@ describe('quizzes', () => {
 
   it('reports an untimed quiz', async () => {
     const quiz = startQuiz(crypto.randomUUID(), quizOf(['single']), 0)
-    withQuestions([submitQuiz(quiz, [], 3, 60_000)])
+    withQuestions([submitQuiz(quiz, [], 0, 60_000)])
     await userEvent.click(screen.getByRole('link', { name: 'Reports' }))
     const menu = screen.getByRole('navigation', { name: 'Reports' })
     await userEvent.click(within(menu).getByRole('link', { name: 'Quizzes' }))
@@ -295,7 +295,7 @@ describe('quizzes', () => {
 
   it('marks a question practice when a quiz with it was submitted within the window', async () => {
     const at = Date.now() - 60_000
-    const done = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), at), [], 3, at)
+    const done = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), at), [], 0, at)
     const expired = startQuiz(crypto.randomUUID(), quizOf(['single'], true), at)
     const put = withQuestions([done, expired])
     await vi.waitFor(() =>

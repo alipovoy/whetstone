@@ -239,7 +239,7 @@ describe('startQuiz', () => {
     const deadline = quiz.deadline!
     expect(choose(quiz, 0, 0, deadline)).toBe(quiz)
     expect(toggleFlag(quiz, 0, deadline)).toBe(quiz)
-    expect(submitQuiz(choose(quiz, 0, 0, deadline - 1), [], 3, deadline * 5).result?.at).toBe(
+    expect(submitQuiz(choose(quiz, 0, 0, deadline - 1), [], 0, deadline * 5).result?.at).toBe(
       deadline,
     )
   })
@@ -272,7 +272,7 @@ describe('answering and submitting', () => {
         q = choose(q, i, answer, 1)
     }
     q = choose(q, single, (q.questions[single].answers[0] + 1) % 4, 2)
-    const done = submitQuiz(q, [], 3, 9)
+    const done = submitQuiz(q, [], 0, 9)
     expect(QuizSchema.safeParse(done).success).toBe(true)
     expect(done.result?.at).toBe(9)
     expect(done.result?.scores[single]).toBe(0)
@@ -281,35 +281,32 @@ describe('answering and submitting', () => {
     expect(done.result?.score).toBe(75)
     expect(choose(done, single, 0, 10)).toBe(done)
     expect(toggleFlag(done, single, 10)).toBe(done)
-    expect(submitQuiz(done, [], 3, 10)).toBe(done)
+    expect(submitQuiz(done, [], 0, 10)).toBe(done)
   })
 })
 
 describe('practice at submission', () => {
   const now = 10 * DAY_MS
   // Of the three questions, it asks t1's: s1 and m1.
-  const earlier = (at: number) =>
-    submitQuiz(
-      startQuiz('00000000-0000-4000-8000-000000000001', setup({ scope: { t1: true } }), at),
-      [],
-      3,
-      at,
-    )
+  const started = (at: number) =>
+    startQuiz('00000000-0000-4000-8000-000000000001', setup({ scope: { t1: true } }), at)
+  const earlier = (at: number) => submitQuiz(started(at), [], 0, at)
   const practiced = (quiz: Quiz) =>
     quiz.questions.filter((_, i) => quiz.result!.practice?.[i]).map((q) => q.question)
 
-  it.each<[string, number, number, string[]]>([
+  it.each<[string, Quiz, number, string[]]>([
     [
       'marks the questions of a quiz submitted within the window',
-      now - 3 * DAY_MS + 1,
+      earlier(now - 3 * DAY_MS + 1),
       3,
       ['s1', 'm1'],
     ],
-    ['counts every question once the window is over', now - 3 * DAY_MS, 3, []],
-    ['takes the window given', now - 5 * DAY_MS, 7, ['s1', 'm1']],
-    ['counts every question with no window', now - 1, 0, []],
-  ])('%s', (_, at, days, practice) => {
-    const done = submitQuiz(startQuiz(ID, setup({}), now - 1), [earlier(at)], days, now)
+    ['counts every question once the window is over', earlier(now - 3 * DAY_MS), 3, []],
+    ['takes the window given', earlier(now - 5 * DAY_MS), 7, ['s1', 'm1']],
+    ['counts every question with no window', earlier(now - 1), 0, []],
+    ['counts every question of a quiz started but not submitted', started(now - DAY_MS), 3, []],
+  ])('%s', (_, other, days, practice) => {
+    const done = submitQuiz(startQuiz(ID, setup({}), now - 1), [other], days, now)
     expect(practiced(done)).toEqual(practice)
     expect(QuizSchema.safeParse(done).success).toBe(true)
   })
@@ -329,7 +326,7 @@ describe('practice at submission', () => {
       setup({ scope: { t1: true } }, true),
       0,
     )
-    const shown = submitQuiz(other, [], 3, now - DAY_MS)
+    const shown = submitQuiz(other, [], 0, now - DAY_MS)
     expect(shown.result!.at).toBe(other.deadline)
     const done = submitQuiz(startQuiz(ID, setup({}), now - 1), [shown], 3, now)
     expect(practiced(done)).toEqual(['s1', 'm1'])
@@ -354,7 +351,7 @@ describe('quizReport', () => {
     const right = (id: string) => quiz.questions[at(id)].answers
     quiz = choose(quiz, at('a'), right('a')[0], 1)
     quiz = choose(quiz, at('b'), right('b')[0], 2)
-    const report = quizReport(submitQuiz(quiz, [], 3, 90_000))!
+    const report = quizReport(submitQuiz(quiz, [], 0, 90_000))!
     expect(report).toMatchObject({
       correct: 1,
       partly: 1,
@@ -390,7 +387,7 @@ describe('quizReport', () => {
       0,
     )
     quiz = choose(quiz, 0, quiz.questions[0].answers[0], 1)
-    const report = quizReport(submitQuiz(quiz, [], 3, 2))!
+    const report = quizReport(submitQuiz(quiz, [], 0, 2))!
     expect(report.concepts.map((c) => [c.concept_name, c.questions, c.score])).toEqual([
       ['Concept', 1, 100],
       ['Other', 1, 100],
@@ -398,7 +395,7 @@ describe('quizReport', () => {
   })
 
   it('leaves out the time of an untimed quiz', () => {
-    const quiz = submitQuiz(startQuiz(ID, setup({}), 0), [], 3, DAY_MS)
+    const quiz = submitQuiz(startQuiz(ID, setup({}), 0), [], 0, DAY_MS)
     expect(quizReport(quiz)?.time).toBeUndefined()
   })
 })
