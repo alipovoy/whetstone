@@ -5,6 +5,7 @@ import { gradeAttempt, startAttempt, type Attempt } from './attempt'
 import {
   applicableFilter,
   conceptGroups,
+  conceptsEarned,
   filterEntries,
   filterList,
   PROBLEM_STATUSES,
@@ -79,6 +80,17 @@ describe('problem status', () => {
   it('is In progress while the latest attempt is open, even after a grade', () => {
     const solved = graded('a', 'algo', 'brackets', 4, 1)
     expect(problemStatus(open('b', 'algo', 'brackets', 2), solved)).toBe('in-progress')
+  })
+
+  it('earns the concepts with a solving grade or a hint, also on a later attempt', () => {
+    const solved = graded('a', 'algo', 'brackets', 4, 1)
+    const failing = graded('b', 'algo', 'brackets', 3, 1)
+    const retry = open('c', 'algo', 'brackets', 2)
+    expect(conceptsEarned()).toBe(false)
+    expect(conceptsEarned(failing, failing)).toBe(false)
+    expect(conceptsEarned(retry, solved)).toBe(true)
+    expect(conceptsEarned(retry, { ...failing, hints_used: 1 })).toBe(true)
+    expect(conceptsEarned({ ...retry, hints_used: 1 })).toBe(true)
   })
 })
 

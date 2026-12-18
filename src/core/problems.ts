@@ -52,6 +52,7 @@ export interface ProblemEntry extends Filterable {
   topic: Topic
   problem: Problem
   status: ProblemStatus
+  latest?: Attempt
   graded?: Attempt
 }
 
@@ -73,6 +74,11 @@ export function problemStatus(latest?: Attempt, graded?: Attempt): ProblemStatus
   return graded.grade.score >= SOLVED_SCORE ? 'solved' : 'needs-work'
 }
 
+// Hidden concepts show once the problem is solved or a hint is opened, and stay through a new
+// attempt.
+export const conceptsEarned = (latest?: Attempt, graded?: Attempt) =>
+  [latest, graded].some((a) => a && (a.hints_used > 0 || (a.grade?.score ?? 0) >= SOLVED_SCORE))
+
 export function problemEntries(topics: TopicFile[], attempts: Attempt[]): ProblemEntry[] {
   const attemptsOf = problemAttempts(attempts)
   return topics.flatMap(({ topic, problems }) =>
@@ -84,6 +90,7 @@ export function problemEntries(topics: TopicFile[], attempts: Attempt[]): Proble
         title: problem.wordings[0].title,
         concepts: entryConcepts(topic, conceptRefs(topic, problem.concepts)),
         difficulty: problem.difficulty,
+        latest,
         graded,
         status: problemStatus(latest, graded),
       }

@@ -17,7 +17,7 @@ import {
   type Attempt,
   type Grade,
 } from '@/core/attempt'
-import { problemStatus } from '@/core/problems'
+import { conceptsEarned, problemStatus } from '@/core/problems'
 import { failureText, hintCap, MAX_HINTS } from '@/core/scoring'
 import type { Problem, Topic } from '@/content/schema'
 import type { Runner } from '@/runner/pyodide'
@@ -32,7 +32,7 @@ import { Countdown } from './Countdown'
 import { Icon } from './icons'
 import { Link } from './Link'
 import { preference } from './preference'
-import { StatusPill, TestMarks } from './progress'
+import { conceptsHidden, StatusPill, TestMarks } from './progress'
 import { useHold, type Route } from './route'
 import { SplitView } from './SplitView'
 import { Statement } from './Statement'
@@ -133,6 +133,7 @@ export function ProblemPage({ topic, problem, initial, last, runner, onSave, bac
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const results = useResultsShown()
+  const [hideConcepts] = useState(() => conceptsHidden.load() ?? false)
   const resultsId = useId()
   const wording = problem.wordings[0]
   const open = !attempt.grade
@@ -208,7 +209,12 @@ export function ProblemPage({ topic, problem, initial, last, runner, onSave, bac
   const status = problemStatus(attempt, attempt)
 
   const statement = (
-    <Statement topic={topic} problem={problem} wording={wording}>
+    <Statement
+      topic={topic}
+      problem={problem}
+      wording={wording}
+      hideConcepts={hideConcepts && !conceptsEarned(attempt, last)}
+    >
       <Hints
         hints={problem.hints.slice(0, hintsShown)}
         onMore={

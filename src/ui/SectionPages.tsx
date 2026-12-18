@@ -1,4 +1,7 @@
+import { useState } from 'react'
+import { Form } from 'react-bootstrap'
 import { Icon } from './icons'
+import { conceptsHidden } from './progress'
 import {
   SCHEMES,
   THEME_CHOICES,
@@ -29,6 +32,7 @@ export function AppearancePage() {
   const choice = useThemeChoice()
   const scheme = useScheme()
   const dark = useDarkMode()
+  const [hideConcepts, setHideConcepts] = useState(() => conceptsHidden.load() ?? false)
   return (
     <section aria-labelledby="appearance-title" className="d-grid gap-3">
       <h1 id="appearance-title" className="h3">
@@ -86,6 +90,26 @@ export function AppearancePage() {
           </div>
         </fieldset>
       </div>
+      <section className="ws-panel p-4" aria-labelledby="concepts-title">
+        <h2 id="concepts-title" className="h5">
+          Problem concepts
+        </h2>
+        <p className="text-body-secondary">
+          A concept tag names the technique; without it, you practice recognizing which one a
+          problem needs.
+        </p>
+        <Form.Check
+          type="switch"
+          role="switch"
+          id="hide-concepts"
+          label="Hide concepts until the problem is solved or a hint is opened"
+          checked={hideConcepts}
+          onChange={({ target: { checked } }) => {
+            conceptsHidden.save(checked)
+            setHideConcepts(checked)
+          }}
+        />
+      </section>
     </section>
   )
 }
