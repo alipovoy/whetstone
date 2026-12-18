@@ -162,7 +162,8 @@ export function gradeAttempt(
 
 // A grade within the window after seeing the reference, or after a counted grade of the problem,
 // is practice. Decided at grade time. A practice grade does not extend the window, so a problem
-// graded daily still counts once per window. The saved copy of the current attempt may be behind it.
+// graded daily still counts once per window. `current` is passed apart because its saved copy in
+// `attempts` may be behind it.
 export function isPractice(
   attempts: Attempt[],
   current: Attempt,
