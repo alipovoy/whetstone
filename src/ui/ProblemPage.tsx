@@ -157,7 +157,7 @@ export function ProblemPage({
     const nextId = crypto.randomUUID()
     setAttempt((a) => ({ ...update(openAttempt(a, problem, nextId, now), now), updated_at: now }))
   }
-  const reference = useRef<HTMLDetailsElement>(null)
+  const [referenceOpen, setReferenceOpen] = useState(false)
   // Recorded on the attempt shown, graded or not, without starting a new one.
   const openReference = () => {
     const now = Date.now()
@@ -212,10 +212,9 @@ export function ProblemPage({
         return
       }
       const error = testsProblem(result)
-      // A reference left open since an earlier attempt is still in view.
-      const inView = reference.current?.open
       change((a, now) => {
-        const seen = inView ? { ...a, reference_opened_at: now } : a
+        // A reference left open since an earlier attempt is still in view.
+        const seen = referenceOpen ? { ...a, reference_opened_at: now } : a
         const practice = isPractice(attempts, seen, now)
         return gradeAttempt(
           seen,
@@ -250,9 +249,11 @@ export function ProblemPage({
       />
       {last && (
         <details
-          ref={reference}
           className="ws-reference"
-          onToggle={(e) => e.currentTarget.open && openReference()}
+          onToggle={(e) => {
+            setReferenceOpen(e.currentTarget.open)
+            if (e.currentTarget.open) openReference()
+          }}
         >
           <summary>Reference solution</summary>
           <pre>{problem.reference_solution}</pre>
