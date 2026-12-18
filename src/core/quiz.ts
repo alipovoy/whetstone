@@ -303,8 +303,8 @@ export function toggleFlag(quiz: Quiz, index: number, now: number): Quiz {
 }
 
 // A quiz reopened after its deadline counts as submitted at the deadline. Every submission shows
-// the answers, so a question of another quiz submitted within the window is practice; the window
-// runs back from when it is decided, not from the deadline.
+// the answers, so a question another quiz showed within the window before this one's answers were
+// given is practice. A submitted quiz no longer changes, so its updated_at is when it showed them.
 export function submitQuiz(quiz: Quiz, quizzes: Quiz[], practiceDays: number, now: number): Quiz {
   if (quiz.result) return quiz
   const at = Math.min(now, quiz.deadline ?? now)
@@ -316,7 +316,13 @@ export function submitQuiz(quiz: Quiz, quizzes: Quiz[], practiceDays: number, no
   const key = (shown: Shown) => JSON.stringify([shown.topic, shown.question])
   const seen = new Set(
     quizzes
-      .filter((q) => q.id !== quiz.id && withinWindow(q.result?.at, practiceDays, now))
+      .filter(
+        (q) =>
+          q.id !== quiz.id &&
+          q.result &&
+          q.updated_at <= at &&
+          withinWindow(q.updated_at, practiceDays, at),
+      )
       .flatMap((q) => q.questions.map(key)),
   )
   const practice = quiz.questions.map((q) => seen.has(key(q)))

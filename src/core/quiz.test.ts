@@ -314,12 +314,25 @@ describe('practice at submission', () => {
     expect(QuizSchema.safeParse(done).success).toBe(true)
   })
 
-  it('runs the window back from the submission, not from the deadline it is dated', () => {
+  it('runs the window back from when the answers were given, the deadline of a late quiz', () => {
     const quiz = startQuiz(ID, setup({}, true), DAY)
-    const later = quiz.deadline! + 5 * DAY
-    const done = submitQuiz(quiz, [earlier(quiz.deadline! - DAY)], 3, later)
-    expect(done.result!.at).toBe(quiz.deadline)
-    expect(practiced(done)).toEqual([])
+    const late = quiz.deadline! + 5 * DAY
+    const before = submitQuiz(quiz, [earlier(quiz.deadline! - DAY)], 3, late)
+    expect(before.result!.at).toBe(quiz.deadline)
+    expect(practiced(before)).toEqual(['s1', 'm1'])
+    expect(practiced(submitQuiz(quiz, [earlier(quiz.deadline! + DAY)], 3, late))).toEqual([])
+  })
+
+  it('takes when another late quiz showed its answers, not the deadline it is dated', () => {
+    const other = startQuiz(
+      '00000000-0000-4000-8000-000000000002',
+      setup({ scope: { t1: true } }, true),
+      0,
+    )
+    const shown = submitQuiz(other, [], 3, now - DAY)
+    expect(shown.result!.at).toBe(other.deadline)
+    const done = submitQuiz(startQuiz(ID, setup({}), now - 1), [shown], 3, now)
+    expect(practiced(done)).toEqual(['s1', 'm1'])
   })
 })
 
