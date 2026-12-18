@@ -6,6 +6,11 @@ import { codingScore, hintCap, SOLVED_SCORE } from './scoring'
 const ATTEMPT_VERSION = 2
 
 const MINUTE_MS = 60_000
+const DAY_MS = 24 * 60 * MINUTE_MS
+
+// A grade this soon after seeing the reference, or after a counted grade of the problem, is practice.
+export const PRACTICE_DAYS = 3
+const PRACTICE_WINDOW_MS = PRACTICE_DAYS * DAY_MS
 
 const TIME_LIMIT_MS: Record<Difficulty, number> = {
   Easy: 15 * MINUTE_MS,
@@ -52,6 +57,7 @@ const GradeSchema = z.object({
   code_score: score,
   hint_cap: score,
   score,
+  practice: z.literal(true).optional(),
 })
 
 export const AttemptSchema = z
@@ -66,6 +72,7 @@ export const AttemptSchema = z
     hints_used: z.number().int().min(0).max(3),
     elapsed_ms: time,
     limit_ms: time,
+    reference_opened_at: time.optional(),
     grade: GradeSchema.optional(),
   })
   .superRefine((a, ctx) => {
@@ -85,6 +92,7 @@ interface GradeInput {
   tests: GradedTest[]
   error?: string
   loaded: boolean
+  practice?: boolean
 }
 
 export function startAttempt(
@@ -150,8 +158,22 @@ export function gradeAttempt(
       code_score,
       hint_cap,
       score: Math.min(code_score, hint_cap),
+      practice: input.practice || undefined,
     },
   }
+}
+
+// Decided at grade time. A practice grade does not extend the window, so a problem graded daily
+// still counts every third day. The saved copy of the current attempt may be behind it.
+export function isPractice(attempts: Attempt[], current: Attempt, now: number): boolean {
+  const recent = (at: number | undefined) => at !== undefined && now - at < PRACTICE_WINDOW_MS
+  const others = attempts.filter(
+    (a) => a.topic === current.topic && a.problem === current.problem && a.id !== current.id,
+  )
+  return (
+    [current, ...others].some((a) => recent(a.reference_opened_at)) ||
+    others.some((a) => a.grade && !a.grade.practice && recent(a.grade.at))
+  )
 }
 
 export function remainingMs(attempt: Attempt): number {

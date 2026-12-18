@@ -87,6 +87,8 @@ export function StatusPill({ status }: { status: ProblemStatus }) {
   )
 }
 
+export const PracticeTag = () => <span className="ws-tag ws-practice">Practice</span>
+
 export function TestMarks({ grade }: { grade?: Grade }) {
   if (!grade) return <span className="ws-marks" />
   if (grade.tests.length === 0)

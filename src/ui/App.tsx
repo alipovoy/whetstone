@@ -290,6 +290,7 @@ export function App({ runner, storage }: Props) {
                 initial={attemptsOf(solving.topic.id, solving.problem.id).latest}
                 last={attemptsOf(solving.topic.id, solving.problem.id).graded}
                 conceptsEarned={attemptsOf(solving.topic.id, solving.problem.id).conceptsEarned}
+                attempts={attempts}
                 runner={runner}
                 onSave={attemptRecords.put}
                 back={list}
