@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Button } from 'react-bootstrap'
 import type { Topic } from '@/content/schema'
-import { formatClock, type Attempt, type Grade } from '@/core/attempt'
+import { formatClock, PRACTICE_DAYS, type Attempt, type Grade } from '@/core/attempt'
 import { HISTORY_STATUSES, historyEntries, type HistoryEntry } from '@/core/history'
 import { filterList, type ItemFilter } from '@/core/problems'
 import { quizTopics, type Quiz } from '@/core/quiz'
@@ -14,6 +14,7 @@ import {
   ConceptTags,
   DifficultyTag,
   EntryName,
+  PracticeTag,
   statusOptions,
   StatusPill,
   TestMarks,
@@ -100,6 +101,7 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
       </span>
       <StatusPill status={status} />
       <span className="ws-history-facts">
+        {grade.practice && <PracticeTag />}
         <span>{at}</span>
         <span>
           {hintsText(attempt.hints_used)}, {formatClock(attempt.elapsed_ms)}
@@ -131,6 +133,12 @@ export function AttemptReport({ attempt, problem, back }: AttemptProps) {
             {asked.topic_name}, graded {when(grade.at)}
           </p>
           <ConceptTags names={asked.concepts.map((c) => c.name)} />
+          {grade.practice && (
+            <p className="text-body-secondary small mt-2 mb-0">
+              Practice: graded within {plural(PRACTICE_DAYS, 'day')} of opening the reference
+              solution or of a counted grade, so it doesn't count toward the concept status.
+            </p>
+          )}
         </div>
         <p className="ws-report-score">
           <span className="text-body-secondary">Score </span>

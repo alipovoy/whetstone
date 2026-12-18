@@ -226,6 +226,36 @@ describe('App', () => {
     expect(problemRow('First problem')).toHaveTextContent('Last score 50')
   })
 
+  it('records opening the reference on the graded attempt and marks the next grade practice', async () => {
+    const done = gradedFirst()
+    const put = renderApp(
+      fakeRunner(),
+      { attempts: [done] },
+      { page: 'solve', topic: 't', problem: 'one' },
+    )
+    expect(screen.getByRole('region', { name: 'Grade' })).not.toHaveTextContent('Practice')
+    await userEvent.click(screen.getByText('Reference solution'))
+    expect(put).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: done.id, reference_opened_at: expect.any(Number) }),
+    )
+
+    enter('Solution code', 'def f(x):\n    return x')
+    await userEvent.click(screen.getByRole('button', { name: 'Grade' }))
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'Grade' })).toHaveTextContent('Practice'),
+    )
+    expect(put.mock.lastCall![0]).toMatchObject({ grade: { practice: true } })
+
+    await userEvent.click(mainLink('Reports'))
+    const [latest, first] = within(
+      screen.getByRole('region', { name: 'Graded attempts' }),
+    ).getAllByRole('listitem')
+    expect(latest).toHaveTextContent('Practice')
+    expect(first).not.toHaveTextContent('Practice')
+    await userEvent.click(within(latest).getByRole('link', { name: 'First problem' }))
+    expect(screen.getByText(/doesn't count toward the concept status/)).toBeInTheDocument()
+  })
+
   it('saves a grade that reads back, even when the clock moves during grading', async () => {
     let clock = 1_000
     const now = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 7))
