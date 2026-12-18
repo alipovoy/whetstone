@@ -256,6 +256,22 @@ describe('App', () => {
     expect(screen.getByText(/doesn't count toward the concept status/)).toBeInTheDocument()
   })
 
+  it('counts a reference left open from an earlier attempt as just seen', async () => {
+    const day = 86_400_000
+    let clock = 10 * day
+    vi.spyOn(Date, 'now').mockImplementation(() => clock)
+    const put = renderApp(
+      fakeRunner(),
+      { attempts: [gradedFirst()] },
+      { page: 'solve', topic: 't', problem: 'one' },
+    )
+    await userEvent.click(screen.getByText('Reference solution'))
+    clock += 4 * day
+    enter('Solution code', 'def f(x):\n    return x')
+    await userEvent.click(screen.getByRole('button', { name: 'Grade' }))
+    await waitFor(() => expect(put.mock.lastCall![0]).toMatchObject({ grade: { practice: true } }))
+  })
+
   it('saves a grade that reads back, even when the clock moves during grading', async () => {
     let clock = 1_000
     const now = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 7))
