@@ -5,8 +5,6 @@ import { gradeAttempt, startAttempt, type Attempt } from './attempt'
 import { startQuiz, type Quiz } from './quiz'
 import { conceptStandings, type ConceptStanding } from './weakAreas'
 
-const DAY = 86_400_000
-
 const algo: Topic = {
   id: 'algo',
   name: 'Algorithms',
@@ -44,7 +42,7 @@ const coding = (
 const quiz = (
   score: number,
   at: number,
-  { topic = algo, concepts = ['stacks'], question: id = 'q' }: Options = {},
+  { topic = algo, concepts = ['stacks'], practice, question: id = 'q' }: Options = {},
 ): Quiz => {
   const question = makeQuestion({
     id,
@@ -56,7 +54,7 @@ const quiz = (
     { questions: [{ topic, question }], timed: false },
     at,
   )
-  return { ...started, result: { at, scores: [score], score } }
+  return { ...started, result: { at, scores: [score], score, practice: practice && [practice] } }
 }
 
 const standings = (attempts: Attempt[], quizzes: Quiz[] = [], topics = [algo]) =>
@@ -96,22 +94,19 @@ describe('conceptStandings', () => {
     expect(standing!.results.map((r) => r.at)).toEqual([1])
   })
 
-  it('counts a quiz question answered again only once its last submission is 3 days old', () => {
+  it('leaves out quiz answers stored as practice', () => {
     const quizzes = [
-      quiz(0, 0),
-      quiz(0, 2 * DAY),
-      // Within 3 days of the submission before, though not of the counted one.
-      quiz(0, 4 * DAY),
-      quiz(0, 7 * DAY),
-      quiz(100, 2 * DAY, { question: 'other' }),
+      quiz(0, 1),
+      quiz(0, 2, { practice: true }),
+      quiz(100, 3, { question: 'other' }),
     ]
     const { quiz: standing } = only([], quizzes)
-    expect(standing!.results.map((r) => r.at)).toEqual([7 * DAY, 2 * DAY, 0])
-    expect(standing!.results[1]).toMatchObject({ text: 'Text of other', score: 100 })
+    expect(standing!.results.map((r) => r.at)).toEqual([3, 1])
+    expect(standing!.results[0]).toMatchObject({ text: 'Text of other', score: 100 })
   })
 
   it('rates coding and quiz results apart', () => {
-    const concept = only([coding(0, 1), coding(0, 2)], [quiz(100, 1), quiz(100, 5 * DAY)])
+    const concept = only([coding(0, 1), coding(0, 2)], [quiz(100, 1), quiz(100, 2)])
     expect(concept).toMatchObject({
       coding: { status: 'weak', average: 0 },
       quiz: { status: 'strong', average: 100 },
@@ -167,7 +162,7 @@ describe('conceptStandings', () => {
         coding(0, 1, { topic: other, concepts: ['c'] }),
       ],
       // Stacks: strong in coding, weak in quizzes.
-      [quiz(0, 0), quiz(0, 5 * DAY)],
+      [quiz(0, 1), quiz(0, 2)],
       [other, algo],
     )
     expect(result.map((t) => [t.name, t.concepts.map((c) => c.name)])).toEqual([

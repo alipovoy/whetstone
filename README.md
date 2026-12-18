@@ -13,9 +13,10 @@ artifact (see [Deploy your own copy](#deploy-your-own-copy)).
 - Quizzes: single- and multiple-choice questions on the topics and concepts you pick, with or without
   a time limit.
 - Weak areas: Reports → Concepts marks each concept weak, developing or strong from the average of
-  your last 5 counted results, coding and quizzes apart. A grade within 3 days of opening the
-  problem's reference solution, or of your last counted grade on it, is practice and doesn't count;
-  so is a quiz question answered again within 3 days.
+  your last 5 counted results, coding and quizzes apart. A grade within the practice window of
+  opening the problem's reference solution, or of your last counted grade on it, is practice and
+  doesn't count; so is a quiz question answered again within it. The window is 3 days by default,
+  set in Settings → Practice.
 - Reports: graded attempts, past quizzes, and each quiz's score by concept.
 - Topics: built-in topics can be switched off, and you can add your own.
 - New problems and questions: copy a prompt into any AI chat and paste its answer back; the app

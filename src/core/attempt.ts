@@ -1,16 +1,12 @@
 import { z } from 'zod'
 import { conceptRefs, type Difficulty, type Problem, type Topic } from '@/content/schema'
+import { withinWindow } from './practice'
 import { codingScore, hintCap, SOLVED_SCORE } from './scoring'
 
 // Bumped when the stored shape changes; records of another version are skipped, not migrated.
 const ATTEMPT_VERSION = 2
 
 const MINUTE_MS = 60_000
-const DAY_MS = 24 * 60 * MINUTE_MS
-
-// A grade this soon after seeing the reference, or after a counted grade of the problem, is practice.
-export const PRACTICE_DAYS = 3
-export const PRACTICE_WINDOW_MS = PRACTICE_DAYS * DAY_MS
 
 const TIME_LIMIT_MS: Record<Difficulty, number> = {
   Easy: 15 * MINUTE_MS,
@@ -163,10 +159,16 @@ export function gradeAttempt(
   }
 }
 
-// Decided at grade time. A practice grade does not extend the window, so a problem graded daily
-// still counts every third day. The saved copy of the current attempt may be behind it.
-export function isPractice(attempts: Attempt[], current: Attempt, now: number): boolean {
-  const recent = (at: number | undefined) => at !== undefined && now - at < PRACTICE_WINDOW_MS
+// A grade within the window after seeing the reference, or after a counted grade of the problem,
+// is practice. Decided at grade time. A practice grade does not extend the window, so a problem
+// graded daily still counts once per window. The saved copy of the current attempt may be behind it.
+export function isPractice(
+  attempts: Attempt[],
+  current: Attempt,
+  practiceDays: number,
+  now: number,
+): boolean {
+  const recent = (at: number | undefined) => withinWindow(at, practiceDays, now)
   const others = attempts.filter(
     (a) => a.topic === current.topic && a.problem === current.problem && a.id !== current.id,
   )

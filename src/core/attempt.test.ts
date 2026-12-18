@@ -144,7 +144,16 @@ describe('isPractice', () => {
       false,
     ],
   ])('%s', (_, attempts, change, practice) => {
-    expect(isPractice(attempts, { ...current, ...change }, now)).toBe(practice)
+    expect(isPractice(attempts, { ...current, ...change }, 3, now)).toBe(practice)
+  })
+
+  it('takes the window given, and nothing is practice with none', () => {
+    const seen = { ...current, reference_opened_at: now }
+    const graded = [earlier(now - 3 * DAY)]
+    expect(isPractice(graded, current, 7, now)).toBe(true)
+    expect(isPractice(graded, current, 1, now)).toBe(false)
+    expect(isPractice(graded, seen, 0, now)).toBe(false)
+    expect(isPractice([], { ...current, reference_opened_at: now + DAY }, 0, now)).toBe(false)
   })
 })
 

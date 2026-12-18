@@ -1,5 +1,5 @@
 import type { Topic } from '@/content/schema'
-import { PRACTICE_WINDOW_MS, type Attempt } from './attempt'
+import type { Attempt } from './attempt'
 import type { Quiz } from './quiz'
 
 export type ConceptStatus = 'weak' | 'developing' | 'strong' | 'not-enough-data'
@@ -72,32 +72,23 @@ function codingResults(attempts: Attempt[]): Found<CodingResult>[] {
   })
 }
 
-// Every submission shows the answers, so a question answered again within the practice window of
-// any earlier submission is practice, as a coding grade after the reference is.
 function quizResults(quizzes: Quiz[]): Found<QuizResult>[] {
-  const answers = quizzes.flatMap((quiz) => {
+  return quizzes.flatMap((quiz) => {
     const { result } = quiz
     if (!result) return []
-    return quiz.questions.map((shown, i) => ({
-      shown,
-      quiz,
-      at: result.at,
-      score: result.scores[i],
-    }))
-  })
-  // Question ids are unique only within a topic.
-  const key = ({ shown }: (typeof answers)[number]) => JSON.stringify([shown.topic, shown.question])
-  const submitted = groupBy(answers, key)
-  return answers
-    .filter(
-      (a) => !submitted.get(key(a))!.some(({ at }) => at < a.at && a.at - at < PRACTICE_WINDOW_MS),
+    return quiz.questions.flatMap((shown, i) =>
+      result.practice?.[i]
+        ? []
+        : [
+            {
+              topic: shown.topic,
+              topic_name: shown.topic_name,
+              concepts: shown.concepts,
+              result: { at: result.at, score: result.scores[i], quiz, text: shown.text },
+            },
+          ],
     )
-    .map(({ shown, quiz, at, score }) => ({
-      topic: shown.topic,
-      topic_name: shown.topic_name,
-      concepts: shown.concepts,
-      result: { at, score, quiz, text: shown.text },
-    }))
+  })
 }
 
 function groupBy<T>(items: Iterable<T>, key: (item: T) => string): Map<string, T[]> {

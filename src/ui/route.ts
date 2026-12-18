@@ -18,6 +18,7 @@ export type Route =
   | { page: 'reports'; section: 'quizzes' }
   | { page: 'attempt'; id: string }
   | { page: 'appearance' }
+  | { page: 'practice' }
   | { page: 'data' }
   | { page: 'topics' }
   | { page: 'topic'; id: string }
@@ -90,6 +91,7 @@ export function parseRoute(hash: string): Route {
       if (second === 'topics') return third ? { page: 'topic', id: third } : { page: 'topics' }
       if (third) return notFound
       if (second === 'data') return { page: 'data' }
+      if (second === 'practice') return { page: 'practice' }
       if (second && second !== 'appearance') return notFound
       return { page: 'appearance' }
     default:
@@ -120,6 +122,8 @@ export function href(route: Route): string {
       return path('reports', 'coding', route.id)
     case 'appearance':
       return path('settings', 'appearance')
+    case 'practice':
+      return path('settings', 'practice')
     case 'data':
       return path('settings', 'data')
     case 'topics':
@@ -253,6 +257,7 @@ export function sectionOf(route: Route): Section {
     case 'attempt':
       return 'reports'
     case 'appearance':
+    case 'practice':
     case 'data':
     case 'topics':
     case 'topic':

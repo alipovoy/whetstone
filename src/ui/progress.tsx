@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { QuestionType } from '@/content/schema'
 import { passedCount, type Grade } from '@/core/attempt'
+import { DEFAULT_PRACTICE_DAYS, PRACTICE_DAY_CHOICES, type PracticeDays } from '@/core/practice'
 import type { ProblemStatus } from '@/core/problems'
 import { SOLVED_SCORE } from '@/core/scoring'
 import { Link } from './Link'
@@ -59,6 +60,18 @@ export const conceptsHidden = preference(
   (stored) => stored === 'hidden',
   (hidden) => (hidden ? 'hidden' : 'shown'),
 )
+
+const practiceDaysStored = preference(
+  'whetstone.practice-days',
+  (stored) => PRACTICE_DAY_CHOICES.find((d) => String(d) === stored),
+  String,
+)
+
+// Read when a result is decided, so a change applies from then on.
+export const practiceDays = {
+  load: (): PracticeDays => practiceDaysStored.load() ?? DEFAULT_PRACTICE_DAYS,
+  save: practiceDaysStored.save,
+}
 
 export function ConceptTags({ names }: { names: string[] }) {
   return (
