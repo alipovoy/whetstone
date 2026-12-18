@@ -189,6 +189,7 @@ describe('Layout', () => {
     expect(concept).not.toHaveTextContent('Quiz')
 
     await userEvent.click(within(concept).getByText('C'))
+    expect(concept.querySelector('details')).toHaveAttribute('open')
     const results = within(within(concept).getByRole('region', { name: 'Coding results' }))
     expect(
       results.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')]),
