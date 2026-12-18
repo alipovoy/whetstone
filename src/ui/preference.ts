@@ -5,20 +5,22 @@ export function preference<T>(
   read: (stored: string) => T | undefined,
   write: (value: T) => string,
 ) {
+  let kept: T | undefined
   return {
     load(): T | undefined {
       try {
         const stored = localStorage.getItem(key)
         return stored === null ? undefined : read(stored)
       } catch {
-        return undefined
+        return kept
       }
     },
     save(value: T): void {
+      kept = value
       try {
         localStorage.setItem(key, write(value))
       } catch {
-        // Not saved; the page keeps the value.
+        // Not saved; kept until reload.
       }
     },
   }

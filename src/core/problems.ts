@@ -8,9 +8,8 @@ import {
   type TopicFile,
 } from '@/content/schema'
 import { problemAttempts, type Attempt } from './attempt'
+import { SOLVED_SCORE } from './scoring'
 import { hasWords, searchWords } from './search'
-
-export const SOLVED_SCORE = 90
 
 export const PROBLEM_STATUSES = ['new', 'in-progress', 'solved', 'needs-work'] as const
 export type ProblemStatus = (typeof PROBLEM_STATUSES)[number]
@@ -52,8 +51,8 @@ export interface ProblemEntry extends Filterable {
   topic: Topic
   problem: Problem
   status: ProblemStatus
-  latest?: Attempt
   graded?: Attempt
+  conceptsEarned: boolean
 }
 
 // Problem ids are unique only within a topic.
@@ -74,24 +73,19 @@ export function problemStatus(latest?: Attempt, graded?: Attempt): ProblemStatus
   return graded.grade.score >= SOLVED_SCORE ? 'solved' : 'needs-work'
 }
 
-// Hidden concepts show once the problem is solved or a hint is opened, and stay through a new
-// attempt.
-export const conceptsEarned = (latest?: Attempt, graded?: Attempt) =>
-  [latest, graded].some((a) => a && (a.hints_used > 0 || (a.grade?.score ?? 0) >= SOLVED_SCORE))
-
 export function problemEntries(topics: TopicFile[], attempts: Attempt[]): ProblemEntry[] {
   const attemptsOf = problemAttempts(attempts)
   return topics.flatMap(({ topic, problems }) =>
     problems.map((problem) => {
-      const { latest, graded } = attemptsOf(topic.id, problem.id)
+      const { latest, graded, conceptsEarned } = attemptsOf(topic.id, problem.id)
       return {
         topic,
         problem,
         title: problem.wordings[0].title,
         concepts: entryConcepts(topic, conceptRefs(topic, problem.concepts)),
         difficulty: problem.difficulty,
-        latest,
         graded,
+        conceptsEarned,
         status: problemStatus(latest, graded),
       }
     }),

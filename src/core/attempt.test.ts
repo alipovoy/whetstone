@@ -146,4 +146,11 @@ describe('finding attempts', () => {
     expect(attemptsOf('t', 'p').graded?.id).toBe(uuid(1))
     expect(attemptsOf('t', 'r').graded).toBeUndefined()
   })
+
+  it('earns the concepts once any attempt solved the problem or opened a hint', () => {
+    const attemptsOf = problemAttempts([...attempts, { ...at(6, 't', 's', 1), hints_used: 1 }])
+    expect(attemptsOf('t', 'p').conceptsEarned).toBe(true)
+    expect(attemptsOf('t', 's').conceptsEarned).toBe(true)
+    expect(attemptsOf('t', 'r').conceptsEarned).toBe(false)
+  })
 })

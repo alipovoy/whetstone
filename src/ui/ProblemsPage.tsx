@@ -3,7 +3,6 @@ import { Button } from 'react-bootstrap'
 import type { Problem, Topic, TopicFile } from '@/content/schema'
 import type { Attempt } from '@/core/attempt'
 import {
-  conceptsEarned,
   filterList,
   problemEntries,
   PROBLEM_STATUSES,
@@ -101,7 +100,7 @@ export function ProblemsPage({
                   <ProblemRow
                     key={`${e.topic.id}/${e.problem.id}`}
                     entry={e}
-                    hideConcepts={hideConcepts && !conceptsEarned(e.latest, e.graded)}
+                    hideConcepts={hideConcepts && !e.conceptsEarned}
                     onTry={() => onTry(e.topic, e.problem)}
                     onDiscard={async () => {
                       if (await ask(`Discard your work on "${e.title}"?`, 'Discard'))

@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { Alert, Badge, Button, ListGroup } from 'react-bootstrap'
 import {
+  earnsConcepts,
   gradeAttempt,
   openAttempt,
   passedCount,
@@ -17,7 +18,7 @@ import {
   type Attempt,
   type Grade,
 } from '@/core/attempt'
-import { conceptsEarned, problemStatus } from '@/core/problems'
+import { problemStatus } from '@/core/problems'
 import { failureText, hintCap, MAX_HINTS } from '@/core/scoring'
 import type { Problem, Topic } from '@/content/schema'
 import type { Runner } from '@/runner/pyodide'
@@ -49,6 +50,8 @@ interface Props {
   initial?: Attempt
   // The latest graded attempt: its score shows, and the reference solution with it.
   last?: Attempt
+  // A saved attempt solved the problem or opened a hint, so hidden concepts show.
+  conceptsEarned: boolean
   runner: Runner
   onSave: (attempt: Attempt) => void
   back: Route
@@ -124,7 +127,16 @@ function useResultsShown() {
   return { shown, toggle, show: () => setShown(true) }
 }
 
-export function ProblemPage({ topic, problem, initial, last, runner, onSave, back }: Props) {
+export function ProblemPage({
+  topic,
+  problem,
+  initial,
+  last,
+  conceptsEarned,
+  runner,
+  onSave,
+  back,
+}: Props) {
   const [attempt, setAttempt] = useState(
     () =>
       initial ??
@@ -213,7 +225,7 @@ export function ProblemPage({ topic, problem, initial, last, runner, onSave, bac
       topic={topic}
       problem={problem}
       wording={wording}
-      hideConcepts={hideConcepts && !conceptsEarned(attempt, last)}
+      hideConcepts={hideConcepts && !(conceptsEarned || earnsConcepts(attempt))}
     >
       <Hints
         hints={problem.hints.slice(0, hintsShown)}

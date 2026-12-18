@@ -66,7 +66,7 @@ describe('App', () => {
     expect(screen.getByRole('list', { name: 'Concepts' })).toHaveTextContent('C')
   })
 
-  it('shows the concepts of a solved problem while they are hidden, also on a new attempt', () => {
+  it('shows the concepts of a solved problem while they are hidden, also after a failed grade', () => {
     localStorage.setItem('whetstone.concepts', 'hidden')
     const first = topic.problems[0]
     const solved = gradeAttempt(
@@ -76,8 +76,14 @@ describe('App', () => {
       { tests: graded.tests.map((t) => ({ ...t, passed: true })), loaded: true },
       2,
     )
-    const retry = startAttempt(crypto.randomUUID(), 't', first, '', 3)
-    renderApp(fakeRunner(), { attempts: [solved, retry] })
+    const failed = gradeAttempt(
+      startAttempt(crypto.randomUUID(), 't', first, '', 3),
+      topic.topic,
+      first,
+      { tests: graded.tests.map((t) => ({ ...t, passed: false })), loaded: true },
+      4,
+    )
+    renderApp(fakeRunner(), { attempts: [solved, failed] })
     expect(
       within(problemRow('First problem')).getByRole('list', { name: 'Concepts' }),
     ).toBeInTheDocument()
