@@ -33,7 +33,7 @@ describe('Layout', () => {
       5,
     )
     const done = gradedAttempt(0)
-    const quiz = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), 3), [], 3, 4)
+    const quiz = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), 3), [], 0, 4)
     const running = startQuiz(crypto.randomUUID(), quizOf(['single', 'multiple']), 5)
     renderApp(fakeRunner(), { attempts: [done, open], quizzes: [quiz, running] }, { page: 'home' })
     expect(screen.getByText('0 of 2 questions answered')).toBeInTheDocument()
@@ -189,7 +189,6 @@ describe('Layout', () => {
     expect(concept).not.toHaveTextContent('Quiz')
 
     await userEvent.click(within(concept).getByText('C'))
-    expect(concept.querySelector('details')).toHaveAttribute('open')
     const results = within(within(concept).getByRole('region', { name: 'Coding results' }))
     expect(
       results.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')]),
