@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { conceptRefs, type Difficulty, type Problem, type Topic } from '@/content/schema'
 import { withinWindow } from './practice'
 import { codingScore, hintCap, SOLVED_SCORE } from './scoring'
+import { itemKey } from './topics'
 
 // Bumped when the stored shape changes; records of another version are skipped, not migrated.
 const ATTEMPT_VERSION = 2
@@ -199,24 +200,21 @@ export function problemAttempts(
   topic: string,
   problem: string,
 ) => { latest?: Attempt; graded?: Attempt; conceptsEarned: boolean } {
-  // Problem ids are unique only within a topic.
-  const key = (topic: string, problem: string) => JSON.stringify([topic, problem])
   const latest = new Map<string, Attempt>()
   const graded = new Map<string, Attempt>()
   const earned = new Set<string>()
-  const keep = (newest: Map<string, Attempt>, attempt: Attempt) => {
-    const k = key(attempt.topic, attempt.problem)
-    const kept = newest.get(k)
-    if (!kept || attempt.updated_at > kept.updated_at) newest.set(k, attempt)
+  const keep = (newest: Map<string, Attempt>, key: string, attempt: Attempt) => {
+    const kept = newest.get(key)
+    if (!kept || attempt.updated_at > kept.updated_at) newest.set(key, attempt)
   }
   for (const attempt of attempts) {
-    keep(latest, attempt)
-    if (attempt.grade) keep(graded, attempt)
-    if (earnsConcepts(attempt)) earned.add(key(attempt.topic, attempt.problem))
+    const key = itemKey(attempt.topic, attempt.problem)
+    keep(latest, key, attempt)
+    if (attempt.grade) keep(graded, key, attempt)
+    if (earnsConcepts(attempt)) earned.add(key)
   }
-  return (topic, problem) => ({
-    latest: latest.get(key(topic, problem)),
-    graded: graded.get(key(topic, problem)),
-    conceptsEarned: earned.has(key(topic, problem)),
-  })
+  return (topic, problem) => {
+    const key = itemKey(topic, problem)
+    return { latest: latest.get(key), graded: graded.get(key), conceptsEarned: earned.has(key) }
+  }
 }

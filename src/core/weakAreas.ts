@@ -17,17 +17,17 @@ interface Result {
   score: number
 }
 
-export interface CodingResult extends Result {
+interface CodingResult extends Result {
   attempt: Attempt
   title: string
 }
 
-export interface QuizResult extends Result {
+interface QuizResult extends Result {
   quiz: Quiz
   text: string
 }
 
-export interface Standing<R extends Result> {
+interface Standing<R extends Result> {
   status: ConceptStatus
   average: number
   // The counted results it is the average of, newest first.
@@ -41,7 +41,7 @@ export interface ConceptStanding {
   quiz?: Standing<QuizResult>
 }
 
-export interface TopicStandings {
+interface TopicStandings {
   id: string
   name: string
   concepts: ConceptStanding[]
@@ -91,16 +91,6 @@ function quizResults(quizzes: Quiz[]): Found<QuizResult>[] {
   })
 }
 
-function groupBy<T>(items: Iterable<T>, key: (item: T) => string): Map<string, T[]> {
-  const groups = new Map<string, T[]>()
-  for (const item of items) {
-    const group = groups.get(key(item))
-    if (group) group.push(item)
-    else groups.set(key(item), [item])
-  }
-  return groups
-}
-
 function standing<R extends Result>(results: R[]): Standing<R> | undefined {
   if (results.length === 0) return undefined
   const recent = results.toSorted((a, b) => b.at - a.at).slice(0, RECENT_RESULTS)
@@ -120,15 +110,23 @@ function standing<R extends Result>(results: R[]): Standing<R> | undefined {
 const rank = ({ coding, quiz }: ConceptStanding) =>
   Math.min(...[coding, quiz].flatMap((s) => (s ? [WORST_FIRST.indexOf(s.status)] : [])))
 
-interface Group {
-  topic: string
-  concept: string
-  // The names saved with the newest result, for a deleted topic or concept.
-  topic_name: string
+// The names saved with the newest result, for a deleted topic or concept.
+interface Saved {
   name: string
   at: number
+}
+
+interface ConceptGroup extends Saved {
   coding: CodingResult[]
   quiz: QuizResult[]
+}
+
+interface TopicGroup extends Saved {
+  concepts: Map<string, ConceptGroup>
+}
+
+const keepNewest = (saved: Saved, name: string, at: number) => {
+  if (at > saved.at) Object.assign(saved, { name, at })
 }
 
 // Concepts with counted results, by topic in the topics' order, deleted topics last.
@@ -137,20 +135,18 @@ export function conceptStandings(
   attempts: Attempt[],
   quizzes: Quiz[],
 ): TopicStandings[] {
-  const groups = new Map<string, Group>()
-  const groupOf = ({ topic, topic_name, result }: Found<Result>, { id, name }: Ref) => {
-    const key = JSON.stringify([topic, id])
-    const group: Group = groups.get(key) ?? {
-      topic,
-      concept: id,
-      topic_name,
-      name,
-      at: result.at,
-      coding: [],
-      quiz: [],
+  const groups = new Map<string, TopicGroup>()
+  const groupOf = ({ topic, topic_name, result: { at } }: Found<Result>, { id, name }: Ref) => {
+    const topicGroup: TopicGroup = groups.get(topic) ?? {
+      name: topic_name,
+      at,
+      concepts: new Map(),
     }
-    if (result.at > group.at) Object.assign(group, { topic_name, name, at: result.at })
-    groups.set(key, group)
+    keepNewest(topicGroup, topic_name, at)
+    groups.set(topic, topicGroup)
+    const group: ConceptGroup = topicGroup.concepts.get(id) ?? { name, at, coding: [], quiz: [] }
+    keepNewest(group, name, at)
+    topicGroup.concepts.set(id, group)
     return group
   }
   for (const found of codingResults(attempts))
@@ -158,24 +154,22 @@ export function conceptStandings(
   for (const found of quizResults(quizzes))
     for (const concept of found.concepts) groupOf(found, concept).quiz.push(found.result)
 
-  const byTopic = groupBy(groups.values(), (g) => g.topic)
   const position = (id: string) => {
     const i = topics.findIndex((t) => t.id === id)
     return i < 0 ? topics.length : i
   }
-  return [...byTopic]
-    .map(([id, list]): TopicStandings => {
+  return [...groups]
+    .map(([id, group]): TopicStandings => {
       const topic = topics.find((t) => t.id === id)
-      const newest = list.reduce((a, b) => (b.at > a.at ? b : a))
       return {
         id,
-        name: topic?.name ?? newest.topic_name,
-        concepts: list
-          .map((g): ConceptStanding => ({
-            id: g.concept,
-            name: topic?.concepts.find((c) => c.id === g.concept)?.name ?? g.name,
-            coding: standing(g.coding),
-            quiz: standing(g.quiz),
+        name: topic?.name ?? group.name,
+        concepts: [...group.concepts]
+          .map(([concept, { name, coding, quiz }]): ConceptStanding => ({
+            id: concept,
+            name: topic?.concepts.find((c) => c.id === concept)?.name ?? name,
+            coding: standing(coding),
+            quiz: standing(quiz),
           }))
           .toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)),
       }

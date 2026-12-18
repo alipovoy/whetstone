@@ -15,7 +15,7 @@ import {
   renderApp,
   startFirst,
   topic,
-  gradedFirst,
+  gradedAttempt,
 } from './appTesting'
 
 describe('Layout', () => {
@@ -32,7 +32,7 @@ describe('Layout', () => {
       'def f(x):\n    return 2',
       5,
     )
-    const done = gradedFirst()
+    const done = gradedAttempt(0)
     const quiz = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), 3), [], 3, 4)
     const running = startQuiz(crypto.randomUUID(), quizOf(['single', 'multiple']), 5)
     renderApp(fakeRunner(), { attempts: [done, open], quizzes: [quiz, running] }, { page: 'home' })
@@ -177,14 +177,8 @@ describe('Layout', () => {
   })
 
   it('marks a concept failed twice as weak, with the results behind it', async () => {
-    const first = gradedFirst()
-    const second = gradeAttempt(
-      startAttempt(crypto.randomUUID(), 't', topic.problems[1], '', 3),
-      topic.topic,
-      topic.problems[1],
-      { tests: graded.tests, loaded: true },
-      4,
-    )
+    const first = gradedAttempt(0)
+    const second = gradedAttempt(1, { at: 3 })
     renderApp(fakeRunner(), { attempts: [first, second] }, { page: 'home' })
     await userEvent.click(mainLink('Reports'))
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Concepts')

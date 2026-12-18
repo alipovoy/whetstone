@@ -39,6 +39,7 @@ const panes = preference(
     }
   },
   JSON.stringify,
+  DEFAULT,
 )
 
 interface Pane {
@@ -52,7 +53,7 @@ interface Props {
 }
 
 export function SplitView({ left, right }: Props) {
-  const [layout, setLayout] = useState(() => panes.load() ?? DEFAULT)
+  const [layout, setLayout] = useState(panes.load)
   const box = useRef<HTMLDivElement>(null)
   // Where in the divider it was grabbed, so it does not jump to the pointer.
   const [grab, setGrab] = useState<number | null>(null)

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type Key, type ReactNode } from 'react'
 import { Button } from 'react-bootstrap'
 import type { Topic } from '@/content/schema'
 import { formatClock, type Attempt, type Grade } from '@/core/attempt'
@@ -24,12 +24,13 @@ import {
   DifficultyTag,
   EntryName,
   PracticeTag,
-  practiceDays,
+  ResultScore,
   statusOptions,
   StatusPill,
   TestMarks,
 } from './progress'
 import type { Route } from './route'
+import { practiceDays } from './settings'
 
 const STATUSES = statusOptions(HISTORY_STATUSES)
 
@@ -116,40 +117,72 @@ function ConceptRow({ concept: { name, coding, quiz } }: { concept: ConceptStand
         </summary>
         <div className="ws-standing-results">
           {coding && (
-            <section aria-label="Coding results">
-              <h3 className="h6">Coding problems</h3>
-              <ul className="ws-recent">
-                {coding.results.map((r) => (
-                  <li key={r.attempt.id}>
-                    <Link to={{ page: 'attempt', id: r.attempt.id }}>{r.title}</Link>
-                    <span className="ws-when">{when(r.at)}</span>
-                    <ResultScore score={r.score} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <ResultList
+              label="Coding results"
+              title="Coding problems"
+              results={coding.results}
+              keyOf={(r) => r.attempt.id}
+            >
+              {(r) => (
+                <>
+                  <Link to={{ page: 'attempt', id: r.attempt.id }}>{r.title}</Link>
+                  <span className="ws-when">{when(r.at)}</span>
+                </>
+              )}
+            </ResultList>
           )}
           {quiz && (
-            <section aria-label="Quiz results">
-              <h3 className="h6">Quiz questions</h3>
-              <ul className="ws-recent">
-                {quiz.results.map((r, i) => (
-                  <li key={i}>
-                    <Link to={{ page: 'quiz', id: r.quiz.id }}>
-                      Quiz of {when(r.quiz.started_at)}
-                    </Link>
-                    <span className="ws-when text-truncate" title={r.text}>
-                      {r.text}
-                    </span>
-                    <ResultScore score={r.score} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <ResultList
+              label="Quiz results"
+              title="Quiz questions"
+              results={quiz.results}
+              keyOf={(_, i) => i}
+            >
+              {(r) => (
+                <>
+                  <Link to={{ page: 'quiz', id: r.quiz.id }}>
+                    Quiz of {when(r.quiz.started_at)}
+                  </Link>
+                  <span className="ws-when text-truncate" title={r.text}>
+                    {r.text}
+                  </span>
+                </>
+              )}
+            </ResultList>
           )}
         </div>
       </details>
     </li>
+  )
+}
+
+interface ResultListProps<R> {
+  label: string
+  title: string
+  results: R[]
+  keyOf: (result: R, index: number) => Key
+  children: (result: R) => ReactNode
+}
+
+function ResultList<R extends { score: number }>({
+  label,
+  title,
+  results,
+  keyOf,
+  children,
+}: ResultListProps<R>) {
+  return (
+    <section aria-label={label}>
+      <h3 className="h6">{title}</h3>
+      <ul className="ws-recent">
+        {results.map((r, i) => (
+          <li key={keyOf(r, i)}>
+            {children(r)}
+            <ResultScore score={r.score} />
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -171,13 +204,6 @@ function ConceptStatusPill({ kind, standing: { status, average } }: PillProps) {
     </span>
   )
 }
-
-const ResultScore = ({ score }: { score: number }) => (
-  <span className="ws-score">
-    <span className="visually-hidden">Score </span>
-    {score}
-  </span>
-)
 
 interface CodingProps {
   topics: Topic[]

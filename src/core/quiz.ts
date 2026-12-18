@@ -13,6 +13,7 @@ import {
 import { withinWindow } from './practice'
 import { choiceScore, quizScore } from './scoring'
 import { hasWords, searchWords } from './search'
+import { itemKey } from './topics'
 
 // Bumped when the stored shape changes; records of another version are skipped, not migrated.
 const QUIZ_VERSION = 2
@@ -312,8 +313,7 @@ export function submitQuiz(quiz: Quiz, quizzes: Quiz[], practiceDays: number, no
     choiceScore(quiz.picks[i], q.answers, q.options.length),
   )
   const total = quizScore(quiz.questions.map((q, i) => ({ type: q.type, score: scores[i] })))
-  // Question ids are unique only within a topic.
-  const key = (shown: Shown) => JSON.stringify([shown.topic, shown.question])
+  const key = (shown: Shown) => itemKey(shown.topic, shown.question)
   const seen = new Set(
     quizzes
       .filter(

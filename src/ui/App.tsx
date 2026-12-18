@@ -44,7 +44,7 @@ import { setAppearance } from './theme'
 import { AddItemsPage } from './AddItemsPage'
 import { EditItemPage } from './EditItemPage'
 import { EmptyState } from './EmptyState'
-import { practiceDays } from './progress'
+import { practiceDays } from './settings'
 import { useRecords, type RecordStore } from './useRecords'
 
 export interface AppStorage {
@@ -106,8 +106,8 @@ export function App({ runner, storage }: Props) {
 
   const updateQuiz = quizRecords.update
   const submit = useCallback(
-    (id: string) => updateQuiz(id, (q) => submitQuiz(q, quizzes, practiceDays.load(), Date.now())),
-    [quizzes, updateQuiz],
+    (id: string) => updateQuiz(id, (q, all) => submitQuiz(q, all, practiceDays.load(), Date.now())),
+    [updateQuiz],
   )
   const beginQuiz = (setup: QuizSetup) => {
     const quiz = startQuiz(crypto.randomUUID(), setup, Date.now())
@@ -293,7 +293,6 @@ export function App({ runner, storage }: Props) {
                 problem={solving.problem}
                 initial={solvingAttempts?.latest}
                 last={solvingAttempts?.graded}
-                conceptsEarned={solvingAttempts?.conceptsEarned ?? false}
                 attempts={attempts}
                 runner={runner}
                 onSave={attemptRecords.put}
