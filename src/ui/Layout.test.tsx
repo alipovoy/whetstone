@@ -176,6 +176,36 @@ describe('Layout', () => {
     expect(screen.getByRole('link', { name: 'Build a quiz' })).toBeInTheDocument()
   })
 
+  it('marks a concept failed twice as weak, with the results behind it', async () => {
+    const first = gradedFirst()
+    const second = gradeAttempt(
+      startAttempt(crypto.randomUUID(), 't', topic.problems[1], '', 3),
+      topic.topic,
+      topic.problems[1],
+      { tests: graded.tests, loaded: true },
+      4,
+    )
+    renderApp(fakeRunner(), { attempts: [first, second] }, { page: 'home' })
+    await userEvent.click(mainLink('Reports'))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Concepts')
+    const concept = within(screen.getByRole('region', { name: 'Topic' })).getByRole('listitem', {
+      name: 'C',
+    })
+    expect(concept).toHaveTextContent('Coding: Weak, average 50')
+    expect(concept).not.toHaveTextContent('Quiz')
+
+    await userEvent.click(within(concept).getByText('C'))
+    expect(concept.querySelector('details')).toHaveAttribute('open')
+    const results = within(within(concept).getByRole('region', { name: 'Coding results' }))
+    expect(
+      results.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')]),
+    ).toEqual([
+      ['Second problem', `#/reports/coding/${second.id}`],
+      ['First problem', `#/reports/coding/${first.id}`],
+    ])
+    expect(results.getAllByRole('listitem')[0]).toHaveTextContent('Score 50')
+  })
+
   it('reports graded attempts, filtered in the address, and opens one read-only', async () => {
     const grade = (index: number, code: string, at: number) =>
       gradeAttempt(

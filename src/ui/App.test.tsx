@@ -286,6 +286,8 @@ describe('App', () => {
     expect(put.mock.lastCall![0]).toMatchObject({ grade: { practice: true } })
 
     await userEvent.click(mainLink('Reports'))
+    const reports = within(screen.getByRole('navigation', { name: 'Reports' }))
+    await userEvent.click(reports.getByRole('link', { name: 'Coding problems' }))
     const [latest, first] = within(
       screen.getByRole('region', { name: 'Graded attempts' }),
     ).getAllByRole('listitem')

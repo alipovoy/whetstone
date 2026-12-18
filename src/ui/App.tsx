@@ -37,7 +37,7 @@ import {
   useRoute,
   type Route,
 } from './route'
-import { AttemptReport, CodingReport, QuizReport } from './ReportsPages'
+import { AttemptReport, CodingReport, ConceptReport, QuizReport } from './ReportsPages'
 import { AppearancePage } from './SectionPages'
 import { DataPage } from './DataPage'
 import { setAppearance } from './theme'
@@ -344,6 +344,11 @@ export function App({ runner, storage }: Props) {
               label="Reports"
               items={[
                 {
+                  label: 'Concepts',
+                  to: { page: 'reports', section: 'concepts' },
+                  current: route.page === 'reports' && route.section === 'concepts',
+                },
+                {
                   label: 'Coding problems',
                   to: history,
                   current: route.page === 'attempt' || route.section === 'coding',
@@ -355,6 +360,9 @@ export function App({ runner, storage }: Props) {
                 },
               ]}
             >
+              {route.page === 'reports' && route.section === 'concepts' && (
+                <ConceptReport topics={topics} attempts={attempts} quizzes={quizzes} />
+              )}
               {route.page === 'reports' && route.section === 'coding' && (
                 <CodingReport
                   topics={topics}

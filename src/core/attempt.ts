@@ -10,7 +10,7 @@ const DAY_MS = 24 * 60 * MINUTE_MS
 
 // A grade this soon after seeing the reference, or after a counted grade of the problem, is practice.
 export const PRACTICE_DAYS = 3
-const PRACTICE_WINDOW_MS = PRACTICE_DAYS * DAY_MS
+export const PRACTICE_WINDOW_MS = PRACTICE_DAYS * DAY_MS
 
 const TIME_LIMIT_MS: Record<Difficulty, number> = {
   Easy: 15 * MINUTE_MS,

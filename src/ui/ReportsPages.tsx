@@ -5,6 +5,15 @@ import { formatClock, PRACTICE_DAYS, type Attempt, type Grade } from '@/core/att
 import { HISTORY_STATUSES, historyEntries, type HistoryEntry } from '@/core/history'
 import { filterList, type ItemFilter } from '@/core/problems'
 import { quizTopics, type Quiz } from '@/core/quiz'
+import { byCreation, type TopicRecord } from '@/core/topics'
+import {
+  conceptStandings,
+  RECENT_RESULTS,
+  STRONG_FROM,
+  WEAK_BELOW,
+  type ConceptStanding,
+  type ConceptStatus,
+} from '@/core/weakAreas'
 import { Filters } from './Filters'
 import { formatWhen as when, plural } from './format'
 import { EmptyState } from './EmptyState'
@@ -23,7 +32,143 @@ import type { Route } from './route'
 
 const STATUSES = statusOptions(HISTORY_STATUSES)
 
+const CONCEPT_STATUS_LABEL: Record<ConceptStatus, string> = {
+  weak: 'Weak',
+  developing: 'Developing',
+  strong: 'Strong',
+  'not-enough-data': 'Not enough data',
+}
+
 const hintsText = (n: number) => (n === 0 ? 'No hints' : plural(n, 'hint'))
+
+interface ConceptProps {
+  topics: TopicRecord[]
+  attempts: Attempt[]
+  quizzes: Quiz[]
+}
+
+export function ConceptReport({ topics, attempts, quizzes }: ConceptProps) {
+  const standings = useMemo(
+    () => conceptStandings(byCreation(topics), attempts, quizzes),
+    [topics, attempts, quizzes],
+  )
+  return (
+    <section aria-labelledby="report-title" className="ws-report-page">
+      <div>
+        <h1 id="report-title" className="h3">
+          Concepts
+        </h1>
+        <p className="text-body-secondary mb-0">
+          Each concept's average over its last {RECENT_RESULTS} counted results, coding and quizzes
+          apart: under {WEAK_BELOW} is weak, {STRONG_FROM} or more is strong. Practice doesn't
+          count: a grade within {plural(PRACTICE_DAYS, 'day')} of opening the problem's reference or
+          of its last counted grade, and an answer within {plural(PRACTICE_DAYS, 'day')} of the
+          question's last quiz.
+        </p>
+      </div>
+      {standings.length === 0 ? (
+        <EmptyState
+          title="No counted results yet"
+          text="Grade a solution or submit a quiz to see how you do in each concept."
+        >
+          <Link className="btn btn-primary" to={{ page: 'problems' }}>
+            Solve a problem
+          </Link>
+          <Link className="btn btn-outline-secondary" to={{ page: 'quizzes' }}>
+            Build a quiz
+          </Link>
+        </EmptyState>
+      ) : (
+        standings.map((topic) => (
+          <section key={topic.id} className="ws-panel" aria-label={topic.name}>
+            <h2 className="h5 ws-standings-topic">{topic.name}</h2>
+            <ul className="ws-problems">
+              {topic.concepts.map((concept) => (
+                <ConceptRow key={concept.id} concept={concept} />
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
+    </section>
+  )
+}
+
+function ConceptRow({ concept: { name, coding, quiz } }: { concept: ConceptStanding }) {
+  return (
+    <li className="ws-problem ws-standing" aria-label={name}>
+      <details>
+        <summary>
+          <span className="ws-standing-line">
+            <span className="ws-standing-name">{name}</span>
+            {coding && <ConceptStatusPill kind="Coding" standing={coding} />}
+            {quiz && <ConceptStatusPill kind="Quiz" standing={quiz} />}
+          </span>
+        </summary>
+        <div className="ws-standing-results">
+          {coding && (
+            <section aria-label="Coding results">
+              <h3 className="h6">Coding problems</h3>
+              <ul className="ws-recent">
+                {coding.results.map((r) => (
+                  <li key={r.attempt.id}>
+                    <Link to={{ page: 'attempt', id: r.attempt.id }}>{r.title}</Link>
+                    <span className="ws-when">{when(r.at)}</span>
+                    <ResultScore score={r.score} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {quiz && (
+            <section aria-label="Quiz results">
+              <h3 className="h6">Quiz questions</h3>
+              <ul className="ws-recent">
+                {quiz.results.map((r, i) => (
+                  <li key={i}>
+                    <Link to={{ page: 'quiz', id: r.quiz.id }}>
+                      Quiz of {when(r.quiz.started_at)}
+                    </Link>
+                    <span className="ws-when text-truncate" title={r.text}>
+                      {r.text}
+                    </span>
+                    <ResultScore score={r.score} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </details>
+    </li>
+  )
+}
+
+interface PillProps {
+  kind: string
+  standing: { status: ConceptStatus; average: number }
+}
+
+function ConceptStatusPill({ kind, standing: { status, average } }: PillProps) {
+  return (
+    <span className="ws-status" data-status={status}>
+      {kind}: {CONCEPT_STATUS_LABEL[status]}
+      {status !== 'not-enough-data' && (
+        <>
+          , <span className="visually-hidden">average </span>
+          {average}
+        </>
+      )}
+    </span>
+  )
+}
+
+const ResultScore = ({ score }: { score: number }) => (
+  <span className="ws-score">
+    <span className="visually-hidden">Score </span>
+    {score}
+  </span>
+)
 
 interface CodingProps {
   topics: Topic[]

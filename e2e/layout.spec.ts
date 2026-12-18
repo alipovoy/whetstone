@@ -10,7 +10,7 @@ test('move between the sections from the top bar, reload, switch the theme', asy
   for (const [label, heading] of [
     ['Coding problems', 'Coding problems'],
     ['Quizzes', 'Quizzes'],
-    ['Reports', 'Coding problems'],
+    ['Reports', 'Concepts'],
     ['Settings', 'Appearance'],
   ]) {
     await menu.getByRole('link', { name: label }).click()
