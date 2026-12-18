@@ -8,9 +8,8 @@ import {
   type TopicFile,
 } from '@/content/schema'
 import { problemAttempts, type Attempt } from './attempt'
+import { SOLVED_SCORE } from './scoring'
 import { hasWords, searchWords } from './search'
-
-export const SOLVED_SCORE = 90
 
 export const PROBLEM_STATUSES = ['new', 'in-progress', 'solved', 'needs-work'] as const
 export type ProblemStatus = (typeof PROBLEM_STATUSES)[number]
@@ -53,6 +52,7 @@ export interface ProblemEntry extends Filterable {
   problem: Problem
   status: ProblemStatus
   graded?: Attempt
+  conceptsEarned: boolean
 }
 
 // Problem ids are unique only within a topic.
@@ -77,7 +77,7 @@ export function problemEntries(topics: TopicFile[], attempts: Attempt[]): Proble
   const attemptsOf = problemAttempts(attempts)
   return topics.flatMap(({ topic, problems }) =>
     problems.map((problem) => {
-      const { latest, graded } = attemptsOf(topic.id, problem.id)
+      const { latest, graded, conceptsEarned } = attemptsOf(topic.id, problem.id)
       return {
         topic,
         problem,
@@ -85,6 +85,7 @@ export function problemEntries(topics: TopicFile[], attempts: Attempt[]): Proble
         concepts: entryConcepts(topic, conceptRefs(topic, problem.concepts)),
         difficulty: problem.difficulty,
         graded,
+        conceptsEarned,
         status: problemStatus(latest, graded),
       }
     }),

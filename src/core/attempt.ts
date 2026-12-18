@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { conceptRefs, type Difficulty, type Problem, type Topic } from '@/content/schema'
-import { codingScore, hintCap } from './scoring'
+import { codingScore, hintCap, SOLVED_SCORE } from './scoring'
 
 // Bumped when the stored shape changes; records of another version are skipped, not migrated.
 const ATTEMPT_VERSION = 2
@@ -185,14 +185,23 @@ export function formatClock(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-// The latest attempt of each problem and its latest graded one, found in one pass over them.
+// Hidden concepts show once any attempt of the problem solved it or opened a hint.
+export const earnsConcepts = (attempt: Attempt) =>
+  attempt.hints_used > 0 || (attempt.grade?.score ?? 0) >= SOLVED_SCORE
+
+// The latest attempt of each problem, its latest graded one and whether any earned its concepts,
+// found in one pass over them.
 export function problemAttempts(
   attempts: Attempt[],
-): (topic: string, problem: string) => { latest?: Attempt; graded?: Attempt } {
+): (
+  topic: string,
+  problem: string,
+) => { latest?: Attempt; graded?: Attempt; conceptsEarned: boolean } {
   // Problem ids are unique only within a topic.
   const key = (topic: string, problem: string) => JSON.stringify([topic, problem])
   const latest = new Map<string, Attempt>()
   const graded = new Map<string, Attempt>()
+  const earned = new Set<string>()
   const keep = (newest: Map<string, Attempt>, attempt: Attempt) => {
     const k = key(attempt.topic, attempt.problem)
     const kept = newest.get(k)
@@ -201,9 +210,11 @@ export function problemAttempts(
   for (const attempt of attempts) {
     keep(latest, attempt)
     if (attempt.grade) keep(graded, attempt)
+    if (earnsConcepts(attempt)) earned.add(key(attempt.topic, attempt.problem))
   }
   return (topic, problem) => ({
     latest: latest.get(key(topic, problem)),
     graded: graded.get(key(topic, problem)),
+    conceptsEarned: earned.has(key(topic, problem)),
   })
 }

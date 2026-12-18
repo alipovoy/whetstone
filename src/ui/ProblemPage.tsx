@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { Alert, Badge, Button, ListGroup } from 'react-bootstrap'
 import {
+  earnsConcepts,
   gradeAttempt,
   isPractice,
   openAttempt,
@@ -33,7 +34,7 @@ import { Countdown } from './Countdown'
 import { Icon } from './icons'
 import { Link } from './Link'
 import { preference } from './preference'
-import { PracticeTag, StatusPill, TestMarks } from './progress'
+import { conceptsHidden, PracticeTag, StatusPill, TestMarks } from './progress'
 import { useHold, type Route } from './route'
 import { SplitView } from './SplitView'
 import { Statement } from './Statement'
@@ -50,6 +51,8 @@ interface Props {
   initial?: Attempt
   // The latest graded attempt: its score shows, and the reference solution with it.
   last?: Attempt
+  // A saved attempt solved the problem or opened a hint, so hidden concepts show.
+  conceptsEarned: boolean
   // Saved attempts, which decide whether a grade is practice.
   attempts: Attempt[]
   runner: Runner
@@ -133,6 +136,7 @@ export function ProblemPage({
   problem,
   initial,
   last,
+  conceptsEarned,
   attempts,
   runner,
   onSave,
@@ -146,6 +150,7 @@ export function ProblemPage({
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const results = useResultsShown()
+  const [hideConcepts] = useState(() => conceptsHidden.load() ?? false)
   const resultsId = useId()
   const wording = problem.wordings[0]
   const open = !attempt.grade
@@ -236,7 +241,12 @@ export function ProblemPage({
   const status = problemStatus(attempt, attempt)
 
   const statement = (
-    <Statement topic={topic} problem={problem} wording={wording}>
+    <Statement
+      topic={topic}
+      problem={problem}
+      wording={wording}
+      hideConcepts={hideConcepts && !(conceptsEarned || earnsConcepts(attempt))}
+    >
       <Hints
         hints={problem.hints.slice(0, hintsShown)}
         onMore={

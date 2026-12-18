@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import type { QuestionType } from '@/content/schema'
 import { passedCount, type Grade } from '@/core/attempt'
-import { SOLVED_SCORE, type ProblemStatus } from '@/core/problems'
+import type { ProblemStatus } from '@/core/problems'
+import { SOLVED_SCORE } from '@/core/scoring'
 import { Link } from './Link'
+import { preference } from './preference'
 import type { Route } from './route'
 
 const STATUS_LABEL: Record<ProblemStatus, string> = {
@@ -37,7 +39,7 @@ export function EntryName({
   to: Route
   title: string
   topic: string
-  concepts: { name: string }[]
+  concepts?: { name: string }[]
   children?: ReactNode
 }) {
   return (
@@ -45,12 +47,18 @@ export function EntryName({
       <Link to={to}>{title}</Link>
       <div className="ws-problem-meta">
         <span>{topic}</span>
-        <ConceptTags names={concepts.map((c) => c.name)} />
+        {concepts && <ConceptTags names={concepts.map((c) => c.name)} />}
       </div>
       {children}
     </div>
   )
 }
+
+export const conceptsHidden = preference(
+  'whetstone.concepts',
+  (stored) => stored === 'hidden',
+  (hidden) => (hidden ? 'hidden' : 'shown'),
+)
 
 export function ConceptTags({ names }: { names: string[] }) {
   return (

@@ -53,6 +53,45 @@ describe('App', () => {
     ).toEqual(['C', 'D'])
   })
 
+  it('hides the concepts when set in Appearance, until a hint is opened', async () => {
+    renderApp(fakeRunner(), {}, { page: 'appearance' })
+    await userEvent.click(screen.getByRole('switch', { name: /Hide concepts/ }))
+    expect(localStorage.getItem('whetstone.concepts')).toBe('hidden')
+    await userEvent.click(mainLink('Coding problems'))
+    expect(within(problemRow('First problem')).queryByRole('list', { name: 'Concepts' })).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Start First problem' }))
+    expect(screen.queryByRole('list', { name: 'Concepts' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /Show hint 1/ }))
+    expect(screen.getByRole('list', { name: 'Concepts' })).toHaveTextContent('C')
+  })
+
+  it('shows the concepts of a solved problem while they are hidden, also after a failed grade', () => {
+    localStorage.setItem('whetstone.concepts', 'hidden')
+    const first = topic.problems[0]
+    const solved = gradeAttempt(
+      startAttempt(crypto.randomUUID(), 't', first, '', 1),
+      topic.topic,
+      first,
+      { tests: graded.tests.map((t) => ({ ...t, passed: true })), loaded: true },
+      2,
+    )
+    const failed = gradeAttempt(
+      startAttempt(crypto.randomUUID(), 't', first, '', 3),
+      topic.topic,
+      first,
+      { tests: graded.tests.map((t) => ({ ...t, passed: false })), loaded: true },
+      4,
+    )
+    renderApp(fakeRunner(), { attempts: [solved, failed] })
+    expect(
+      within(problemRow('First problem')).getByRole('list', { name: 'Concepts' }),
+    ).toBeInTheDocument()
+    expect(
+      within(problemRow('Second problem')).queryByRole('list', { name: 'Concepts' }),
+    ).toBeNull()
+  })
+
   it('runs only the visible tests', async () => {
     const runner = fakeRunner()
     await startFirst(runner)
