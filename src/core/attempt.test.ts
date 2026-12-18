@@ -5,6 +5,7 @@ import {
   AttemptSchema,
   formatClock,
   gradeAttempt,
+  isPractice,
   openAttempt,
   problemAttempts,
   remainingMs,
@@ -83,6 +84,67 @@ describe('openAttempt', () => {
     const next = openAttempt(gradeAttempt(open, topic, problem, allPass, 5), problem, uuid(2), 9)
     expect(next).toMatchObject({ id: uuid(2), code: 'code', hints_used: 0, started_at: 9 })
     expect(next.grade).toBeUndefined()
+  })
+})
+
+describe('isPractice', () => {
+  const DAY = 86_400_000
+  const now = 10 * DAY
+  const current = startAttempt(uuid(1), 't', problem, '', now - 1)
+  const earlier = (at: number, change: Partial<Attempt> = {}, practice = false) => ({
+    ...gradeAttempt(
+      startAttempt(uuid(2), 't', problem, '', 0),
+      topic,
+      problem,
+      { ...allPass, practice },
+      at,
+    ),
+    ...change,
+  })
+
+  it.each<[string, Attempt[], Partial<Attempt>, boolean]>([
+    ['counts the first grade', [], {}, false],
+    [
+      'is practice after opening the reference',
+      [],
+      { reference_opened_at: now - 3 * DAY + 1 },
+      true,
+    ],
+    [
+      'counts once the reference was opened 3 days ago',
+      [],
+      { reference_opened_at: now - 3 * DAY },
+      false,
+    ],
+    [
+      'is practice after opening the reference on an earlier attempt',
+      [earlier(now - 5 * DAY, { reference_opened_at: now - DAY })],
+      {},
+      true,
+    ],
+    ['is practice after a counted grade', [earlier(now - 3 * DAY + 1)], {}, true],
+    ['counts once the counted grade is 3 days old', [earlier(now - 3 * DAY)], {}, false],
+    ['counts after a practice grade', [earlier(now - DAY, {}, true)], {}, false],
+    [
+      'ignores the saved copy of the current attempt',
+      [earlier(now - DAY, { id: current.id })],
+      {},
+      false,
+    ],
+    [
+      'counts after a grade and opening of another problem',
+      [earlier(now - DAY, { problem: 'q', reference_opened_at: now - DAY })],
+      {},
+      false,
+    ],
+    [
+      'counts after a grade and opening of the same problem in another topic',
+      [earlier(now - DAY, { topic: 'other', reference_opened_at: now - DAY })],
+      {},
+      false,
+    ],
+  ])('%s', (_, attempts, change, practice) => {
+    expect(isPractice(attempts, { ...current, ...change }, now)).toBe(practice)
   })
 })
 

@@ -1869,6 +1869,10 @@ a[aria-disabled='true'] {
   background: var(--bs-success-bg-subtle);
   color: var(--bs-success-text-emphasis);
 }
+/* Placed with the facts it sits among, not pushed to the end of the row like an answer's tags. */
+.ws-practice {
+  margin-left: 0;
+}
 .ws-explanation {
   max-width: 70ch;
   padding-top: 0.75rem;

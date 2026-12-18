@@ -10,6 +10,7 @@ import {
 import { Alert, Badge, Button, ListGroup } from 'react-bootstrap'
 import {
   gradeAttempt,
+  isPractice,
   openAttempt,
   passedCount,
   remainingMs,
@@ -32,7 +33,7 @@ import { Countdown } from './Countdown'
 import { Icon } from './icons'
 import { Link } from './Link'
 import { preference } from './preference'
-import { StatusPill, TestMarks } from './progress'
+import { PracticeTag, StatusPill, TestMarks } from './progress'
 import { useHold, type Route } from './route'
 import { SplitView } from './SplitView'
 import { Statement } from './Statement'
@@ -49,6 +50,8 @@ interface Props {
   initial?: Attempt
   // The latest graded attempt: its score shows, and the reference solution with it.
   last?: Attempt
+  // Saved attempts, which decide whether a grade is practice.
+  attempts: Attempt[]
   runner: Runner
   onSave: (attempt: Attempt) => void
   back: Route
@@ -64,9 +67,9 @@ const resultsShown = preference(
   (shown) => (shown ? 'shown' : 'collapsed'),
 )
 
-// Hints, grades and new attempts are saved at once; code once typing pauses, and at least every
-// 10 s while it goes on; the clock with them, and when the page is hidden or left. claude.ai's
-// storage is remote, so nothing is saved on a timer alone.
+// Hints, grades, new attempts and opening the reference are saved at once; code once typing
+// pauses, and at least every 10 s while it goes on; the clock with them, and when the page is
+// hidden or left. claude.ai's storage is remote, so nothing is saved on a timer alone.
 const SAVE_PAUSE_MS = 2000
 const SAVE_TYPING_MS = 10_000
 
@@ -92,7 +95,8 @@ function useSave(attempt: Attempt, initial: Attempt | undefined, onSave: (a: Att
     if (
       before?.id !== attempt.id ||
       before.hints_used !== attempt.hints_used ||
-      before.grade !== attempt.grade
+      before.grade !== attempt.grade ||
+      before.reference_opened_at !== attempt.reference_opened_at
     )
       flush()
     else if (previous.code !== attempt.code) {
@@ -124,7 +128,16 @@ function useResultsShown() {
   return { shown, toggle, show: () => setShown(true) }
 }
 
-export function ProblemPage({ topic, problem, initial, last, runner, onSave, back }: Props) {
+export function ProblemPage({
+  topic,
+  problem,
+  initial,
+  last,
+  attempts,
+  runner,
+  onSave,
+  back,
+}: Props) {
   const [attempt, setAttempt] = useState(
     () =>
       initial ??
@@ -143,6 +156,12 @@ export function ProblemPage({ topic, problem, initial, last, runner, onSave, bac
     const now = Date.now()
     const nextId = crypto.randomUUID()
     setAttempt((a) => ({ ...update(openAttempt(a, problem, nextId, now), now), updated_at: now }))
+  }
+  const [referenceOpen, setReferenceOpen] = useState(false)
+  // Recorded on the attempt shown, graded or not, without starting a new one.
+  const openReference = () => {
+    const now = Date.now()
+    setAttempt((a) => ({ ...a, reference_opened_at: now, updated_at: now }))
   }
 
   useSave(attempt, initial, onSave)
@@ -193,9 +212,18 @@ export function ProblemPage({ topic, problem, initial, last, runner, onSave, bac
         return
       }
       const error = testsProblem(result)
-      change((a, now) =>
-        gradeAttempt(a, topic, problem, { tests: result.tests, error, loaded: !error }, now),
-      )
+      change((a, now) => {
+        // A reference left open since an earlier attempt is still in view.
+        const seen = referenceOpen ? { ...a, reference_opened_at: now } : a
+        const practice = isPractice(attempts, seen, now)
+        return gradeAttempt(
+          seen,
+          topic,
+          problem,
+          { tests: result.tests, error, loaded: !error, practice },
+          now,
+        )
+      })
     })
 
   // A graded attempt is graded again only once its code changes, which starts a new attempt.
@@ -220,7 +248,13 @@ export function ProblemPage({ topic, problem, initial, last, runner, onSave, bac
         disabled={busy}
       />
       {last && (
-        <details className="ws-reference">
+        <details
+          className="ws-reference"
+          onToggle={(e) => {
+            setReferenceOpen(e.currentTarget.open)
+            if (e.currentTarget.open) openReference()
+          }}
+        >
           <summary>Reference solution</summary>
           <pre>{problem.reference_solution}</pre>
         </details>
@@ -408,6 +442,7 @@ function GradeView({ grade }: { grade: Grade }) {
       <div className="ws-grade-head">
         <h2 className="h4">Score: {grade.score} / 100</h2>
         <TestMarks grade={grade} />
+        {grade.practice && <PracticeTag />}
       </div>
       <GradeDetails grade={grade} />
     </section>
