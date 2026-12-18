@@ -155,6 +155,7 @@ export function App({ runner, storage }: Props) {
 
   const solving =
     route.page === 'solve' ? findProblem(enabled, route.topic, route.problem) : undefined
+  const solvingAttempts = solving && attemptsOf(solving.topic.id, solving.problem.id)
 
   const list = useLastRoute(route, { page: 'problems' }, (r) => r.page === 'problems')
   const history = useLastRoute(
@@ -287,9 +288,9 @@ export function App({ runner, storage }: Props) {
                 key={`${solving.topic.id}/${solving.problem.id}`}
                 topic={solving.topic}
                 problem={solving.problem}
-                initial={attemptsOf(solving.topic.id, solving.problem.id).latest}
-                last={attemptsOf(solving.topic.id, solving.problem.id).graded}
-                conceptsEarned={attemptsOf(solving.topic.id, solving.problem.id).conceptsEarned}
+                initial={solvingAttempts?.latest}
+                last={solvingAttempts?.graded}
+                conceptsEarned={solvingAttempts?.conceptsEarned ?? false}
                 attempts={attempts}
                 runner={runner}
                 onSave={attemptRecords.put}
