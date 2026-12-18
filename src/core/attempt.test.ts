@@ -3,7 +3,7 @@ import type { Topic } from '@/content/schema'
 import { makeProblem } from '@/test-fixtures'
 import {
   AttemptSchema,
-  carryReference,
+  carryOver,
   formatClock,
   gradeAttempt,
   isPractice,
@@ -156,26 +156,39 @@ describe('isPractice', () => {
   })
 })
 
-describe('carryReference', () => {
-  const graded = gradeAttempt(
-    startAttempt(uuid(1), 't', problem, '', 0),
-    topic,
-    problem,
-    allPass,
-    1,
-  )
-  const open = (n: number, reference_opened_at?: number) => ({
+describe('carryOver', () => {
+  const failed = { tests: [test('test_a', true), test('test_b', false)], loaded: true }
+  const graded = gradeAttempt(startAttempt(uuid(1), 't', problem, '', 0), topic, problem, failed, 1)
+  const open = (n: number, change: Partial<Attempt> = {}) => ({
     ...startAttempt(uuid(n), 't', problem, '', 2),
-    reference_opened_at,
+    ...change,
   })
 
   it('moves the latest opening to the graded attempt, unless it has a later one', () => {
-    expect(carryReference([open(2, 5), open(3, 7), open(4)], graded, 9)).toMatchObject({
-      id: graded.id,
+    const removed = [open(2, { reference_opened_at: 5 }), open(3, { reference_opened_at: 7 })]
+    expect(carryOver([...removed, open(4)], graded, 9)).toEqual({
+      ...graded,
       reference_opened_at: 7,
       updated_at: 9,
     })
-    expect(carryReference([open(2, 5)], { ...graded, reference_opened_at: 6 }, 9)).toBeUndefined()
+    expect(carryOver(removed, { ...graded, reference_opened_at: 8 }, 9)).toBeUndefined()
+  })
+
+  it('marks the graded attempt as having shown the concepts, keeping its own hints', () => {
+    expect(carryOver([open(2, { hints_used: 2 }), open(3)], graded, 9)).toEqual({
+      ...graded,
+      concepts_shown: true,
+      updated_at: 9,
+    })
+    expect(
+      carryOver([open(2, { hints_used: 1 })], { ...graded, concepts_shown: true }, 9),
+    ).toBeUndefined()
+  })
+
+  it('changes nothing without a graded attempt or anything shown', () => {
+    const shown = open(2, { hints_used: 1, reference_opened_at: 5 })
+    expect(carryOver([shown], undefined, 9)).toBeUndefined()
+    expect(carryOver([open(3)], graded, 9)).toBeUndefined()
   })
 })
 
@@ -240,9 +253,9 @@ describe('finding attempts', () => {
     expect(attemptsOf('t', 'r').graded).toBeUndefined()
   })
 
-  it('earns the concepts once any attempt solved the problem or opened a hint', () => {
+  it('earns the concepts once any attempt solved the problem or showed them by a hint', () => {
     const failed = gradeAttempt(
-      startAttempt(uuid(7), 't', { ...problem, id: 'f' }, '', 0),
+      startAttempt(uuid(8), 't', { ...problem, id: 'f' }, '', 0),
       topic,
       problem,
       { tests: [test('test_a', false), test('test_b', false)], loaded: true },
@@ -251,10 +264,12 @@ describe('finding attempts', () => {
     const attemptsOf = problemAttempts([
       ...attempts,
       { ...at(6, 't', 's', 1), hints_used: 1 },
+      { ...at(7, 't', 'u', 1), concepts_shown: true },
       failed,
     ])
     expect(attemptsOf('t', 'p').conceptsEarned).toBe(true)
     expect(attemptsOf('t', 's').conceptsEarned).toBe(true)
+    expect(attemptsOf('t', 'u').conceptsEarned).toBe(true)
     expect(attemptsOf('t', 'r').conceptsEarned).toBe(false)
     expect(attemptsOf('t', 'f').conceptsEarned).toBe(false)
   })

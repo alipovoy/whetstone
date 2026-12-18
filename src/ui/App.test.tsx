@@ -332,6 +332,40 @@ describe('App', () => {
     expect(put.mock.lastCall![0].grade).toMatchObject({ practice: true })
   })
 
+  it('keeps the concepts a hint showed on discarded work, unless nothing was graded', async () => {
+    localStorage.setItem('whetstone.concepts', 'hidden')
+    const concepts = (title: string) =>
+      within(problemRow(title)).queryByRole('list', { name: 'Concepts' })
+    const hintAndDiscard = async (title: string) => {
+      await userEvent.click(screen.getByRole('button', { name: /Show hint 1/ }))
+      expect(screen.getByRole('list', { name: 'Concepts' })).toBeInTheDocument()
+      await userEvent.click(mainLink('Coding problems'))
+      await userEvent.click(screen.getByRole('button', { name: `Discard ${title}` }))
+      await reply(`Discard your work on "${title}"?`, 'Discard')
+    }
+    const done = gradedAttempt(0)
+    const put = renderApp(
+      fakeRunner(),
+      { attempts: [done] },
+      { page: 'solve', topic: 't', problem: 'one' },
+    )
+    enter('Solution code', 'def f(x):\n    return x')
+    await hintAndDiscard('First problem')
+    expect(concepts('First problem')).toBeInTheDocument()
+    expect(put).toHaveBeenLastCalledWith({
+      ...done,
+      concepts_shown: true,
+      updated_at: expect.any(Number),
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Start First problem' }))
+    expect(screen.getByRole('button', { name: /Show hint 1/ })).toBeInTheDocument()
+
+    await userEvent.click(mainLink('Coding problems'))
+    await userEvent.click(screen.getByRole('button', { name: 'Start Second problem' }))
+    await hintAndDiscard('Second problem')
+    expect(concepts('Second problem')).toBeNull()
+  })
+
   it('saves a grade that reads back, even when the clock moves during grading', async () => {
     let clock = 1_000
     const now = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 7))

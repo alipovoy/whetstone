@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Alert } from 'react-bootstrap'
-import {
-  carryReference,
-  problemAttempts,
-  startAttempt,
-  type Attempt,
-  type Grade,
-} from '@/core/attempt'
+import { carryOver, problemAttempts, startAttempt, type Attempt, type Grade } from '@/core/attempt'
 import { findProblem } from '@/core/problems'
 import { startQuiz, submitQuiz, type Quiz, type QuizSetup } from '@/core/quiz'
 import type { LibraryEntry } from '@/core/library'
@@ -158,9 +152,9 @@ export function App({ runner, storage }: Props) {
     const open = attempts.filter(
       (a) => a.topic === topic.id && a.problem === problem.id && !a.grade,
     )
-    const seen = carryReference(open, attemptsOf(topic.id, problem.id).graded, Date.now())
+    const kept = carryOver(open, attemptsOf(topic.id, problem.id).graded, Date.now())
     attemptRecords.remove(...open.map((a) => a.id))
-    if (seen) attemptRecords.put(seen)
+    if (kept) attemptRecords.put(kept)
   }
 
   const solving =
