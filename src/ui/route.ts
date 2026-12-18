@@ -13,6 +13,7 @@ export type Route =
   | { page: 'solve'; topic: string; problem: string }
   | { page: 'quizzes' }
   | { page: 'quiz'; id: string }
+  | { page: 'reports'; section: 'concepts' }
   | { page: 'reports'; section: 'coding'; filter?: ItemFilter }
   | { page: 'reports'; section: 'quizzes' }
   | { page: 'attempt'; id: string }
@@ -81,9 +82,10 @@ export function parseRoute(hash: string): Route {
     case 'reports':
       if (second === 'coding' && third) return { page: 'attempt', id: third }
       if (third) return notFound
+      if (second === 'coding') return withFilter({ page: 'reports', section: 'coding' }, query)
       if (second === 'quizzes') return { page: 'reports', section: 'quizzes' }
-      if (second && second !== 'coding') return notFound
-      return withFilter({ page: 'reports', section: 'coding' }, query)
+      if (second && second !== 'concepts') return notFound
+      return { page: 'reports', section: 'concepts' }
     case 'settings':
       if (second === 'topics') return third ? { page: 'topic', id: third } : { page: 'topics' }
       if (third) return notFound
@@ -113,7 +115,7 @@ export function href(route: Route): string {
     case 'reports':
       return route.section === 'coding'
         ? path('reports', 'coding') + filterQuery(route.filter)
-        : path('reports', 'quizzes')
+        : path('reports', route.section)
     case 'attempt':
       return path('reports', 'coding', route.id)
     case 'appearance':

@@ -14,6 +14,7 @@ describe('routes', () => {
     { page: 'solve', topic: 'my topic', problem: 'a/b' },
     { page: 'quizzes' },
     { page: 'quiz', id: 'q1' },
+    { page: 'reports', section: 'concepts' },
     { page: 'reports', section: 'coding' },
     { page: 'reports', section: 'coding', filter: { topic: 't', status: 'solved' } },
     { page: 'reports', section: 'quizzes' },
@@ -56,6 +57,7 @@ describe('routes', () => {
       '#/coding/only-topic',
       '#/quizzes/a/b',
       '#/reports/quizzes/a',
+      '#/reports/concepts/a',
       '#/reports/nowhere',
       '#/settings/nowhere',
       '#/settings/appearance/a',
@@ -73,7 +75,7 @@ describe('routes', () => {
   })
 
   it('opens the first page of a section given without one', () => {
-    expect(parseRoute('#/reports')).toEqual({ page: 'reports', section: 'coding' })
+    expect(parseRoute('#/reports')).toEqual({ page: 'reports', section: 'concepts' })
     expect(parseRoute('#/settings')).toEqual({ page: 'appearance' })
   })
 

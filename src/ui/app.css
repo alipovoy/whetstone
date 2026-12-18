@@ -898,14 +898,19 @@ a[aria-disabled='true'] {
   background: var(--ws-accent-soft);
   box-shadow: none;
 }
-.ws-status[data-status='solved'] {
+.ws-status:is([data-status='solved'], [data-status='strong']) {
   color: var(--bs-success-text-emphasis);
   background: var(--bs-success-bg-subtle);
   box-shadow: none;
 }
-.ws-status[data-status='needs-work'] {
+.ws-status:is([data-status='needs-work'], [data-status='developing']) {
   color: var(--bs-warning-text-emphasis);
   background: var(--bs-warning-bg-subtle);
+  box-shadow: none;
+}
+.ws-status[data-status='weak'] {
+  color: var(--bs-danger-text-emphasis);
+  background: var(--bs-danger-bg-subtle);
   box-shadow: none;
 }
 .ws-problem-actions {
@@ -1040,6 +1045,32 @@ a[aria-disabled='true'] {
 }
 .ws-past-quiz {
   grid-template-columns: minmax(0, 1fr) 2.5rem;
+}
+.ws-standings-topic {
+  margin: 0;
+  padding: 1rem 1.25rem 0.25rem;
+}
+/* One disclosure per row, so the row's columns give way to it at any width. */
+.ws-problem.ws-standing {
+  display: block;
+}
+.ws-standing-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+.ws-standing-name {
+  font-weight: 700;
+}
+.ws-standing-results {
+  display: grid;
+  gap: 1rem;
+  padding: 0.75rem 0 0 1rem;
+}
+.ws-standing-results h3 {
+  margin-bottom: 0.5rem;
+  color: var(--ws-muted);
 }
 .ws-attempt-part {
   padding: 1.25rem 1.75rem;
