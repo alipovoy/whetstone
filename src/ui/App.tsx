@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Alert } from 'react-bootstrap'
 import { problemAttempts, startAttempt, type Attempt, type Grade } from '@/core/attempt'
 import { findProblem } from '@/core/problems'
@@ -38,12 +38,13 @@ import {
   type Route,
 } from './route'
 import { AttemptReport, CodingReport, ConceptReport, QuizReport } from './ReportsPages'
-import { AppearancePage } from './SectionPages'
+import { AppearancePage, PracticePage } from './SectionPages'
 import { DataPage } from './DataPage'
 import { setAppearance } from './theme'
 import { AddItemsPage } from './AddItemsPage'
 import { EditItemPage } from './EditItemPage'
 import { EmptyState } from './EmptyState'
+import { practiceDays } from './progress'
 import { useRecords, type RecordStore } from './useRecords'
 
 export interface AppStorage {
@@ -104,6 +105,10 @@ export function App({ runner, storage }: Props) {
   }
 
   const updateQuiz = quizRecords.update
+  const submit = useCallback(
+    (id: string) => updateQuiz(id, (q) => submitQuiz(q, quizzes, practiceDays.load(), Date.now())),
+    [quizzes, updateQuiz],
+  )
   const beginQuiz = (setup: QuizSetup) => {
     const quiz = startQuiz(crypto.randomUUID(), setup, Date.now())
     quizRecords.put(quiz)
@@ -119,12 +124,9 @@ export function App({ runner, storage }: Props) {
   const timedId = timed?.id
   useEffect(() => {
     if (timedId === undefined || deadline === undefined) return
-    const timer = setTimeout(
-      () => updateQuiz(timedId, (q) => submitQuiz(q, Date.now())),
-      Math.max(0, deadline - Date.now()),
-    )
+    const timer = setTimeout(() => submit(timedId), Math.max(0, deadline - Date.now()))
     return () => clearTimeout(timer)
-  }, [timedId, deadline, updateQuiz])
+  }, [timedId, deadline, submit])
 
   const enabled = useMemo(
     () =>
@@ -231,6 +233,7 @@ export function App({ runner, storage }: Props) {
         side={{ open: settingsMenu, onToggle: () => setSettingsMenu(!settingsMenu) }}
         items={[
           { label: 'Appearance', to: { page: 'appearance' }, current: route.page === 'appearance' },
+          { label: 'Practice', to: { page: 'practice' }, current: route.page === 'practice' },
           {
             label: 'Topics',
             to: { page: 'topics' },
@@ -332,6 +335,7 @@ export function App({ runner, storage }: Props) {
                 key={quiz.id}
                 quiz={quiz}
                 onChange={(change) => updateQuiz(quiz.id, change)}
+                onSubmit={() => submit(quiz.id)}
               />
             ) : (
               <Missing what="This quiz" back={{ page: 'quizzes' }} />
@@ -395,6 +399,7 @@ export function App({ runner, storage }: Props) {
           </div>
         )}
         {route.page === 'appearance' && settings(<AppearancePage />)}
+        {route.page === 'practice' && settings(<PracticePage />)}
         {route.page === 'data' &&
           settings(
             <DataPage

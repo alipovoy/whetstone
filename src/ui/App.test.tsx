@@ -53,8 +53,8 @@ describe('App', () => {
     ).toEqual(['C', 'D'])
   })
 
-  it('hides the concepts when set in Appearance, until a hint is opened', async () => {
-    renderApp(fakeRunner(), {}, { page: 'appearance' })
+  it('hides the concepts when set in Practice, until a hint is opened', async () => {
+    renderApp(fakeRunner(), {}, { page: 'practice' })
     await userEvent.click(screen.getByRole('switch', { name: /Hide concepts/ }))
     expect(localStorage.getItem('whetstone.concepts')).toBe('hidden')
     await userEvent.click(mainLink('Coding problems'))
@@ -295,6 +295,22 @@ describe('App', () => {
     expect(first).not.toHaveTextContent('Practice')
     await userEvent.click(within(latest).getByRole('link', { name: 'First problem' }))
     expect(screen.getByText(/doesn't count toward the concept status/)).toBeInTheDocument()
+  })
+
+  it('grades with the practice window set in Practice', async () => {
+    const day = 86_400_000
+    vi.spyOn(Date, 'now').mockReturnValue(10 * day)
+    const put = renderApp(fakeRunner(), { attempts: [gradedFirst()] }, { page: 'practice' })
+    expect(screen.getByRole('radio', { name: '3 days' })).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: '30 days' }))
+    expect(localStorage.getItem('whetstone.practice-days')).toBe('30')
+
+    act(() => navigate({ page: 'solve', topic: 't', problem: 'one' }))
+    enter('Solution code', 'def f(x):\n    return x')
+    await userEvent.click(screen.getByRole('button', { name: 'Grade' }))
+    await waitFor(() => expect(put.mock.lastCall![0]).toMatchObject({ grade: { practice: true } }))
+    await userEvent.click(mainLink('Reports'))
+    expect(screen.getByText(/an answer within 30 days of the question's last quiz/)).toBeVisible()
   })
 
   it('counts a reference left open from an earlier attempt as just seen', async () => {

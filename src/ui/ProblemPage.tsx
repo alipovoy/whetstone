@@ -34,7 +34,7 @@ import { Countdown } from './Countdown'
 import { Icon } from './icons'
 import { Link } from './Link'
 import { preference } from './preference'
-import { conceptsHidden, PracticeTag, StatusPill, TestMarks } from './progress'
+import { conceptsHidden, PracticeTag, practiceDays, StatusPill, TestMarks } from './progress'
 import { useHold, type Route } from './route'
 import { SplitView } from './SplitView'
 import { Statement } from './Statement'
@@ -220,7 +220,7 @@ export function ProblemPage({
       change((a, now) => {
         // A reference left open since an earlier attempt is still in view.
         const seen = referenceOpen ? { ...a, reference_opened_at: now } : a
-        const practice = isPractice(attempts, seen, now)
+        const practice = isPractice(attempts, seen, practiceDays.load(), now)
         return gradeAttempt(
           seen,
           topic,

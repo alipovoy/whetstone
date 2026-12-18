@@ -125,7 +125,7 @@ describe('Your data', () => {
 
   it('resets to the built-in topics, erasing history only when asked', async () => {
     const attempt = gradedFirst()
-    const quiz = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), 1), 2)
+    const quiz = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), 1), [], 3, 2)
     const put = renderApp(fakeRunner(), { attempts: [attempt], quizzes: [quiz] }, { page: 'data' })
     const reset = screen.getByRole('button', { name: 'Reset' })
     const builtIns = builtInTopics.map((t) => t.topic.id)

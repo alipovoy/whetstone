@@ -1,4 +1,4 @@
-// A display preference of this browser, not practice data, so it lives in localStorage. Without
+// A preference of this browser, not practice data, so it lives in localStorage. Without
 // storage a choice holds until reload. `read` gives the value stored, or undefined for none.
 export function preference<T>(
   key: string,

@@ -10,6 +10,7 @@ import {
   type QuestionType,
   type TopicFile,
 } from '@/content/schema'
+import { withinWindow } from './practice'
 import { choiceScore, quizScore } from './scoring'
 import { hasWords, searchWords } from './search'
 
@@ -41,6 +42,8 @@ const ResultSchema = z.object({
   at: time,
   scores: z.array(score),
   score,
+  // Per question; left out when none is practice.
+  practice: z.array(z.boolean()).optional(),
 })
 
 export const QuizSchema = z
@@ -61,6 +64,7 @@ export const QuizSchema = z
     const n = q.questions.length
     if (q.picks.length !== n || q.flagged.length !== n) issue('picks or flags per question differ')
     if (q.result && q.result.scores.length !== n) issue('scores per question differ')
+    if (q.result?.practice && q.result.practice.length !== n) issue('practice per question differs')
   })
 
 export type Quiz = z.infer<typeof QuizSchema>
@@ -298,15 +302,40 @@ export function toggleFlag(quiz: Quiz, index: number, now: number): Quiz {
   return { ...quiz, updated_at: now, flagged: quiz.flagged.with(index, !quiz.flagged[index]) }
 }
 
-// A quiz reopened after its deadline counts as submitted at the deadline.
-export function submitQuiz(quiz: Quiz, now: number): Quiz {
+// A quiz reopened after its deadline counts as submitted at the deadline. Every submission shows
+// the answers, so a question another quiz showed within the window before this one's answers were
+// given is practice. A submitted quiz no longer changes, so its updated_at is when it showed them.
+export function submitQuiz(quiz: Quiz, quizzes: Quiz[], practiceDays: number, now: number): Quiz {
   if (quiz.result) return quiz
   const at = Math.min(now, quiz.deadline ?? now)
   const scores = quiz.questions.map((q, i) =>
     choiceScore(quiz.picks[i], q.answers, q.options.length),
   )
   const total = quizScore(quiz.questions.map((q, i) => ({ type: q.type, score: scores[i] })))
-  return { ...quiz, updated_at: now, result: { at, scores, score: total } }
+  // Question ids are unique only within a topic.
+  const key = (shown: Shown) => JSON.stringify([shown.topic, shown.question])
+  const seen = new Set(
+    quizzes
+      .filter(
+        (q) =>
+          q.id !== quiz.id &&
+          q.result &&
+          q.updated_at <= at &&
+          withinWindow(q.updated_at, practiceDays, at),
+      )
+      .flatMap((q) => q.questions.map(key)),
+  )
+  const practice = quiz.questions.map((q) => seen.has(key(q)))
+  return {
+    ...quiz,
+    updated_at: now,
+    result: {
+      at,
+      scores,
+      score: total,
+      practice: practice.some(Boolean) ? practice : undefined,
+    },
+  }
 }
 
 export function timeLeft(quiz: Quiz, now: number): number | undefined {

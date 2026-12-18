@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Form } from 'react-bootstrap'
+import { PRACTICE_DAY_CHOICES } from '@/core/practice'
+import { plural } from './format'
 import { Icon } from './icons'
-import { conceptsHidden } from './progress'
+import { conceptsHidden, practiceDays } from './progress'
 import {
   SCHEMES,
   THEME_CHOICES,
@@ -32,7 +34,6 @@ export function AppearancePage() {
   const choice = useThemeChoice()
   const scheme = useScheme()
   const dark = useDarkMode()
-  const [hideConcepts, setHideConcepts] = useState(() => conceptsHidden.load() ?? false)
   return (
     <section aria-labelledby="appearance-title" className="d-grid gap-3">
       <h1 id="appearance-title" className="h3">
@@ -85,6 +86,46 @@ export function AppearancePage() {
                 </span>
                 {SCHEME[s].label}
                 <small>{SCHEME[s].text}</small>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+    </section>
+  )
+}
+
+export function PracticePage() {
+  const [days, setDays] = useState(practiceDays.load)
+  const [hideConcepts, setHideConcepts] = useState(() => conceptsHidden.load() ?? false)
+  return (
+    <section aria-labelledby="practice-title" className="d-grid gap-3">
+      <h1 id="practice-title" className="h3">
+        Practice
+      </h1>
+      <div className="ws-panel p-4">
+        <fieldset>
+          <legend className="h5">Practice window</legend>
+          <p className="text-body-secondary">
+            A grade this soon after opening the problem's reference solution or after a counted
+            grade of it, and a quiz answer this soon after the question's last quiz, is practice:
+            it's kept but doesn't count toward the concept status. A change applies to new results.
+          </p>
+          <div className="ws-choices ws-theme-choices">
+            {PRACTICE_DAY_CHOICES.map((d) => (
+              <label key={d} className="ws-choice">
+                <input
+                  type="radio"
+                  name="practice-days"
+                  value={d}
+                  checked={days === d}
+                  onChange={() => {
+                    practiceDays.save(d)
+                    setDays(d)
+                  }}
+                />
+                {d === 0 ? 'Off' : plural(d, 'day')}
+                {d === 0 && <small>Every result counts</small>}
               </label>
             ))}
           </div>

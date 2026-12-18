@@ -1,7 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from 'react-bootstrap'
 import type { Topic } from '@/content/schema'
-import { formatClock, PRACTICE_DAYS, type Attempt, type Grade } from '@/core/attempt'
+import { formatClock, type Attempt, type Grade } from '@/core/attempt'
 import { HISTORY_STATUSES, historyEntries, type HistoryEntry } from '@/core/history'
 import { filterList, type ItemFilter } from '@/core/problems'
 import { quizTopics, type Quiz } from '@/core/quiz'
@@ -24,6 +24,7 @@ import {
   DifficultyTag,
   EntryName,
   PracticeTag,
+  practiceDays,
   statusOptions,
   StatusPill,
   TestMarks,
@@ -52,6 +53,8 @@ export function ConceptReport({ topics, attempts, quizzes }: ConceptProps) {
     () => conceptStandings(byCreation(topics), attempts, quizzes),
     [topics, attempts, quizzes],
   )
+  const [days] = useState(practiceDays.load)
+  const setting = <Link to={{ page: 'practice' }}>Settings → Practice</Link>
   return (
     <section aria-labelledby="report-title" className="ws-report-page">
       <div>
@@ -60,10 +63,16 @@ export function ConceptReport({ topics, attempts, quizzes }: ConceptProps) {
         </h1>
         <p className="text-body-secondary mb-0">
           Each concept's average over its last {RECENT_RESULTS} counted results, coding and quizzes
-          apart: under {WEAK_BELOW} is weak, {STRONG_FROM} or more is strong. Practice doesn't
-          count: a grade within {plural(PRACTICE_DAYS, 'day')} of opening the problem's reference or
-          of its last counted grade, and an answer within {plural(PRACTICE_DAYS, 'day')} of the
-          question's last quiz.
+          apart: under {WEAK_BELOW} is weak, {STRONG_FROM} or more is strong.{' '}
+          {days === 0 ? (
+            <>The practice window is off in {setting}, so new results all count.</>
+          ) : (
+            <>
+              Practice doesn't count: a grade within {plural(days, 'day')} of opening the problem's
+              reference or of its last counted grade, and an answer within {plural(days, 'day')} of
+              the question's last quiz, as set in {setting}.
+            </>
+          )}
         </p>
       </div>
       {standings.length === 0 ? (
@@ -280,8 +289,8 @@ export function AttemptReport({ attempt, problem, back }: AttemptProps) {
           <ConceptTags names={asked.concepts.map((c) => c.name)} />
           {grade.practice && (
             <p className="text-body-secondary small mt-2 mb-0">
-              Practice: graded within {plural(PRACTICE_DAYS, 'day')} of opening the reference
-              solution or of a counted grade, so it doesn't count toward the concept status.
+              Practice: graded soon after opening the reference solution or after a counted grade,
+              so it doesn't count toward the concept status.
             </p>
           )}
         </div>

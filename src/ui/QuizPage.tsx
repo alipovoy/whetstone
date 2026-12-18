@@ -7,7 +7,6 @@ import {
   answeredCount,
   quizReport,
   quizTopics,
-  submitQuiz,
   timeLeft,
   toggleFlag,
   type Quiz,
@@ -27,13 +26,18 @@ const LOW_MS = 60_000
 interface Props {
   quiz: Quiz
   onChange: (change: (quiz: Quiz) => Quiz) => void
+  onSubmit: () => void
 }
 
-export function QuizPage({ quiz, onChange }: Props) {
-  return quiz.result ? <Results quiz={quiz} /> : <Taking quiz={quiz} onChange={onChange} />
+export function QuizPage({ quiz, onChange, onSubmit }: Props) {
+  return quiz.result ? (
+    <Results quiz={quiz} />
+  ) : (
+    <Taking quiz={quiz} onChange={onChange} onSubmit={onSubmit} />
+  )
 }
 
-function Taking({ quiz, onChange }: Props) {
+function Taking({ quiz, onChange, onSubmit }: Props) {
   const total = quiz.questions.length
   const [index, setIndex] = useState(() =>
     Math.max(
@@ -58,7 +62,6 @@ function Taking({ quiz, onChange }: Props) {
   const flagged = quiz.flagged[index]
   const unanswered = quiz.questions.length - answeredCount(quiz)
   const flags = quiz.flagged.filter(Boolean).length
-  const submit = () => onChange((q) => submitQuiz(q, Date.now()))
 
   return (
     <div className="ws-quiz" ref={page}>
@@ -202,7 +205,7 @@ function Taking({ quiz, onChange }: Props) {
           <Button variant="outline-secondary" onClick={() => setConfirming(false)}>
             Keep working
           </Button>
-          <Button onClick={submit}>Submit quiz</Button>
+          <Button onClick={onSubmit}>Submit quiz</Button>
         </Modal.Footer>
       </Modal>
     </div>
