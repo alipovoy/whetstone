@@ -70,6 +70,7 @@ export const AttemptSchema = z
     elapsed_ms: time,
     limit_ms: time,
     reference_opened_at: time.optional(),
+    concepts_shown: z.literal(true).optional(),
     grade: GradeSchema.optional(),
   })
   .superRefine((a, ctx) => {
@@ -179,18 +180,25 @@ export function isPractice(
   )
 }
 
-// Discarding attempts keeps when the reference was last opened: it moves to the latest graded
-// attempt, which exists whenever the reference is shown. Undefined when nothing changes.
-export function carryReference(
+// Discarding attempts keeps what they showed: when the reference was last opened, and that a hint
+// showed the concepts. Both move to the latest graded attempt, which exists whenever the reference
+// is shown; its own hints stay, as its score and report rest on them. Undefined when nothing changes.
+export function carryOver(
   removed: Attempt[],
   graded: Attempt | undefined,
   now: number,
 ): Attempt | undefined {
-  const opened = removed.flatMap((a) => a.reference_opened_at ?? [])
-  if (!graded || opened.length === 0) return undefined
-  const latest = Math.max(...opened)
-  if ((graded.reference_opened_at ?? -1) >= latest) return undefined
-  return { ...graded, reference_opened_at: latest, updated_at: now }
+  if (!graded) return undefined
+  const opened = Math.max(...removed.map((a) => a.reference_opened_at ?? -1))
+  const reference = opened > (graded.reference_opened_at ?? -1)
+  const concepts = removed.some(earnsConcepts) && !earnsConcepts(graded)
+  if (!reference && !concepts) return undefined
+  return {
+    ...graded,
+    ...(reference && { reference_opened_at: opened }),
+    ...(concepts && { concepts_shown: true as const }),
+    updated_at: now,
+  }
 }
 
 export function remainingMs(attempt: Attempt): number {
@@ -204,7 +212,7 @@ export function formatClock(ms: number): string {
 
 // Hidden concepts show once any attempt of the problem solved it or opened a hint.
 export const earnsConcepts = (attempt: Attempt) =>
-  attempt.hints_used > 0 || (attempt.grade?.score ?? 0) >= SOLVED_SCORE
+  attempt.hints_used > 0 || attempt.concepts_shown || (attempt.grade?.score ?? 0) >= SOLVED_SCORE
 
 // The latest attempt of each problem, its latest graded one and whether any earned its concepts,
 // found in one pass over them.
