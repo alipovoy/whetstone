@@ -1060,9 +1060,6 @@ a[aria-disabled='true'] {
   align-items: center;
   gap: 0.25rem 0.75rem;
 }
-.ws-standing-name {
-  font-weight: 700;
-}
 .ws-standing-results {
   display: grid;
   gap: 1rem;
