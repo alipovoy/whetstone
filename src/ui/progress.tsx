@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { QuestionType } from '@/content/schema'
 import { passedCount, type Grade } from '@/core/attempt'
-import { SOLVED_SCORE, type ProblemStatus } from '@/core/problems'
+import type { ProblemStatus } from '@/core/problems'
+import { SOLVED_SCORE } from '@/core/scoring'
 import { Link } from './Link'
 import type { Route } from './route'
 
@@ -37,7 +38,7 @@ export function EntryName({
   to: Route
   title: string
   topic: string
-  concepts: { name: string }[]
+  concepts?: { name: string }[]
   children?: ReactNode
 }) {
   return (
@@ -45,7 +46,7 @@ export function EntryName({
       <Link to={to}>{title}</Link>
       <div className="ws-problem-meta">
         <span>{topic}</span>
-        <ConceptTags names={concepts.map((c) => c.name)} />
+        {concepts && <ConceptTags names={concepts.map((c) => c.name)} />}
       </div>
       {children}
     </div>
@@ -78,6 +79,15 @@ export function StatusPill({ status }: { status: ProblemStatus }) {
     </span>
   )
 }
+
+export const ResultScore = ({ score }: { score: number }) => (
+  <span className="ws-score">
+    <span className="visually-hidden">Score </span>
+    {score}
+  </span>
+)
+
+export const PracticeTag = () => <span className="ws-tag">Practice</span>
 
 export function TestMarks({ grade }: { grade?: Grade }) {
   if (!grade) return <span className="ws-marks" />

@@ -9,6 +9,7 @@ interface Props {
   wording: Wording
   // Inside another page the title sits below that page's own headings.
   level?: HeadingLevel
+  hideConcepts?: boolean
   children?: ReactNode
 }
 
@@ -18,7 +19,7 @@ export const headings = (level: HeadingLevel) =>
   [`h${level}`, `h${level + 1}`] as [`h${HeadingLevel}`, 'h2' | 'h3' | 'h4']
 
 // The problem as the solver reads it.
-export function Statement({ topic, problem, wording, level = 1, children }: Props) {
+export function Statement({ topic, problem, wording, level = 1, hideConcepts, children }: Props) {
   const [Title, Part] = headings(level)
   return (
     <div className="ws-statement">
@@ -27,7 +28,7 @@ export function Statement({ topic, problem, wording, level = 1, children }: Prop
         <DifficultyTag level={problem.difficulty} />
         {topic.name}
       </p>
-      <ConceptTags names={conceptNames(topic, problem.concepts)} />
+      {!hideConcepts && <ConceptTags names={conceptNames(topic, problem.concepts)} />}
       <Markdown source={wording.statement} />
       {wording.examples.map((example, i) => (
         <div key={i}>

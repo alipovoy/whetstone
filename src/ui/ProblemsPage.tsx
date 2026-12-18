@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from 'react-bootstrap'
 import type { Problem, Topic, TopicFile } from '@/content/schema'
 import type { Attempt } from '@/core/attempt'
@@ -15,6 +15,7 @@ import { EmptyState } from './EmptyState'
 import { Link } from './Link'
 import { addItemsFor } from './route'
 import { DifficultyTag, EntryName, statusOptions, StatusPill, TestMarks } from './progress'
+import { conceptsHidden } from './settings'
 import { ask } from './Ask'
 
 const STATUSES = statusOptions(PROBLEM_STATUSES)
@@ -38,6 +39,7 @@ export function ProblemsPage({
 }: Props) {
   const entries = useMemo(() => problemEntries(topics, attempts), [topics, attempts])
   const { filter, shown, onFilter } = filterList(asked, entries, PROBLEM_STATUSES, change)
+  const [hideConcepts] = useState(conceptsHidden.load)
 
   const random = () => {
     const pick = shown[Math.floor(Math.random() * shown.length)]
@@ -92,6 +94,7 @@ export function ProblemsPage({
                   <ProblemRow
                     key={`${e.topic.id}/${e.problem.id}`}
                     entry={e}
+                    hideConcepts={hideConcepts && !e.conceptsEarned}
                     onTry={() => onTry(e.topic, e.problem)}
                     onDiscard={async () => {
                       if (await ask(`Discard your work on "${e.title}"?`, 'Discard'))
@@ -110,11 +113,12 @@ export function ProblemsPage({
 
 interface ProblemRowProps {
   entry: ProblemEntry
+  hideConcepts: boolean
   onTry: () => void
   onDiscard: () => void
 }
 
-function ProblemRow({ entry, onTry, onDiscard }: ProblemRowProps) {
+function ProblemRow({ entry, hideConcepts, onTry, onDiscard }: ProblemRowProps) {
   const { topic, problem, title, concepts, graded, status } = entry
   const unfinished = status === 'in-progress'
   return (
@@ -123,7 +127,7 @@ function ProblemRow({ entry, onTry, onDiscard }: ProblemRowProps) {
         to={{ page: 'solve', topic: topic.id, problem: problem.id }}
         title={title}
         topic={topic.name}
-        concepts={concepts}
+        concepts={hideConcepts ? undefined : concepts}
       />
       <DifficultyTag level={problem.difficulty} />
       <TestMarks grade={graded?.grade} />

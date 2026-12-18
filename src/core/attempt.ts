@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { conceptRefs, type Difficulty, type Problem, type Topic } from '@/content/schema'
-import { codingScore, hintCap } from './scoring'
+import { withinWindow } from './practice'
+import { codingScore, hintCap, SOLVED_SCORE } from './scoring'
+import { itemKey } from './topics'
 
 // Bumped when the stored shape changes; records of another version are skipped, not migrated.
 const ATTEMPT_VERSION = 2
@@ -52,6 +54,7 @@ const GradeSchema = z.object({
   code_score: score,
   hint_cap: score,
   score,
+  practice: z.literal(true).optional(),
 })
 
 export const AttemptSchema = z
@@ -66,6 +69,8 @@ export const AttemptSchema = z
     hints_used: z.number().int().min(0).max(3),
     elapsed_ms: time,
     limit_ms: time,
+    reference_opened_at: time.optional(),
+    concepts_shown: z.literal(true).optional(),
     grade: GradeSchema.optional(),
   })
   .superRefine((a, ctx) => {
@@ -85,6 +90,7 @@ interface GradeInput {
   tests: GradedTest[]
   error?: string
   loaded: boolean
+  practice?: boolean
 }
 
 export function startAttempt(
@@ -150,7 +156,49 @@ export function gradeAttempt(
       code_score,
       hint_cap,
       score: Math.min(code_score, hint_cap),
+      practice: input.practice || undefined,
     },
+  }
+}
+
+// A grade within the window after seeing the reference, or after a counted grade of the problem,
+// is practice. Decided at grade time. A practice grade does not extend the window, so a problem
+// graded daily still counts once per window. `current` is passed apart because its saved copy in
+// `attempts` may be behind it.
+export function isPractice(
+  attempts: Attempt[],
+  current: Attempt,
+  practiceDays: number,
+  now: number,
+): boolean {
+  const recent = (at: number | undefined) => withinWindow(at, practiceDays, now)
+  const others = attempts.filter(
+    (a) => a.topic === current.topic && a.problem === current.problem && a.id !== current.id,
+  )
+  return (
+    [current, ...others].some((a) => recent(a.reference_opened_at)) ||
+    others.some((a) => a.grade && !a.grade.practice && recent(a.grade.at))
+  )
+}
+
+// Discarding attempts keeps what they showed: when the reference was last opened, and that a hint
+// showed the concepts. Both move to the latest graded attempt, which exists whenever the reference
+// is shown; its own hints stay, as its score and report rest on them. Undefined when nothing changes.
+export function carryOver(
+  removed: Attempt[],
+  graded: Attempt | undefined,
+  now: number,
+): Attempt | undefined {
+  if (!graded) return undefined
+  const opened = Math.max(...removed.map((a) => a.reference_opened_at ?? -1))
+  const reference = opened > (graded.reference_opened_at ?? -1)
+  const concepts = removed.some(earnsConcepts) && !earnsConcepts(graded)
+  if (!reference && !concepts) return undefined
+  return {
+    ...graded,
+    ...(reference && { reference_opened_at: opened }),
+    ...(concepts && { concepts_shown: true as const }),
+    updated_at: now,
   }
 }
 
@@ -163,25 +211,33 @@ export function formatClock(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-// The latest attempt of each problem and its latest graded one, found in one pass over them.
+// Hidden concepts show once any attempt of the problem solved it or opened a hint.
+export const earnsConcepts = (attempt: Attempt) =>
+  attempt.hints_used > 0 || attempt.concepts_shown || (attempt.grade?.score ?? 0) >= SOLVED_SCORE
+
+// The latest attempt of each problem, its latest graded one and whether any earned its concepts,
+// found in one pass over them.
 export function problemAttempts(
   attempts: Attempt[],
-): (topic: string, problem: string) => { latest?: Attempt; graded?: Attempt } {
-  // Problem ids are unique only within a topic.
-  const key = (topic: string, problem: string) => JSON.stringify([topic, problem])
+): (
+  topic: string,
+  problem: string,
+) => { latest?: Attempt; graded?: Attempt; conceptsEarned: boolean } {
   const latest = new Map<string, Attempt>()
   const graded = new Map<string, Attempt>()
-  const keep = (newest: Map<string, Attempt>, attempt: Attempt) => {
-    const k = key(attempt.topic, attempt.problem)
-    const kept = newest.get(k)
-    if (!kept || attempt.updated_at > kept.updated_at) newest.set(k, attempt)
+  const earned = new Set<string>()
+  const keep = (newest: Map<string, Attempt>, key: string, attempt: Attempt) => {
+    const kept = newest.get(key)
+    if (!kept || attempt.updated_at > kept.updated_at) newest.set(key, attempt)
   }
   for (const attempt of attempts) {
-    keep(latest, attempt)
-    if (attempt.grade) keep(graded, attempt)
+    const key = itemKey(attempt.topic, attempt.problem)
+    keep(latest, key, attempt)
+    if (attempt.grade) keep(graded, key, attempt)
+    if (earnsConcepts(attempt)) earned.add(key)
   }
-  return (topic, problem) => ({
-    latest: latest.get(key(topic, problem)),
-    graded: graded.get(key(topic, problem)),
-  })
+  return (topic, problem) => {
+    const key = itemKey(topic, problem)
+    return { latest: latest.get(key), graded: graded.get(key), conceptsEarned: earned.has(key) }
+  }
 }

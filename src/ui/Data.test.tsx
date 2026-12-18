@@ -10,7 +10,7 @@ import { setScheme, setThemeChoice } from './theme'
 import {
   fakeRunner,
   graded,
-  gradedFirst,
+  gradedAttempt,
   problem,
   quizOf,
   renderApp,
@@ -48,7 +48,7 @@ describe('Your data', () => {
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
     setThemeChoice('dark')
-    const attempt = gradedFirst()
+    const attempt = gradedAttempt(0)
     renderApp(fakeRunner(), { attempts: [attempt] }, { page: 'data' })
     expect(screen.getByText(/Saves 1 topic, 1 attempt, 0 quizzes/)).toBeInTheDocument()
 
@@ -71,7 +71,7 @@ describe('Your data', () => {
     const runner = fakeRunner()
     runner.test.mockResolvedValueOnce(allPass).mockResolvedValueOnce(graded)
     const put = renderApp(runner, {}, { page: 'data' })
-    const attempt = gradedFirst()
+    const attempt = gradedAttempt(0)
     await choose(
       fileOf(
         { topics: [saved, brought('u', 'Brought')], attempts: [attempt], quizzes: [] },
@@ -124,8 +124,8 @@ describe('Your data', () => {
   })
 
   it('resets to the built-in topics, erasing history only when asked', async () => {
-    const attempt = gradedFirst()
-    const quiz = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), 1), 2)
+    const attempt = gradedAttempt(0)
+    const quiz = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), 1), [], 0, 2)
     const put = renderApp(fakeRunner(), { attempts: [attempt], quizzes: [quiz] }, { page: 'data' })
     const reset = screen.getByRole('button', { name: 'Reset' })
     const builtIns = builtInTopics.map((t) => t.topic.id)

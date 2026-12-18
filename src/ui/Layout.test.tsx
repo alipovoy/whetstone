@@ -15,7 +15,7 @@ import {
   renderApp,
   startFirst,
   topic,
-  gradedFirst,
+  gradedAttempt,
 } from './appTesting'
 
 describe('Layout', () => {
@@ -32,8 +32,8 @@ describe('Layout', () => {
       'def f(x):\n    return 2',
       5,
     )
-    const done = gradedFirst()
-    const quiz = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), 3), 4)
+    const done = gradedAttempt(0)
+    const quiz = submitQuiz(startQuiz(crypto.randomUUID(), quizOf(['single']), 3), [], 0, 4)
     const running = startQuiz(crypto.randomUUID(), quizOf(['single', 'multiple']), 5)
     renderApp(fakeRunner(), { attempts: [done, open], quizzes: [quiz, running] }, { page: 'home' })
     expect(screen.getByText('0 of 2 questions answered')).toBeInTheDocument()
@@ -174,6 +174,44 @@ describe('Layout', () => {
     await userEvent.click(side.getByRole('link', { name: 'Quizzes' }))
     expect(side.getByRole('link', { current: 'page' })).toHaveTextContent('Quizzes')
     expect(screen.getByRole('link', { name: 'Build a quiz' })).toBeInTheDocument()
+  })
+
+  it('marks a concept failed twice as weak, with the results behind it', async () => {
+    const first = gradedAttempt(0)
+    const second = gradedAttempt(1, { at: 3 })
+    renderApp(fakeRunner(), { attempts: [first, second] }, { page: 'home' })
+    await userEvent.click(mainLink('Reports'))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Concepts')
+    const concept = within(screen.getByRole('region', { name: 'Topic' })).getByRole('listitem', {
+      name: 'C',
+    })
+    expect(concept).toHaveTextContent('Coding: Weak, average 50')
+    expect(concept).not.toHaveTextContent('Quiz')
+
+    await userEvent.click(within(concept).getByText('C'))
+    expect(concept.querySelector('details')).toHaveAttribute('open')
+    const results = within(within(concept).getByRole('region', { name: 'Coding results' }))
+    expect(
+      results.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')]),
+    ).toEqual([
+      ['Second problem', `#/reports/coding/${second.id}`],
+      ['First problem', `#/reports/coding/${first.id}`],
+    ])
+    expect(results.getAllByRole('listitem')[0]).toHaveTextContent('Score 50')
+  })
+
+  it('goes back from an attempt to the Concepts report it was opened from', async () => {
+    renderApp(
+      fakeRunner(),
+      { attempts: [gradedAttempt(0)] },
+      { page: 'reports', section: 'concepts' },
+    )
+    await userEvent.click(screen.getByText('C'))
+    await userEvent.click(screen.getByRole('link', { name: 'First problem' }))
+    const side = within(screen.getByRole('navigation', { name: 'Reports' }))
+    expect(side.getByRole('link', { current: 'page' })).toHaveTextContent('Concepts')
+    await userEvent.click(screen.getByRole('link', { name: 'Back to concepts' }))
+    expect(window.location.hash).toBe('#/reports/concepts')
   })
 
   it('reports graded attempts, filtered in the address, and opens one read-only', async () => {

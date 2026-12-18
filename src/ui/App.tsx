@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Alert } from 'react-bootstrap'
-import { problemAttempts, startAttempt, type Attempt, type Grade } from '@/core/attempt'
+import { carryOver, problemAttempts, startAttempt, type Attempt, type Grade } from '@/core/attempt'
 import { findProblem } from '@/core/problems'
 import { startQuiz, submitQuiz, type Quiz, type QuizSetup } from '@/core/quiz'
 import type { LibraryEntry } from '@/core/library'
@@ -37,13 +37,14 @@ import {
   useRoute,
   type Route,
 } from './route'
-import { AttemptReport, CodingReport, QuizReport } from './ReportsPages'
-import { AppearancePage } from './SectionPages'
+import { AttemptReport, CodingReport, ConceptReport, QuizReport } from './ReportsPages'
+import { AppearancePage, PracticePage } from './SectionPages'
 import { DataPage } from './DataPage'
 import { setAppearance } from './theme'
 import { AddItemsPage } from './AddItemsPage'
 import { EditItemPage } from './EditItemPage'
 import { EmptyState } from './EmptyState'
+import { practiceDays } from './settings'
 import { useRecords, type RecordStore } from './useRecords'
 
 export interface AppStorage {
@@ -104,6 +105,10 @@ export function App({ runner, storage }: Props) {
   }
 
   const updateQuiz = quizRecords.update
+  const submit = useCallback(
+    (id: string) => updateQuiz(id, (q, all) => submitQuiz(q, all, practiceDays.load(), Date.now())),
+    [updateQuiz],
+  )
   const beginQuiz = (setup: QuizSetup) => {
     const quiz = startQuiz(crypto.randomUUID(), setup, Date.now())
     quizRecords.put(quiz)
@@ -119,12 +124,9 @@ export function App({ runner, storage }: Props) {
   const timedId = timed?.id
   useEffect(() => {
     if (timedId === undefined || deadline === undefined) return
-    const timer = setTimeout(
-      () => updateQuiz(timedId, (q) => submitQuiz(q, Date.now())),
-      Math.max(0, deadline - Date.now()),
-    )
+    const timer = setTimeout(() => submit(timedId), Math.max(0, deadline - Date.now()))
     return () => clearTimeout(timer)
-  }, [timedId, deadline, updateQuiz])
+  }, [timedId, deadline, submit])
 
   const enabled = useMemo(
     () =>
@@ -147,14 +149,17 @@ export function App({ runner, storage }: Props) {
   }
   // Every open attempt goes: Start over, before Discard replaced it, left one behind the latest.
   const discard = (topic: Topic, problem: Problem) => {
-    const ids = attempts
-      .filter((a) => a.topic === topic.id && a.problem === problem.id && !a.grade)
-      .map((a) => a.id)
-    attemptRecords.remove(...ids)
+    const open = attempts.filter(
+      (a) => a.topic === topic.id && a.problem === problem.id && !a.grade,
+    )
+    const kept = carryOver(open, attemptsOf(topic.id, problem.id).graded, Date.now())
+    attemptRecords.remove(...open.map((a) => a.id))
+    if (kept) attemptRecords.put(kept)
   }
 
   const solving =
     route.page === 'solve' ? findProblem(enabled, route.topic, route.problem) : undefined
+  const solvingAttempts = solving && attemptsOf(solving.topic.id, solving.problem.id)
 
   const list = useLastRoute(route, { page: 'problems' }, (r) => r.page === 'problems')
   const history = useLastRoute(
@@ -162,6 +167,14 @@ export function App({ runner, storage }: Props) {
     { page: 'reports', section: 'coding' },
     (r) => r.page === 'reports' && r.section === 'coding',
   )
+  // The report an attempt was opened from, which it is shown under.
+  const openedFrom = useLastRoute(
+    route,
+    { page: 'reports', section: 'coding' },
+    (r) => r.page === 'reports' && (r.section === 'concepts' || r.section === 'coding'),
+  )
+  const shownReport = route.page === 'attempt' ? openedFrom : route
+  const reportSection = shownReport.page === 'reports' ? shownReport.section : undefined
   const library = (of: ItemList): Route => ({ page: 'library', list: of })
   const isLibrary = (of: ItemList) => (r: Route) => r.page === 'library' && r.list === of
   const libraries: Record<ItemList, Route> = {
@@ -230,6 +243,7 @@ export function App({ runner, storage }: Props) {
         side={{ open: settingsMenu, onToggle: () => setSettingsMenu(!settingsMenu) }}
         items={[
           { label: 'Appearance', to: { page: 'appearance' }, current: route.page === 'appearance' },
+          { label: 'Practice', to: { page: 'practice' }, current: route.page === 'practice' },
           {
             label: 'Topics',
             to: { page: 'topics' },
@@ -287,8 +301,10 @@ export function App({ runner, storage }: Props) {
                 key={`${solving.topic.id}/${solving.problem.id}`}
                 topic={solving.topic}
                 problem={solving.problem}
-                initial={attemptsOf(solving.topic.id, solving.problem.id).latest}
-                last={attemptsOf(solving.topic.id, solving.problem.id).graded}
+                initial={solvingAttempts?.latest}
+                last={solvingAttempts?.graded}
+                attempts={attempts}
+                conceptsEarned={solvingAttempts?.conceptsEarned ?? false}
                 runner={runner}
                 onSave={attemptRecords.put}
                 back={list}
@@ -329,6 +345,7 @@ export function App({ runner, storage }: Props) {
                 key={quiz.id}
                 quiz={quiz}
                 onChange={(change) => updateQuiz(quiz.id, change)}
+                onSubmit={() => submit(quiz.id)}
               />
             ) : (
               <Missing what="This quiz" back={{ page: 'quizzes' }} />
@@ -341,17 +358,25 @@ export function App({ runner, storage }: Props) {
               label="Reports"
               items={[
                 {
+                  label: 'Concepts',
+                  to: { page: 'reports', section: 'concepts' },
+                  current: reportSection === 'concepts',
+                },
+                {
                   label: 'Coding problems',
                   to: history,
-                  current: route.page === 'attempt' || route.section === 'coding',
+                  current: reportSection === 'coding',
                 },
                 {
                   label: 'Quizzes',
                   to: { page: 'reports', section: 'quizzes' },
-                  current: route.page === 'reports' && route.section === 'quizzes',
+                  current: reportSection === 'quizzes',
                 },
               ]}
             >
+              {route.page === 'reports' && route.section === 'concepts' && (
+                <ConceptReport topics={topics} attempts={attempts} quizzes={quizzes} />
+              )}
               {route.page === 'reports' && route.section === 'coding' && (
                 <CodingReport
                   topics={topics}
@@ -371,12 +396,12 @@ export function App({ runner, storage }: Props) {
                     key={graded.id}
                     attempt={graded}
                     problem={servedProblem(graded)}
-                    back={history}
+                    back={openedFrom}
                   />
                 ) : (
                   <Missing
                     what="This attempt"
-                    back={history}
+                    back={openedFrom}
                     why="Only graded attempts are kept in the report."
                   />
                 ))}
@@ -384,6 +409,7 @@ export function App({ runner, storage }: Props) {
           </div>
         )}
         {route.page === 'appearance' && settings(<AppearancePage />)}
+        {route.page === 'practice' && settings(<PracticePage />)}
         {route.page === 'data' &&
           settings(
             <DataPage

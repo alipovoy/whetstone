@@ -146,15 +146,22 @@ export function renderApp(
   return Object.assign(put, { topics, quizzes, deleteAttempt })
 }
 
-// The first problem, graded with one of its two tests passed.
-export const gradedFirst = () =>
-  gradeAttempt(
-    startAttempt(crypto.randomUUID(), 't', topic.problems[0], '', 1),
+// A problem started at `at` and graded a moment later: all tests passed, none, or by default one
+// of its two.
+export function gradedAttempt(
+  index: number,
+  { passed, at = 1 }: { passed?: boolean; at?: number } = {},
+) {
+  const chosen = topic.problems[index]
+  const tests = passed === undefined ? graded.tests : graded.tests.map((t) => ({ ...t, passed }))
+  return gradeAttempt(
+    startAttempt(crypto.randomUUID(), 't', chosen, '', at),
     topic.topic,
-    topic.problems[0],
-    { tests: graded.tests, loaded: true },
-    2,
+    chosen,
+    { tests, loaded: true },
+    at + 1,
   )
+}
 
 export async function startFirst(runner: Runner = fakeRunner()) {
   const put = renderApp(runner)

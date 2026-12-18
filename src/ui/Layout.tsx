@@ -11,7 +11,7 @@ const MENU: { section: Section; label: string; icon: IconName; to: Route }[] = [
     section: 'reports',
     label: 'Reports',
     icon: 'reports',
-    to: { page: 'reports', section: 'coding' },
+    to: { page: 'reports', section: 'concepts' },
   },
   { section: 'settings', label: 'Settings', icon: 'settings', to: { page: 'appearance' } },
 ]

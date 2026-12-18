@@ -1,3 +1,5 @@
+export const SOLVED_SCORE = 90
+
 const CAP_SOME_TESTS_FAIL = 75
 const CAP_MOST_TESTS_FAIL = 40
 
