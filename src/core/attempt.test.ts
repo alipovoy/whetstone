@@ -3,6 +3,7 @@ import type { Topic } from '@/content/schema'
 import { makeProblem } from '@/test-fixtures'
 import {
   AttemptSchema,
+  carryReference,
   formatClock,
   gradeAttempt,
   isPractice,
@@ -154,6 +155,29 @@ describe('isPractice', () => {
     expect(isPractice(graded, current, 1, now)).toBe(false)
     expect(isPractice(graded, seen, 0, now)).toBe(false)
     expect(isPractice([], { ...current, reference_opened_at: now + DAY_MS }, 0, now)).toBe(false)
+  })
+})
+
+describe('carryReference', () => {
+  const graded = gradeAttempt(
+    startAttempt(uuid(1), 't', problem, '', 0),
+    topic,
+    problem,
+    allPass,
+    1,
+  )
+  const open = (n: number, reference_opened_at?: number) => ({
+    ...startAttempt(uuid(n), 't', problem, '', 2),
+    reference_opened_at,
+  })
+
+  it('moves the latest opening to the graded attempt, unless it has a later one', () => {
+    expect(carryReference([open(2, 5), open(3, 7), open(4)], graded, 9)).toMatchObject({
+      id: graded.id,
+      reference_opened_at: 7,
+      updated_at: 9,
+    })
+    expect(carryReference([open(2, 5)], { ...graded, reference_opened_at: 6 }, 9)).toBeUndefined()
   })
 })
 

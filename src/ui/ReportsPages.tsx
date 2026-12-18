@@ -349,7 +349,9 @@ export function AttemptReport({ attempt, problem, back }: AttemptProps) {
             </Link>
           )}
           <Link className="btn btn-outline-secondary" to={back}>
-            Back to graded attempts
+            {back.page === 'reports' && back.section === 'concepts'
+              ? 'Back to concepts'
+              : 'Back to graded attempts'}
           </Link>
         </div>
       </div>

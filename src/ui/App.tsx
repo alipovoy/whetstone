@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Alert } from 'react-bootstrap'
-import { problemAttempts, startAttempt, type Attempt, type Grade } from '@/core/attempt'
+import {
+  carryReference,
+  problemAttempts,
+  startAttempt,
+  type Attempt,
+  type Grade,
+} from '@/core/attempt'
 import { findProblem } from '@/core/problems'
 import { startQuiz, submitQuiz, type Quiz, type QuizSetup } from '@/core/quiz'
 import type { LibraryEntry } from '@/core/library'
@@ -149,10 +155,12 @@ export function App({ runner, storage }: Props) {
   }
   // Every open attempt goes: Start over, before Discard replaced it, left one behind the latest.
   const discard = (topic: Topic, problem: Problem) => {
-    const ids = attempts
-      .filter((a) => a.topic === topic.id && a.problem === problem.id && !a.grade)
-      .map((a) => a.id)
-    attemptRecords.remove(...ids)
+    const open = attempts.filter(
+      (a) => a.topic === topic.id && a.problem === problem.id && !a.grade,
+    )
+    const seen = carryReference(open, attemptsOf(topic.id, problem.id).graded, Date.now())
+    attemptRecords.remove(...open.map((a) => a.id))
+    if (seen) attemptRecords.put(seen)
   }
 
   const solving =
@@ -165,6 +173,14 @@ export function App({ runner, storage }: Props) {
     { page: 'reports', section: 'coding' },
     (r) => r.page === 'reports' && r.section === 'coding',
   )
+  // The report an attempt was opened from, which it is shown under.
+  const openedFrom = useLastRoute(
+    route,
+    { page: 'reports', section: 'coding' },
+    (r) => r.page === 'reports' && (r.section === 'concepts' || r.section === 'coding'),
+  )
+  const shownReport = route.page === 'attempt' ? openedFrom : route
+  const reportSection = shownReport.page === 'reports' ? shownReport.section : undefined
   const library = (of: ItemList): Route => ({ page: 'library', list: of })
   const isLibrary = (of: ItemList) => (r: Route) => r.page === 'library' && r.list === of
   const libraries: Record<ItemList, Route> = {
@@ -349,17 +365,17 @@ export function App({ runner, storage }: Props) {
                 {
                   label: 'Concepts',
                   to: { page: 'reports', section: 'concepts' },
-                  current: route.page === 'reports' && route.section === 'concepts',
+                  current: reportSection === 'concepts',
                 },
                 {
                   label: 'Coding problems',
                   to: history,
-                  current: route.page === 'attempt' || route.section === 'coding',
+                  current: reportSection === 'coding',
                 },
                 {
                   label: 'Quizzes',
                   to: { page: 'reports', section: 'quizzes' },
-                  current: route.page === 'reports' && route.section === 'quizzes',
+                  current: reportSection === 'quizzes',
                 },
               ]}
             >
@@ -385,12 +401,12 @@ export function App({ runner, storage }: Props) {
                     key={graded.id}
                     attempt={graded}
                     problem={servedProblem(graded)}
-                    back={history}
+                    back={openedFrom}
                   />
                 ) : (
                   <Missing
                     what="This attempt"
-                    back={history}
+                    back={openedFrom}
                     why="Only graded attempts are kept in the report."
                   />
                 ))}

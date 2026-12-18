@@ -5,9 +5,9 @@ interface Preference<T, Loaded = T> {
   save(value: T): void
 }
 
-// A preference of this browser, not practice data, so it lives in localStorage. Without
-// storage a choice holds until reload. `read` gives the value stored, or undefined for none;
-// `fallback`, when given, stands in for none.
+// A preference of this browser, not practice data, so it lives in localStorage. A choice that
+// fails to save holds until reload, over what is stored. `read` gives the value stored, or
+// undefined for none; `fallback`, when given, stands in for none.
 export function preference<T>(
   key: string,
   read: (stored: string) => T | undefined,
@@ -31,17 +31,17 @@ export function preference<T>(
       const text = localStorage.getItem(key)
       return text === null ? undefined : read(text)
     } catch {
-      return kept
+      return undefined
     }
   }
   return {
-    load: () => stored() ?? fallback,
+    load: () => kept ?? stored() ?? fallback,
     save(value: T): void {
-      kept = value
       try {
         localStorage.setItem(key, write(value))
+        kept = undefined
       } catch {
-        // Not saved; kept until reload.
+        kept = value
       }
     },
   }

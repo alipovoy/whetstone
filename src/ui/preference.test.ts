@@ -17,4 +17,18 @@ describe('preference', () => {
     shown.save(true)
     expect(shown.load()).toBe(true)
   })
+
+  it('keeps a choice that storage refused over the value stored before', () => {
+    localStorage.setItem('whetstone.test', 'off')
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError')
+    })
+    const shown = preference(
+      'whetstone.test',
+      (s) => s === 'on',
+      (on) => (on ? 'on' : 'off'),
+    )
+    shown.save(true)
+    expect(shown.load()).toBe(true)
+  })
 })

@@ -179,6 +179,20 @@ export function isPractice(
   )
 }
 
+// Discarding attempts keeps when the reference was last opened: it moves to the latest graded
+// attempt, which exists whenever the reference is shown. Undefined when nothing changes.
+export function carryReference(
+  removed: Attempt[],
+  graded: Attempt | undefined,
+  now: number,
+): Attempt | undefined {
+  const opened = removed.flatMap((a) => a.reference_opened_at ?? [])
+  if (!graded || opened.length === 0) return undefined
+  const latest = Math.max(...opened)
+  if ((graded.reference_opened_at ?? -1) >= latest) return undefined
+  return { ...graded, reference_opened_at: latest, updated_at: now }
+}
+
 export function remainingMs(attempt: Attempt): number {
   return attempt.limit_ms - attempt.elapsed_ms
 }

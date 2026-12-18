@@ -315,6 +315,23 @@ describe('App', () => {
     await waitFor(() => expect(put.mock.lastCall![0]).toMatchObject({ grade: { practice: true } }))
   })
 
+  it('keeps the reference opened on discarded work, so the next grade is practice', async () => {
+    const put = renderApp(
+      fakeRunner(),
+      { attempts: [gradedAttempt(0)] },
+      { page: 'solve', topic: 't', problem: 'one' },
+    )
+    enter('Solution code', 'def f(x):\n    return x')
+    await userEvent.click(screen.getByText('Reference solution'))
+    await userEvent.click(mainLink('Coding problems'))
+    await userEvent.click(screen.getByRole('button', { name: 'Discard First problem' }))
+    await reply('Discard your work on "First problem"?', 'Discard')
+    await userEvent.click(screen.getByRole('button', { name: 'Start First problem' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Grade' }))
+    await waitFor(() => expect(put.mock.lastCall![0].grade).toBeDefined())
+    expect(put.mock.lastCall![0].grade).toMatchObject({ practice: true })
+  })
+
   it('saves a grade that reads back, even when the clock moves during grading', async () => {
     let clock = 1_000
     const now = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 7))
