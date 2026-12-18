@@ -304,8 +304,8 @@ export function toggleFlag(quiz: Quiz, index: number, now: number): Quiz {
 }
 
 // A quiz reopened after its deadline counts as submitted at the deadline. Every submission shows
-// the answers, so a question another quiz showed within the window before this one's answers were
-// given is practice. A submitted quiz no longer changes, so its updated_at is when it showed them.
+// the answers, so a question another quiz showed within the window before this one is submitted
+// is practice. A submitted quiz no longer changes, so its updated_at is when it showed them.
 export function submitQuiz(quiz: Quiz, quizzes: Quiz[], practiceDays: number, now: number): Quiz {
   if (quiz.result) return quiz
   const at = Math.min(now, quiz.deadline ?? now)

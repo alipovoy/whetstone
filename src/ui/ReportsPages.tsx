@@ -1,4 +1,4 @@
-import { useMemo, useState, type Key, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from 'react-bootstrap'
 import type { Topic } from '@/content/schema'
 import { formatClock, type Attempt, type Grade } from '@/core/attempt'
@@ -110,19 +110,14 @@ function ConceptRow({ concept: { name, coding, quiz } }: { concept: ConceptStand
       <details>
         <summary>
           <span className="ws-standing-line">
-            <span className="ws-standing-name">{name}</span>
+            <span className="fw-bold">{name}</span>
             {coding && <ConceptStatusPill kind="Coding" standing={coding} />}
             {quiz && <ConceptStatusPill kind="Quiz" standing={quiz} />}
           </span>
         </summary>
         <div className="ws-standing-results">
           {coding && (
-            <ResultList
-              label="Coding results"
-              title="Coding problems"
-              results={coding.results}
-              keyOf={(r) => r.attempt.id}
-            >
+            <ResultList label="Coding results" title="Coding problems" results={coding.results}>
               {(r) => (
                 <>
                   <Link to={{ page: 'attempt', id: r.attempt.id }}>{r.title}</Link>
@@ -132,12 +127,7 @@ function ConceptRow({ concept: { name, coding, quiz } }: { concept: ConceptStand
             </ResultList>
           )}
           {quiz && (
-            <ResultList
-              label="Quiz results"
-              title="Quiz questions"
-              results={quiz.results}
-              keyOf={(_, i) => i}
-            >
+            <ResultList label="Quiz results" title="Quiz questions" results={quiz.results}>
               {(r) => (
                 <>
                   <Link to={{ page: 'quiz', id: r.quiz.id }}>
@@ -160,7 +150,6 @@ interface ResultListProps<R> {
   label: string
   title: string
   results: R[]
-  keyOf: (result: R, index: number) => Key
   children: (result: R) => ReactNode
 }
 
@@ -168,7 +157,6 @@ function ResultList<R extends { score: number }>({
   label,
   title,
   results,
-  keyOf,
   children,
 }: ResultListProps<R>) {
   return (
@@ -176,7 +164,7 @@ function ResultList<R extends { score: number }>({
       <h3 className="h6">{title}</h3>
       <ul className="ws-recent">
         {results.map((r, i) => (
-          <li key={keyOf(r, i)}>
+          <li key={i}>
             {children(r)}
             <ResultScore score={r.score} />
           </li>

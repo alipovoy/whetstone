@@ -54,6 +54,8 @@ interface Props {
   last?: Attempt
   // Saved attempts, which decide whether a grade is practice.
   attempts: Attempt[]
+  // Whether a saved attempt of this problem shows its hidden concepts.
+  conceptsEarned: boolean
   runner: Runner
   onSave: (attempt: Attempt) => void
   back: Route
@@ -137,6 +139,7 @@ export function ProblemPage({
   initial,
   last,
   attempts,
+  conceptsEarned,
   runner,
   onSave,
   back,
@@ -162,11 +165,6 @@ export function ProblemPage({
     setAttempt((a) => ({ ...update(openAttempt(a, problem, nextId, now), now), updated_at: now }))
   }
   const [referenceOpen, setReferenceOpen] = useState(false)
-  // Recorded on the attempt shown, graded or not, without starting a new one.
-  const openReference = () => {
-    const now = Date.now()
-    setAttempt((a) => ({ ...a, reference_opened_at: now, updated_at: now }))
-  }
 
   useSave(attempt, initial, onSave)
   useHold(busy)
@@ -238,16 +236,13 @@ export function ProblemPage({
   }
 
   const status = problemStatus(attempt, attempt)
-  const conceptsEarned = [attempt, ...attempts].some(
-    (a) => a.topic === topic.id && a.problem === problem.id && earnsConcepts(a),
-  )
 
   const statement = (
     <Statement
       topic={topic}
       problem={problem}
       wording={wording}
-      hideConcepts={hideConcepts && !conceptsEarned}
+      hideConcepts={hideConcepts && !(conceptsEarned || earnsConcepts(attempt))}
     >
       <Hints
         hints={problem.hints.slice(0, hintsShown)}
@@ -264,7 +259,10 @@ export function ProblemPage({
           className="ws-reference"
           onToggle={(e) => {
             setReferenceOpen(e.currentTarget.open)
-            if (e.currentTarget.open) openReference()
+            if (!e.currentTarget.open) return
+            // Recorded on the attempt shown, graded or not, without starting a new one.
+            const now = Date.now()
+            setAttempt((a) => ({ ...a, reference_opened_at: now, updated_at: now }))
           }}
         >
           <summary>Reference solution</summary>

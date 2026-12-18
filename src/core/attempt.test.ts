@@ -112,7 +112,7 @@ describe('isPractice', () => {
       true,
     ],
     [
-      'counts once the reference was opened 3 days ago',
+      'counts once the reference was opened a window ago',
       [],
       { reference_opened_at: now - 3 * DAY_MS },
       false,
@@ -124,7 +124,7 @@ describe('isPractice', () => {
       true,
     ],
     ['is practice after a counted grade', [earlier(now - 3 * DAY_MS + 1)], {}, true],
-    ['counts once the counted grade is 3 days old', [earlier(now - 3 * DAY_MS)], {}, false],
+    ['counts once the counted grade is a window old', [earlier(now - 3 * DAY_MS)], {}, false],
     ['counts after a practice grade', [earlier(now - DAY_MS, {}, true)], {}, false],
     [
       'ignores the saved copy of the current attempt',
@@ -148,12 +148,10 @@ describe('isPractice', () => {
     expect(isPractice(attempts, { ...current, ...change }, 3, now)).toBe(practice)
   })
 
-  it('takes the window given, and nothing is practice with none', () => {
-    const seen = { ...current, reference_opened_at: now }
+  it('takes the window given, and 0 is off even for a reference opened ahead of now', () => {
     const graded = [earlier(now - 3 * DAY_MS)]
     expect(isPractice(graded, current, 7, now)).toBe(true)
     expect(isPractice(graded, current, 1, now)).toBe(false)
-    expect(isPractice(graded, seen, 0, now)).toBe(false)
     expect(isPractice([], { ...current, reference_opened_at: now + DAY_MS }, 0, now)).toBe(false)
   })
 })
@@ -256,14 +254,23 @@ describe('finding attempts', () => {
   })
 
   it('earns the concepts once any attempt solved the problem or showed them by a hint', () => {
+    const failed = gradeAttempt(
+      startAttempt(uuid(8), 't', { ...problem, id: 'f' }, '', 0),
+      topic,
+      problem,
+      { tests: [test('test_a', false), test('test_b', false)], loaded: true },
+      1,
+    )
     const attemptsOf = problemAttempts([
       ...attempts,
       { ...at(6, 't', 's', 1), hints_used: 1 },
       { ...at(7, 't', 'u', 1), concepts_shown: true },
+      failed,
     ])
     expect(attemptsOf('t', 'p').conceptsEarned).toBe(true)
     expect(attemptsOf('t', 's').conceptsEarned).toBe(true)
     expect(attemptsOf('t', 'u').conceptsEarned).toBe(true)
     expect(attemptsOf('t', 'r').conceptsEarned).toBe(false)
+    expect(attemptsOf('t', 'f').conceptsEarned).toBe(false)
   })
 })

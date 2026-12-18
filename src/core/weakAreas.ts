@@ -95,15 +95,14 @@ function standing<R extends Result>(results: R[]): Standing<R> | undefined {
   if (results.length === 0) return undefined
   const recent = results.toSorted((a, b) => b.at - a.at).slice(0, RECENT_RESULTS)
   const average = Math.round(recent.reduce((sum, r) => sum + r.score, 0) / recent.length)
-  const status: ConceptStatus =
-    recent.length < MIN_RESULTS
-      ? 'not-enough-data'
-      : average < WEAK_BELOW
-        ? 'weak'
-        : average >= STRONG_FROM
-          ? 'strong'
-          : 'developing'
-  return { status, average, results: recent }
+  return { status: statusOf(recent.length, average), average, results: recent }
+}
+
+function statusOf(count: number, average: number): ConceptStatus {
+  if (count < MIN_RESULTS) return 'not-enough-data'
+  if (average < WEAK_BELOW) return 'weak'
+  if (average >= STRONG_FROM) return 'strong'
+  return 'developing'
 }
 
 // A concept with both kinds of results ranks by the worse of the two.
