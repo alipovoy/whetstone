@@ -200,6 +200,20 @@ describe('Layout', () => {
     expect(results.getAllByRole('listitem')[0]).toHaveTextContent('Score 50')
   })
 
+  it('goes back from an attempt to the Concepts report it was opened from', async () => {
+    renderApp(
+      fakeRunner(),
+      { attempts: [gradedAttempt(0)] },
+      { page: 'reports', section: 'concepts' },
+    )
+    await userEvent.click(screen.getByText('C'))
+    await userEvent.click(screen.getByRole('link', { name: 'First problem' }))
+    const side = within(screen.getByRole('navigation', { name: 'Reports' }))
+    expect(side.getByRole('link', { current: 'page' })).toHaveTextContent('Concepts')
+    await userEvent.click(screen.getByRole('link', { name: 'Back to concepts' }))
+    expect(window.location.hash).toBe('#/reports/concepts')
+  })
+
   it('reports graded attempts, filtered in the address, and opens one read-only', async () => {
     const grade = (index: number, code: string, at: number) =>
       gradeAttempt(
